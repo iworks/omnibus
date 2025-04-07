@@ -120,6 +120,10 @@ class iworks_omnibus {
 		}
 	}
 
+	public function get_object() {
+	    return $this->objects;
+	}
+
 	public function action_plugins_loaded() {
 		$dir          = __DIR__ . '/omnibus';
 		$v4_directory = $this->is_migrated_v4() ? '/v4' : '';
