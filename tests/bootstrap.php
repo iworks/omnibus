@@ -38,11 +38,11 @@ function esc_attr__( $text, $domain = 'default' ) {
 }
 
 function esc_html( $text ) {
-	return $text;
+	return htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8', false );
 }
 
 function esc_attr( $text ) {
-	return $text;
+	return htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8', false );
 }
 
 function esc_url( $url ) {
@@ -53,11 +53,21 @@ function add_action( ...$args ) {
 	return true;
 }
 
-function add_filter( ...$args ) {
+/**
+ * Minimal working filter registry so tests can exercise code paths that
+ * depend on filters actually applying (e.g. option name prefixes).
+ */
+$GLOBALS['__test_filters'] = array();
+
+function add_filter( $tag, $callback, $priority = 10, $accepted_args = 1 ) {
+	$GLOBALS['__test_filters'][ $tag ][] = compact( 'callback', 'priority', 'accepted_args' );
 	return true;
 }
 
 function apply_filters( $tag, $value, ...$args ) {
+	foreach ( $GLOBALS['__test_filters'][ $tag ] ?? array() as $hook ) {
+		$value = call_user_func_array( $hook['callback'], array_merge( array( $value ), $args ) );
+	}
 	return $value;
 }
 
@@ -135,6 +145,9 @@ if ( 'v4' === getenv( 'OMNIBUS_TEST_VARIANT' ) ) {
 	require_once dirname( __DIR__ ) . '/includes/iworks/class-iworks-omnibus.php';
 	require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/class-iworks-omnibus-integration.php';
 }
+// The settings class extends WC_Settings_Page (stubbed) and shares no
+// class name with the v3 tree, so it loads regardless of variant.
+require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php';
 
 /**
  * Meta recording stubs: add/update/get post meta are recorded in a global
@@ -170,6 +183,55 @@ function get_post_status( $post_id = 0 ) {
 
 function wp_unslash( $value ) {
 	return $value;
+}
+
+function wp_json_encode( $data, $flags = 0 ) {
+	return json_encode( $data, $flags );
+}
+
+function wpautop( $text ) {
+	return $text;
+}
+
+function wptexturize( $text ) {
+	return $text;
+}
+
+function wp_kses_post( $text ) {
+	// Emulate core: strip <script> tags entirely, keep other markup.
+	return preg_replace( '#<script[^>]*>.*?</script>#si', '', (string) $text );
+}
+
+function admin_url( $path = '' ) {
+	return 'http://example.org/wp-admin/' . $path;
+}
+
+function add_query_arg( $args, $url = '' ) {
+	if ( is_array( $args ) ) {
+		$query = http_build_query( $args );
+	} else {
+		$query = (string) $args;
+	}
+	$base = '' === $url ? ( $_SERVER['REQUEST_URI'] ?? '' ) : $url;
+	return $base . ( str_contains( $base, '?' ) ? '&' : '?' ) . $query;
+}
+
+/**
+ * WooCommerce stubs.
+ */
+function wc_price( $price, $args = array() ) {
+	return '<span class="woocommerce-Price-amount">' . number_format( (float) $price, 2 ) . '</span>';
+}
+
+function wp_parse_args( $args, $defaults = array() ) {	if ( is_object( $args ) ) {
+		$args = get_object_vars( $args );
+	} elseif ( is_string( $args ) ) {
+		parse_str( $args, $parsed );
+		$args = $parsed;
+	} elseif ( ! is_array( $args ) ) {
+		$args = array();
+	}
+	return array_merge( $defaults, $args );
 }
 
 class WP_Error {

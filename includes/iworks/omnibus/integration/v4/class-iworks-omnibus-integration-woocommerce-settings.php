@@ -522,6 +522,7 @@ class iworks_omnibus_integration_woocommerce_settings extends WC_Settings_Page {
 	}
 
 	private function get_name( $name = '' ) {
+		$this->meta_name = apply_filters( 'iworks_omnibus_get_name', '' );
 		if ( empty( $name ) ) {
 			return $this->meta_name;
 		}
