@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-11T23:38:07+00:00\n"
+"POT-Creation-Date: 2026-12-11T23:51:54+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: omnibus\n"
@@ -327,7 +327,7 @@ msgstr ""
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-class-easydigitaldownloads.php:106
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:218
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:660
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-learnpress.php:251
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-learnpress.php:254
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:654
 #, php-format
 msgid "The lowest price in %d days."
@@ -348,7 +348,7 @@ msgstr ""
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-class-easydigitaldownloads.php:121
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:233
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:688
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-learnpress.php:266
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-learnpress.php:269
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:682
 #, php-format
 msgid "The date when lowest price in %d days occurred."
@@ -495,19 +495,19 @@ msgid "Course edit"
 msgstr ""
 
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:215
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-learnpress.php:248
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-learnpress.php:251
 msgid "Omnibus Price"
 msgstr ""
 
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:221
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:236
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-learnpress.php:254
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-learnpress.php:269
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-learnpress.php:257
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-learnpress.php:272
 msgid "no data available"
 msgstr ""
 
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:230
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-learnpress.php:263
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-learnpress.php:266
 msgid "Omnibus Date"
 msgstr ""
 

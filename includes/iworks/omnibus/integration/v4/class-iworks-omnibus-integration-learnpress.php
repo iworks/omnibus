@@ -242,7 +242,10 @@ class iworks_omnibus_integration_learnpress extends iworks_omnibus_integration {
 			return $configuration;
 		}
 		global $post_id;
-		$course                                      = learn_press_get_course( $post_id );
+		$course = learn_press_get_course( $post_id );
+		if ( ! is_a( $course, 'LP_Course' ) ) {
+			return $configuration;
+		}
 		$price_lowest                                = $this->get_lowest_price_by_post_id( $course->get_id(), $course->get_sale_price() );
 		$configuration[ $this->meta_name . 'price' ] = new LP_Meta_Box_Text_Field(
 			esc_html__( 'Omnibus Price', 'omnibus' ),
@@ -287,6 +290,9 @@ class iworks_omnibus_integration_learnpress extends iworks_omnibus_integration {
 			return $price_html;
 		}
 		$course = learn_press_get_course( $post_id );
+		if ( ! is_a( $course, 'LP_Course' ) ) {
+			return $price_html;
+		}
 		return $this->add_message_helper( $price_html, $course );
 	}
 
@@ -319,7 +325,13 @@ class iworks_omnibus_integration_learnpress extends iworks_omnibus_integration {
 	 */
 	protected function should_it_show_up( $post_id ) {
 		if ( 'yes' === get_option( $this->get_name( 'on_sale' ), 'yes' ) ) {
+			if ( empty( $post_id ) ) {
+				return apply_filters( 'iworks_omnibus_show', false );
+			}
 			$course = learn_press_get_course( $post_id );
+			if ( ! is_a( $course, 'LP_Course' ) ) {
+				return apply_filters( 'iworks_omnibus_show', false );
+			}
 			if ( ! $course->has_sale_price() ) {
 				return apply_filters( 'iworks_omnibus_show', false );
 			}

@@ -289,6 +289,48 @@ function doing_filter( $hook_name ) {
 	return doing_action( $hook_name );
 }
 
+/**
+ * LearnPress stand-ins: the integration guards course lookups with
+ * is_a( $course, 'LP_Course' ), so the fake must extend it.
+ */
+$GLOBALS['__test_lp_course'] = array();
+
+class LP_Course {}
+
+class FakeLPCourse extends LP_Course {
+	public $id;
+	public $sale_price    = '';
+	public $regular_price = '';
+	public function __construct( $id, $sale_price = '', $regular_price = '' ) {
+		$this->id            = $id;
+		$this->sale_price    = $sale_price;
+		$this->regular_price = $regular_price;
+	}
+	public function get_id() {
+		return $this->id;
+	}
+	public function get_sale_price() {
+		return $this->sale_price;
+	}
+	public function get_regular_price() {
+		return $this->regular_price;
+	}
+	public function has_sale_price() {
+		return '' !== $this->sale_price && 0.0 !== floatval( $this->sale_price );
+	}
+}
+
+function learn_press_get_course( $post_id ) {
+	return $GLOBALS['__test_lp_course'][ (int) $post_id ] ?? false;
+}
+
+class LP_Meta_Box_Text_Field {
+	public $args;
+	public function __construct( ...$args ) {
+		$this->args = $args;
+	}
+}
+
 function wp_unslash( $value ) {
 	return $value;
 }
@@ -476,23 +518,29 @@ function get_current_screen() {
 }
 
 /**
- * Conditional tags: front-end loop context stubs (off by default).
+ * Conditional tags: front-end loop context stubs (off by default,
+ * configurable per-test via __test_cond).
  */
+$GLOBALS['__test_cond'] = array();
+
 function is_single() {
-	return false;
+	return ! empty( $GLOBALS['__test_cond']['is_single'] );
 }
 function is_main_query() {
-	return false;
+	return ! empty( $GLOBALS['__test_cond']['is_main_query'] );
 }
 function is_product() {
-	return false;
+	return ! empty( $GLOBALS['__test_cond']['is_product'] );
 }
 function is_shop() {
-	return false;
+	return ! empty( $GLOBALS['__test_cond']['is_shop'] );
 }
 function is_tax() {
-	return false;
+	return ! empty( $GLOBALS['__test_cond']['is_tax'] );
 }
 function in_the_loop() {
-	return false;
+	return ! empty( $GLOBALS['__test_cond']['in_the_loop'] );
+}
+function learn_press_is_course() {
+	return ! empty( $GLOBALS['__test_cond']['learn_press_is_course'] );
 }
