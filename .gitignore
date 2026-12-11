@@ -6,10 +6,15 @@ bun.lockb
 
 # Build artifacts
 release
+/dist/
+/build/
 .sass-cache
 *.min.js
 *.min.css
 *.map
+.phpunit.result.cache
+.phpstan-cache/
+coverage/
 
 # Logs and tooling reports
 plugin-check.log
@@ -18,9 +23,36 @@ plugin-check.log
 # Version control
 .git/
 .github/
+.gitlab/
+.gitlab-ci.yml
+.gitea/
+.bitbucket/
 *.orig
 *.rej
 
-# Docs
+# LLM/agent files
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.cursorrules
+.cursor/
+.aider*
+.opencode*
+.windsurfrules
+mcp.json
+llms.txt
+llms-full.txt
+copilot-instructions.md
+.playwright-mcp/
+
+# Licenses of vendored/bundled code
+assets/*/LICENSE*
+vendor/*/LICENSE*
+LICENSE.bundled
+
+# Dependencies
+vendor
+
+# Docs and notes
 *.md
 !README.md

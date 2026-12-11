@@ -32,6 +32,7 @@ const releaseExcludes = [
 	/^package(?:-lock)?\.json$/,
 	/^bun\.lock(?:b)?$/,
 	/^build\.ts$/,
+	/^generate\.ts$/,
 	/^Gruntfile\.js$/,
 	/^webpack\.config\.js$/,
 	/^postcss\.config\.js$/,

@@ -23,6 +23,7 @@
         "js": "bun run build.ts scripts",
         "i18n": "bun run build.ts i18n",
         "release": "bun run build.ts release",
+        "generate": "bun run generate.ts",
         "build": "bun run build.ts"
     },
     "devDependencies": {
