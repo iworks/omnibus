@@ -422,6 +422,16 @@ class iworks_omnibus {
 		load_template( $file, true, $args );
 	}
 
+	/**
+	 * Store the v3 migration status option.
+	 *
+	 * Only the known statuses are stored; any other value deletes the
+	 * option, which makes the plugin fall back to unmigrated behavior.
+	 *
+	 * @since 3.0.0
+	 *
+	 * @param string $status One of: started, migrated; anything else resets the option.
+	 */
 	private function migration_v3_update_status( $status ) {
 		switch ( $status ) {
 			case 'started':
@@ -435,6 +445,15 @@ class iworks_omnibus {
 		delete_option( $this->option_name_migration_3_status );
 	}
 
+	/**
+	 * AJAX handler for the v3 migration.
+	 *
+	 * Security: requires the manage_options capability (403 JSON error
+	 * otherwise) and a valid `omnibus-migration-v3` nonce before any
+	 * migration batch runs.
+	 *
+	 * @since 3.0.0
+	 */
 	public function migration_v3_action_wp_ajax_iworks_omnibus_migrate_v3() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error( array( 'message' => esc_html__( 'Failed Security Check', 'omnibus' ) ), 403 );

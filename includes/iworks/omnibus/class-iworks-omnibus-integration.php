@@ -249,7 +249,17 @@ abstract class iworks_omnibus_integration {
 	/**
 	 * Get lowest price in history
 	 *
+	 * Selects the lowest price recorded for the product within the
+	 * configured number of days, excluding the entry recorded at the last
+	 * price drop. When the v4 or v3 migration is marked as done, the
+	 * selection is delegated to the matching filter instead of reading
+	 * post meta.
+	 *
 	 * @since 1.0.0
+	 *
+	 * @param array|string $lowest Initial value passed through to the delegation filters.
+	 * @param int $post_id Product ID.
+	 * @return array Lowest price data, enriched with diff-in-days and days; empty array when nothing qualifies.
 	 */
 	protected function _get_lowest_price_in_history( $lowest, $post_id ) {
 		/**

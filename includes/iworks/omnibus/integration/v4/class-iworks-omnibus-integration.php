@@ -61,7 +61,15 @@ abstract class iworks_omnibus_integration {
 	/**
 	 * Add price log
 	 *
+	 * All values are passed to $wpdb->insert() with a format array, so
+	 * hostile input is stored as parameterized values, never as SQL. When
+	 * a sale date is provided, any existing future log entries for the
+	 * product are removed first; a missing or 'now' sale date is replaced
+	 * with the current date.
+	 *
 	 * @since 4.0.0
+	 *
+	 * @param array $data Log row: post_id, product_origin, product_type, price_regular, price_sale, price_sale_from, currency, user_id.
 	 */
 	private function add_log( $data ) {
 		global $wpdb;
@@ -84,7 +92,7 @@ abstract class iworks_omnibus_integration {
 	}
 
 	/**
-	 * helper to delete futore log when sale has be chenged
+	 * helper to delete future logs when the sale has been changed
 	 *
 	 * @since 4.0.0
 	 */
@@ -249,9 +257,33 @@ abstract class iworks_omnibus_integration {
 	}
 
 	public function filter_get_log_array( $log, $id ) {
+		/**
+		 * v4 stores logs in its own table; the legacy post-type log array
+		 * is always empty here and the real data is served by the
+		 * `iworks/omnibus/logger/v4/get/log/array` filter.
+		 *
+		 * @since 4.0.0
+		 *
+		 * @param array $log Legacy log rows; always empty in v4.
+		 * @param int $id Product ID.
+		 */
 		return apply_filters( 'iworks/omnibus/logger/v4/get/log/array', array(), $id );
 	}
 
+	/**
+	 * Get the lowest recorded price for a product.
+	 *
+	 * The current sale price itself is excluded (price_sale <> $sale_price)
+	 * so the result always describes an earlier price; the window is the
+	 * configured number of days, shifted by the days since the last
+	 * recorded discount.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param int $post_id Product ID.
+	 * @param string $sale_price Current sale price; rows with this price are excluded.
+	 * @return array|WP_Error Lowest price row as an associative array, or WP_Error when there is no history.
+	 */
 	protected function get_lowest_price_by_post_id( $post_id, $sale_price ) {
 		global $wpdb;
 		$number_of_days_from_last_discount = $this->get_last_date_of_saved_prices_by_id( $post_id );
@@ -332,6 +364,24 @@ abstract class iworks_omnibus_integration {
 		return $this->add_message_runner( $price_html, $price_regular, $price_sale, $price_lowest, $format_price_callback, $message );
 	}
 
+	/**
+	 * Build the final message around the price HTML.
+	 *
+	 * When no message template is provided, the admin-configurable
+	 * "message" option is used after wp_kses_post() sanitization; it is
+	 * admin input, but it is still stored data that must not carry active
+	 * markup into the page.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param string $price_html Original price HTML.
+	 * @param string $price_regular Regular price.
+	 * @param string $price_sale Sale price.
+	 * @param array $price_lowest Lowest price data; must contain a non-empty 'price_sale'.
+	 * @param callback|null $format_price_callback Optional price formatting callback.
+	 * @param string|null $message Optional custom message template.
+	 * @return string Price HTML with the message appended, or the untouched price HTML.
+	 */
 	private function add_message_runner( $price_html, $price_regular, $price_sale, $price_lowest, $format_price_callback, $message ) {
 		/**
 		 * Set message template if it is needed
@@ -349,7 +399,7 @@ abstract class iworks_omnibus_integration {
 			}
 		}
 		/**
-		 * mesage template filter
+		 * message template filter
 		 *
 		 * @since 2.3.0
 		 */
@@ -404,6 +454,21 @@ abstract class iworks_omnibus_integration {
 		return $message;
 	}
 
+	/**
+	 * Get the message text for a given message type.
+	 *
+	 * The message, message_no_data and message_free options are
+	 * admin-configurable HTML; they are sanitized with wp_kses_post() at
+	 * the point of use so only safe markup can reach the page.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param string $type Message type: no_data, inform, current, regular or free_product.
+	 * @param string $price_regular Regular price, used by the {price} placeholder for the "regular" type.
+	 * @param string $price_sale Sale price, used by the {price} placeholder for the "current" type.
+	 * @param callback|null $format_price_callback Optional price formatting callback.
+	 * @return string Sanitized, wrapper-marked message; empty string for unknown types.
+	 */
 	protected function get_message_text( $type, $price_regular = null, $price_sale = null, $format_price_callback = null ) {
 		$message = '';
 		switch ( $type ) {
@@ -460,7 +525,13 @@ abstract class iworks_omnibus_integration {
 	/**
 	 * maybe update log price table
 	 *
+	 * Writes a new log row only when the recorded prices actually changed
+	 * since the last entry; identical price pairs are skipped so repeated
+	 * saves do not duplicate history.
+	 *
 	 * @since 4.0.0
+	 *
+	 * @param array $data Log row, see add_log().
 	 */
 	protected function maybe_add_last_saved_prices( $data ) {
 		$last = $this->get_last_saved_prices_by_id( $data['post_id'] );

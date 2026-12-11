@@ -154,6 +154,15 @@ class iworks_omnibus_migration_v4 extends iworks_omnibus_migration {
 		return intval( $count );
 	}
 
+	/**
+	 * AJAX handler for the v4 migration.
+	 *
+	 * Security: requires the manage_options capability (403 JSON error
+	 * otherwise) and a valid `omnibus-migration-v4` nonce before the
+	 * migration batch runs.
+	 *
+	 * @since 4.0.0
+	 */
 	public function action_wp_ajax_iworks_omnibus_migrate() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error( array( 'message' => esc_html__( 'Failed Security Check', 'omnibus' ) ), 403 );
