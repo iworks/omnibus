@@ -30,28 +30,18 @@
     "tested": {
         "WordPress": "6.8"
     },
-    "devDependencies": {
-        "grunt": "^1",
-        "load-grunt-tasks": "^0",
-        "grunt-checktextdomain": "^1",
-        "grunt-contrib-clean": "^1",
-        "grunt-contrib-compass": "^1",
-        "grunt-contrib-compress": "^1",
-        "grunt-contrib-concat": "^1",
-        "grunt-contrib-copy": "^1",
-        "grunt-contrib-cssmin": "^2",
-        "grunt-contrib-jshint": "^1",
-        "grunt-contrib-nodeunit": "^1",
-        "grunt-contrib-sass": "^1",
-        "grunt-contrib-uglify": "^1",
-        "grunt-contrib-watch": "^1",
-        "grunt-concat-css": "^0",
-        "grunt-phpunit": "^0",
-        "grunt-potomo": "^3",
-        "grunt-replace": "^1",
-        "grunt-wp-i18n": "^1"
+    "scripts": {
+        "js": "bun run build.ts scripts",
+        "css": "bun run build.ts css",
+        "i18n": "bun run build.ts i18n",
+        "release": "bun run build.ts release",
+        "update-libs": "bun run update-libs.ts",
+        "build": "bun run build.ts"
     },
-    "keywords": [],
+    "devDependencies": {
+        "archiver": "^8",
+        "sass": "^1"
+    },
     "repository": {
         "type": "git",
         "url": "git@github.com:iworks/omnibus.git",
