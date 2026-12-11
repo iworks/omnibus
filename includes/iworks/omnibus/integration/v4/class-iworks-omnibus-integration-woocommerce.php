@@ -390,7 +390,7 @@ class iworks_omnibus_integration_woocommerce extends iworks_omnibus_integration 
 				 */
 				$product = wc_get_product( $post_id );
 				switch ( $product->get_type() ) {
-					case 'grouped';
+					case 'grouped':
 						return apply_filters( 'iworks_omnibus_show', false );
 					case 'variable':
 						if ( 2 > count( $product->get_available_variations() ) ) {

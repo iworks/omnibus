@@ -13,6 +13,7 @@ release
 *.min.css
 *.map
 .phpunit.result.cache
+.phpunit.cache/
 .phpstan-cache/
 coverage/
 

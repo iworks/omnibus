@@ -20,6 +20,13 @@ class iworks_omnibus_integration_woocommerce_settings extends WC_Settings_Page {
 	private $meta_name;
 
 	/**
+	 * Settings page label.
+	 *
+	 * @var string
+	 */
+	protected $label = '';
+
+	/**
 	 * Constructor.
 	 */
 	public function __construct() {

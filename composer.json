@@ -1,0 +1,19 @@
+{
+    "name": "iworks/omnibus",
+    "description": "The plugin adds price compatibility with the EU Omnibus Directive.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "homepage": "https://github.com/iworks/omnibus/",
+    "require": {
+        "php": ">=8.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12"
+    },
+    "scripts": {
+        "test": "phpunit --testdox"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

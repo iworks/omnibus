@@ -12,6 +12,13 @@ use LearnPress\Helpers\Config;
  */
 class iworks_omnibus_integration_learnpress_settings extends LP_Abstract_Settings_Page {
 	/**
+	 * Settings page text.
+	 *
+	 * @var string
+	 */
+	protected $text = '';
+
+	/**
 	 * Construct
 	 */
 	public function __construct() {
