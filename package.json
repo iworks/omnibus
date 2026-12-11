@@ -36,6 +36,7 @@
         "i18n": "bun run build.ts i18n",
         "release": "bun run build.ts release",
         "update-libs": "bun run update-libs.ts",
+        "test": "vendor/bin/phpunit --testdox",
         "build": "bun run build.ts"
     },
     "devDependencies": {

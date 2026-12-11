@@ -111,7 +111,14 @@ abstract class iworks_omnibus_integration {
 			isset( $_POST['_sale_price_dates_from'] )
 			&& ! empty( $_POST['_sale_price_dates_from'] )
 		) {
-			$data['timestamp'] = strtotime( $_POST['_sale_price_dates_from'] );
+			/**
+			 * Validate: strtotime() returns false for garbage input; keep
+			 * the current time rather than storing an invalid timestamp.
+			 */
+			$timestamp = strtotime( wp_unslash( $_POST['_sale_price_dates_from'] ) );
+			if ( false !== $timestamp ) {
+				$data['timestamp'] = $timestamp;
+			}
 		}
 		/**
 		 * if price is an array
@@ -365,6 +372,11 @@ abstract class iworks_omnibus_integration {
 					/* translators: %2$s: rich html price */
 					__( 'Previous lowest price was %2$s.', 'omnibus' )
 				);
+				/**
+				 * The option is admin-configurable HTML; keep only safe
+				 * markup before it is sprintf'ed into the page.
+				 */
+				$message = wp_kses_post( $message );
 			}
 		}
 		/**

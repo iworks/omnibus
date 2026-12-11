@@ -852,12 +852,12 @@ class iworks_omnibus_integration_woocommerce extends iworks_omnibus_integration 
 				if ( ! isset( $_POST[ $meta_key ] ) ) {
 					return;
 				}
-				foreach ( $_POST['variable_post_id'] as $index => $post_id ) {
+				foreach ( wp_unslash( $_POST['variable_post_id'] ) as $index => $post_id ) {
 					$meta_value = 'no';
 					if ( isset( $_POST[ $meta_key ][ $index ] ) ) {
-						$meta_value = $_POST[ $meta_key ][ $index ];
+						$meta_value = wp_unslash( $_POST[ $meta_key ][ $index ] );
 					}
-					$this->update_post_meta_short( $post_id, $meta_value );
+					$this->update_post_meta_short( absint( $post_id ), $meta_value );
 				}
 				return;
 		}
@@ -866,7 +866,6 @@ class iworks_omnibus_integration_woocommerce extends iworks_omnibus_integration 
 		 */
 		$this->update_post_meta_short( $id, filter_input( INPUT_POST, $meta_key ) );
 	}
-
 	/**
 	 * get WooCommerce product lowest price
 	 *

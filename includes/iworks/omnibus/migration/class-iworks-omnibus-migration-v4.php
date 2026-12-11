@@ -301,7 +301,6 @@ class iworks_omnibus_migration_v4 extends iworks_omnibus_migration {
 				implode( ', ', array_keys( $fields ) ),
 				implode( ', ', array_values( $fields ) )
 			);
-			l( $sql );
 			/**
 			 * user ID
 			 */

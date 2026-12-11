@@ -95,6 +95,8 @@ class FakeWpdb {
 
 $GLOBALS['wpdb'] = new FakeWpdb();
 
+require_once __DIR__ . '/src/SpyWpdb.php';
+
 /**
  * External parent stubs: classes the plugin extends when the host plugin
  * is active. Declared before loading plugin class files.
@@ -124,7 +126,61 @@ if ( ! class_exists( 'LP_Abstract_Settings_Page' ) ) {
  * Load only the classes needed by the logic tests. The plugin loads a
  * single v3-or-v4 variant at runtime and some files use plain require()
  * for their parents, so the full-file loading test runs each file in a
- * separate process (see ClassLoadingTest).
+ * separate process (see ClassLoadingTest). The logic tests choose the
+ * variant with OMNIBUS_TEST_VARIANT (default: v3).
  */
-require_once dirname( __DIR__ ) . '/includes/iworks/class-iworks-omnibus.php';
-require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/class-iworks-omnibus-integration.php';
+if ( 'v4' === getenv( 'OMNIBUS_TEST_VARIANT' ) ) {
+	require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php';
+} else {
+	require_once dirname( __DIR__ ) . '/includes/iworks/class-iworks-omnibus.php';
+	require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/class-iworks-omnibus-integration.php';
+}
+
+/**
+ * Meta recording stubs: add/update/get post meta are recorded in a global
+ * array so tests can assert what would be stored.
+ */
+$GLOBALS['__test_meta'] = array();
+
+function get_post_meta( $post_id, $key = '', $single = false ) {
+	return array();
+}
+
+function add_post_meta( $post_id, $key, $value, $unique = false ) {
+	$GLOBALS['__test_meta'][] = array( $post_id, $key, $value );
+	return true;
+}
+
+function update_post_meta( $post_id, $key, $value, $prev = '' ) {
+	$GLOBALS['__test_meta'][] = array( $post_id, $key, $value );
+	return true;
+}
+
+function delete_post_meta( $post_id, $key ) {
+	return true;
+}
+
+function get_current_user_id() {
+	return 1;
+}
+
+function get_post_status( $post_id = 0 ) {
+	return 'publish';
+}
+
+function wp_unslash( $value ) {
+	return $value;
+}
+
+class WP_Error {
+	public $code;
+	public $message;
+	public function __construct( $code = '', $message = '' ) {
+		$this->code    = $code;
+		$this->message = $message;
+	}
+}
+
+function is_wp_error( $thing ) {
+	return $thing instanceof WP_Error;
+}

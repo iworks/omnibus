@@ -306,7 +306,6 @@ class iworks_omnibus_migration_wp_desk extends iworks_omnibus_migration {
 				implode( ', ', array_keys( $fields ) ),
 				implode( ', ', array_values( $fields ) )
 			);
-			l( $sql );
 			/**
 			 * user ID
 			 */
