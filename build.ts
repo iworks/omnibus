@@ -10,6 +10,7 @@
  */
 
 import { createWriteStream } from "node:fs";
+import fsSync from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import * as sass from "sass";
@@ -209,6 +210,49 @@ async function stage(): Promise<string> {
 	return stageDir;
 }
 
+const GUARD = `<?php\n// Silence is golden.\n`;
+
+/** Recursively collect every directory under dir (including dir itself). */
+function listDirs(dir: string): string[] {
+	const out: string[] = [dir];
+	for (const entry of fsSync.readdirSync(dir, { withFileTypes: true })) {
+		if (entry.isDirectory()) {
+			out.push(...listDirs(path.join(dir, entry.name)));
+		}
+	}
+	return out;
+}
+
+/**
+ * Ensure every directory in the release has an index.php guard
+ * (generated, not copied — see wp-index-guards skill).
+ */
+async function indexGuard(stageDir: string): Promise<void> {
+	let n = 0;
+	for (const dir of listDirs(stageDir)) {
+		const guard = path.join(dir, "index.php");
+		if (!fsSync.existsSync(guard)) {
+			await fs.writeFile(guard, GUARD);
+			n++;
+		}
+	}
+	// Verify: zero directories may lack a guard.
+	const missing = listDirs(stageDir).filter(
+		(dir) => !fsSync.existsSync(path.join(dir, "index.php")),
+	);
+	if (missing.length > 0) {
+		throw new Error(`directories missing index.php guard: ${missing.join(", ")}`);
+	}
+	console.log(`indexGuard: ${n} files generated`);
+}
+
+/** Stage + generate index.php guards (runs after staging, before zip). */
+async function stageWithGuards(): Promise<string> {
+	const stageDir = await stage();
+	await indexGuard(stageDir);
+	return stageDir;
+}
+
 /** Zip the staged release with the archiver package (never the zip binary). */
 async function compress(stageDir: string): Promise<void> {
 	const out = path.join("release", `${pkg.name}.zip`);
@@ -254,7 +298,7 @@ if (task === "scripts") {
 } else if (task === "i18n") {
 	await i18n();
 } else if (task === "release") {
-	await compress(await stage());
+	await compress(await stageWithGuards());
 } else if (task === "build") {
 	await scripts();
 	await css();

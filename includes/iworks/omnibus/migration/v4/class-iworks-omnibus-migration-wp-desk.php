@@ -160,6 +160,9 @@ class iworks_omnibus_migration_wp_desk extends iworks_omnibus_migration {
 	}
 
 	public function action_wp_ajax_iworks_omnibus_migrate() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => esc_html__( 'Failed Security Check', 'omnibus' ) ), 403 );
+		}
 		$nonce_value = filter_input( INPUT_POST, '_wpnonce' );
 		if ( ! wp_verify_nonce( $nonce_value, 'omnibus-migration-v4' ) ) {
 			wp_send_json_error( array( 'message' => esc_html__( 'Failed Security Check', 'omnibus' ) ) );
