@@ -1,0 +1,1307 @@
+# Translation of Plugins - Omnibus — show the lowest price - Stable (latest release) in Swedish
+# This file is distributed under the same license as the Plugins - Omnibus — show the lowest price - Stable (latest release) package.
+msgid ""
+msgstr ""
+"Project-Id-Version: Plugins - Omnibus — show the lowest price - Stable "
+"(latest release)\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/omnibus-dev\n"
+"POT-Creation-Date: 2026-10-22 08:05:08+00:00\n"
+"PO-Revision-Date: 2026-03-28 08:17:05+0000\n"
+"Language: sv_SE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: GlotPress/4.1.0\n"
+
+#: assets/templates/migration-v3/admin-page.php:8
+#: assets/templates/migration-v4/admin-page.php:8
+msgid "Omnibus: Data Migration Tool"
+msgstr "Omnibus: verktyg för datamigrering"
+
+#. translators: %s number of fields to migrate
+#: assets/templates/migration-v3/admin-page.php:19
+msgid "There is %s field to migrate!"
+msgid_plural "There is %s fields to migrate!"
+msgstr[0] "Det finns %s fält att migrera!"
+msgstr[1] "Det finns %s fält att migrera!"
+
+#: assets/templates/migration-v3/admin-page.php:34
+#: assets/templates/migration-v4/admin-page.php:39
+msgid "Start!"
+msgstr "Starta!"
+
+#: assets/templates/migration-v3/message.php:9
+#: assets/templates/migration-v4/message.php:9
+msgid "Omnibus: data migration required!"
+msgstr "Omnibus: datamigrering krävs!"
+
+#: assets/templates/migration-v3/message.php:11
+msgid ""
+"The plugin uses an old version of data collection and data migration is "
+"required for the plugin to function properly."
+msgstr ""
+"Tillägget använder en äldre version av datainsamling och datamigrering krävs "
+"för att tillägget ska fungera korrekt."
+
+#: assets/templates/migration-v3/message.php:16
+#: assets/templates/migration-v4/message.php:23
+msgid ""
+"The migration has already started but is not finished! It can cause problems "
+"with Omnibus prices."
+msgstr ""
+"Migreringen har redan startat men är inte slutförd! Det kan orsaka problem "
+"med Omnibus-priser."
+
+#: assets/templates/migration-v3/message.php:21
+#: assets/templates/migration-v4/message.php:28
+msgid ""
+"We highly recommend creating a copy of the database before starting the "
+"migration."
+msgstr ""
+"Vi rekommenderar starkt att du skapar en kopia av databasen innan du startar "
+"migreringen."
+
+#: assets/templates/migration-v3/message.php:25
+#: assets/templates/migration-v4/message.php:32
+msgid "Go to migration page"
+msgstr "Gå till migreringssidan"
+
+#. translators: %s number of items to migrate
+#: assets/templates/migration-v4/admin-page.php:20
+#, fuzzy
+msgid "There is %s item to migrate!"
+msgid_plural "There is %s items to migrate!"
+msgstr[0] "Det finns %s fält att migrera!"
+msgstr[1] "Det finns %s fält att migrera!"
+
+#: assets/templates/migration-v4/admin-page.php:36
+msgid "I confirm that I have made a backup copy of the website database."
+msgstr ""
+
+#: assets/templates/migration-v4/admin-page.php:37
+msgid "Do not import price changes older than 40 days. They will be deleted."
+msgstr ""
+
+#: assets/templates/migration-v4/admin-page.php:44
+msgid ""
+"Data migration to version 4.0.0 of the database was successfully completed!"
+msgstr ""
+
+#: assets/templates/migration-v4/admin-page.php:48
+msgid "Something went wrong."
+msgstr ""
+
+#: assets/templates/migration-v4/admin-page.php:55
+#, fuzzy
+msgid "Go to Admin Dashboard"
+msgstr "Adminpanel"
+
+#: assets/templates/migration-v4/message.php:12
+#, fuzzy
+msgid ""
+"The plugin uses an old version (3) of data collection and data migration is "
+"required for the plugin to function properly."
+msgstr ""
+"Tillägget använder en äldre version av datainsamling och datamigrering krävs "
+"för att tillägget ska fungera korrekt."
+
+#: assets/templates/migration-v4/message.php:16
+#, fuzzy
+msgid "There is %d item to convert."
+msgid_plural "There are %d items to convert."
+msgstr[0] "Det finns %s fält att migrera!"
+msgstr[1] "Det finns %s fält att migrera!"
+
+#: assets/templates/woocommerce-version.php:8
+msgid "Omnibus: installed version of WooCommerce is too low!"
+msgstr "Omnibus: den installerade versionen av WooCommerce är för låg!"
+
+#. translators: %1$s current version of WooCommerce, %2$s: required version of
+#. WooCommerce
+#: assets/templates/woocommerce-version.php:11
+msgid ""
+"The WooCommerce version you are using (%1$s) is too low, and our plugin "
+"cannot work with it. Please update WooCommerce to at least version %2$s for "
+"the Omnibus plugin to work properly."
+msgstr ""
+"WooCommerce-versionen du använder (%1$s) är för låg och vårt tillägg "
+"fungerar inte med den. Uppdatera WooCommerce till minst version %2$s för att "
+"Omnibus-tillägget ska fungera korrekt."
+
+#. translators: %1$s: A tag begin, %2$s: the A tag close
+#: includes/iworks/class-iworks-omnibus.php:166
+msgid ""
+"If you like <strong>Omnibus</strong> please leave us a "
+"%1$s&#9733;&#9733;&#9733;&#9733;&#9733;%2$s rating. A huge thanks in advance!"
+msgstr ""
+"Om du gillar <strong>Omnibus</strong>, lämna gärna ett "
+"%1$s&#9733;&#9733;&#9733;&#9733;&#9733;%2$s-betyg. Stort tack på förhand!"
+
+#: includes/iworks/class-iworks-omnibus.php:209
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:543
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:571
+#: includes/iworks/rate/rate.php:159
+msgid "Settings"
+msgstr "Inställningar"
+
+#: includes/iworks/class-iworks-omnibus.php:288
+#: includes/iworks/class-iworks-omnibus.php:289
+msgid "Omnibus Migration"
+msgstr "Omnibus-migrering"
+
+#: includes/iworks/class-iworks-omnibus.php:391
+#: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:125
+msgid "Failed Security Check"
+msgstr "Säkerhetskontrollen misslyckades"
+
+#: includes/iworks/class-iworks-omnibus.php:408
+#: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:146
+msgid "The migration was successful."
+msgstr "Migreringen lyckades."
+
+#: includes/iworks/class-iworks-omnibus.php:412
+#: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:150
+msgid "Unknown Error Occurred"
+msgstr "Ett okänt fel uppstod"
+
+#. translators: %2$s: rich html price
+#: includes/iworks/omnibus/class-iworks-omnibus-integration.php:344
+#: includes/iworks/omnibus/class-iworks-omnibus-integration.php:352
+msgid "Previous lowest price was %2$s."
+msgstr "Tidigare lägsta pris var %2$s."
+
+#: includes/iworks/omnibus/class-iworks-omnibus-integration.php:490
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:528
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:520
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:108
+msgid "Omnibus Directive"
+msgstr "Omnibus-direktivet"
+
+#: includes/iworks/omnibus/class-iworks-omnibus-integration.php:496
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:114
+msgid "Omnibus Directive Settings"
+msgstr "Inställningar för Omnibus-direktivet"
+
+#: includes/iworks/omnibus/class-iworks-omnibus-integration.php:504
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-class-easydigitaldownloads.php:159
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:122
+msgid "Number of days"
+msgstr "Antal dagar"
+
+#: includes/iworks/omnibus/class-iworks-omnibus-integration.php:505
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:493
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:484
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:123
+msgid ""
+"This controls the number of days to show. According to the Omnibus "
+"Directive, minimum days is 30 after curent sale was started."
+msgstr ""
+"Detta styr antalet dagar som visas. Enligt Omnibus-direktivet är minsta "
+"antal dagar 30 efter att aktuell rea startade."
+
+#: includes/iworks/omnibus/class-iworks-omnibus-integration.php:519
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:52
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:373
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:52
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:350
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:137
+msgid "Messages"
+msgstr "Meddelanden"
+
+#: includes/iworks/omnibus/class-iworks-omnibus-integration.php:532
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:150
+msgid "Price Message"
+msgstr "Prismeddelande"
+
+#: includes/iworks/omnibus/class-iworks-omnibus-integration.php:538
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:156
+msgid "Default messages (recommended)."
+msgstr "Standardmeddelanden (rekommenderas)."
+
+#: includes/iworks/omnibus/class-iworks-omnibus-integration.php:539
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:157
+msgid "Custom messages."
+msgstr "Anpassade meddelanden."
+
+#: includes/iworks/omnibus/class-iworks-omnibus-integration.php:541
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:159
+msgid ""
+"Custom messages will be used only when you choose \"Custom messages.\" "
+"option."
+msgstr ""
+"Anpassade meddelanden används endast när du väljer alternativet \"Anpassade "
+"meddelanden.\"."
+
+#. translators: Do not translate {price}, it is the replacement placeholder !
+#: includes/iworks/omnibus/class-iworks-omnibus-integration.php:548
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:329
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:306
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:166
+msgid "Use the {price} placeholder to display price."
+msgstr "Använd platshållaren {price} för att visa pris."
+
+#. translators: Do not translate {timestamp}, it is the replacement placeholder
+#. !
+#: includes/iworks/omnibus/class-iworks-omnibus-integration.php:550
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:331
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:308
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:168
+msgid "Use the {timestamp} placeholder to display timestamp."
+msgstr "Använd platshållaren {timestamp} för att visa tidsstämpel."
+
+#. translators: Do not translate {days}, it is the replacement placeholder !
+#: includes/iworks/omnibus/class-iworks-omnibus-integration.php:552
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:333
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:310
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:170
+msgid "Use the {days} placeholder to display days."
+msgstr "Använd platshållaren {days} för att visa dagar."
+
+#. translators: Do not translate {when}, it is the replacement placeholder !
+#: includes/iworks/omnibus/class-iworks-omnibus-integration.php:554
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:335
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:312
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:172
+msgid "Use the {when} placeholder to display date."
+msgstr "Använd platshållaren {when} för att visa datum."
+
+#: includes/iworks/omnibus/class-iworks-omnibus-integration.php:558
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:394
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:371
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:176
+msgid "Previous lowest price: {price}."
+msgstr "Tidigare lägsta pris: {price}."
+
+#: includes/iworks/omnibus/class-iworks-omnibus-integration.php:665
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:402
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:379
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:224
+msgid "The previous price is not available."
+msgstr "Tidigare pris är inte tillgängligt."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-class-easydigitaldownloads.php:99
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:650
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:642
+msgid "Price"
+msgstr "Pris"
+
+#. translators: %d: number of days
+#. translators: %d: nuber of days
+#. translators: %d: nuber of days
+#. translators: %d: nuber of days
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-class-easydigitaldownloads.php:106
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:218
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:654
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:646
+msgid "The lowest price in %d days."
+msgstr "Det lägsta priset under %d dagar."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-class-easydigitaldownloads.php:114
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:153
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:180
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:678
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:1258
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:148
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:670
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1167
+msgid "Date"
+msgstr "Datum"
+
+#. translators: %d: number of days
+#. translators: %d: nuber of days
+#. translators: %d: nuber of days
+#. translators: %d: nuber of days
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-class-easydigitaldownloads.php:121
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:233
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:682
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:674
+msgid "The date when lowest price in %d days occurred."
+msgstr "Datumet då det lägsta priset under %d dagar inträffade."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-class-easydigitaldownloads.php:135
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:28
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:136
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:91
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:27
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:889
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:1145
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:28
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:129
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:27
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:849
+#: omnibus.php:65
+msgid "Omnibus"
+msgstr "Omnibus"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-class-easydigitaldownloads.php:143
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:136
+msgid "Show on"
+msgstr "Visa på"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-class-easydigitaldownloads.php:144
+msgid "Single Download"
+msgstr "Enskild nedladdning"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-class-easydigitaldownloads.php:149
+msgid "Admin Download List"
+msgstr "Admin: nedladdningslista"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-class-easydigitaldownloads.php:154
+msgid "Admin Edit Download"
+msgstr "Admin: redigera nedladdning"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-class-easydigitaldownloads.php:160
+msgid ""
+"This controls the number of days to show. According to the Omnibus "
+"Directive, minimum days is 30."
+msgstr ""
+"Detta styr antalet dagar som visas. Enligt Omnibus-direktivet är minsta "
+"antal dagar 30."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:48
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:48
+msgid "Product info"
+msgstr "Produktinformation"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:51
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:176
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:51
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:144
+msgid "ID"
+msgstr "ID"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:53
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:53
+msgid "Type"
+msgstr "Typ"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:55
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:55
+msgid "Title"
+msgstr "Rubrik"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:71
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:64
+msgid "Product changes log"
+msgstr "Logg för produktändringar"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:93
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:129
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:86
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:122
+msgid "The selected product type is not supported."
+msgstr "Den valda produkttypen stöds inte."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:103
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:96
+msgid "Product saved prices"
+msgstr "Sparade produktpriser"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:138
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:131
+msgid "The selected content is not a product."
+msgstr "Det valda innehållet är inte en produkt."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:145
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:170
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:1249
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:138
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1158
+msgid "There is no price history recorded."
+msgstr "Ingen prishistorik har registrerats."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:151
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:177
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:1256
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:145
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1165
+msgid "Regular Price"
+msgstr "Ordinarie pris"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:152
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:178
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:1257
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:146
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1166
+msgid "Sale Price"
+msgstr "Reapris"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:179
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:147
+msgid "Days"
+msgstr "Dagar"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:126
+msgid "Only on sale"
+msgstr "Endast vid rea"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:130
+msgid "Display only for the course on sale."
+msgstr "Visa endast för kursen som är på rea."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:137
+msgid "Course single"
+msgstr "Enskild kurs"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:142
+msgid "Show or hide on a single course page."
+msgstr "Visa eller dölj på en enskild kurssida."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:148
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:310
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:287
+msgid "Display anywhere else"
+msgstr "Visa överallt annars"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:149
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:311
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:288
+msgid "Display anywhere else that doesn't fit any of the above."
+msgstr "Visa överallt annars som inte passar någon av ovanstående."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:156
+msgid "Show on admin on"
+msgstr "Visa i admin på"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:157
+msgid "Courses list"
+msgstr "Kurslista"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:164
+msgid "Course edit"
+msgstr "Redigera kurs"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:215
+msgid "Omnibus Price"
+msgstr "Omnibus-pris"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:221
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:236
+msgid "no data available"
+msgstr "ingen data tillgänglig"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-learnpress.php:230
+msgid "Omnibus Date"
+msgstr "Omnibus-datum"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:50
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:66
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:50
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:67
+msgid "Display Price"
+msgstr "Visa pris"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:51
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:51
+msgid "Where on site"
+msgstr "Var på webbplatsen"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:53
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:53
+msgid "Admin Dashboard"
+msgstr "Adminpanel"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:69
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:70
+msgid ""
+"European Union guidance requires displaying the minimal price if a product "
+"is on sale. But if you use publicly available discounts, e.g., \"discount "
+"code\" you should consider showing omnibus prices all the time."
+msgstr ""
+"EU-riktlinjer kräver att lägsta pris visas om en produkt är på rea. Men om "
+"du använder offentligt tillgängliga rabatter, t.ex. ”rabattkod”, bör du "
+"överväga att visa Omnibus-priser hela tiden."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:72
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:73
+msgid "Display minimal price"
+msgstr "Visa lägsta pris"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:77
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:78
+msgid "Only when the product is on sale"
+msgstr "Endast när produkten är på rea"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:78
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:79
+msgid "Always (use if you have publicly available discounts)"
+msgstr "Alltid (använd om du har offentligt tillgängliga rabatter)"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:82
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:83
+msgid "Where on Single Product"
+msgstr "Var på enskild produkt"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:83
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:84
+msgid ""
+"Allows you to choose where the message is displayed. According to the "
+"directive, we recommend displaying it right after the price. Some places may "
+"not work depending on the theme you are using and how your site is built."
+msgstr ""
+"Låter dig välja var meddelandet visas. Enligt direktivet rekommenderar vi "
+"att visa det direkt efter priset. Vissa placeringar kanske inte fungerar "
+"beroende på vilket tema du använder och hur webbplatsen är byggd."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:88
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:89
+msgid "After the price (recommended)"
+msgstr "Efter priset (rekommenderas)"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:89
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:90
+msgid "Do not show. I will handle it myself."
+msgstr "Visa inte. Jag hanterar det själv."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:91
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:92
+msgid "Before the product meta data"
+msgstr "Före produktens metadata"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:92
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:93
+msgid "After the product meta data"
+msgstr "Efter produktens metadata"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:94
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:95
+msgid "Before the single product summary"
+msgstr "Före sammanfattningen på enskild produkt"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:95
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:96
+msgid "After the single product summary"
+msgstr "Efter sammanfattningen på enskild produkt"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:97
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:98
+msgid "Before the add to cart form"
+msgstr "Före lägg i varukorg-formuläret"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:99
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:100
+msgid "Before the add to cart button"
+msgstr "Före knappen Lägg i varukorg"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:100
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:101
+msgid "After the add to cart button"
+msgstr "Efter knappen Lägg i varukorg"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:102
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:103
+msgid "Before the add to cart quantity"
+msgstr "Före antal för Lägg i varukorg"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:103
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:104
+msgid "After the add to cart quantity"
+msgstr "Efter antal för Lägg i varukorg"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:106
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:107
+msgid "At the begining of the content"
+msgstr "I början av innehållet"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:107
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:108
+msgid "At the end of the content"
+msgstr "I slutet av innehållet"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:123
+msgid "Tax"
+msgstr "Moms"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:128
+msgid "Include tax"
+msgstr "Inkludera moms"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:132
+msgid "Display price with tax"
+msgstr "Visa pris inklusive moms"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:143
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:120
+msgid "Type of Product"
+msgstr "Typ av produkt"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:149
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:126
+msgid "Simple product"
+msgstr "Enkel produkt"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:153
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:130
+msgid "Variable product: global"
+msgstr "Variabel produkt: global"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:157
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:134
+msgid "Variable product: variation"
+msgstr "Variabel produkt: variation"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:174
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:151
+msgid "Tutor course"
+msgstr "Tutor-kurs"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:186
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:163
+msgid "YITH Bundle"
+msgstr "YITH-paket"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:201
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:178
+msgid "Show for type"
+msgstr "Visa för typ"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:235
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:212
+msgid "Where to display on site"
+msgstr "Var den ska visas på webbplatsen"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:238
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:215
+msgid ""
+"Select the places where you want to display information about prices. Some "
+"options may not work properly depending on the theme you're using or how "
+"your site is built."
+msgstr ""
+"Välj var du vill visa information om priser. Vissa alternativ kanske inte "
+"fungerar korrekt beroende på vilket tema du använder eller hur webbplatsen "
+"är byggd."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:241
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:218
+msgid "Single Product"
+msgstr "Enskild produkt"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:245
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:222
+msgid "Show a single product page."
+msgstr "Visa på en enskild produktsida."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:248
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:225
+msgid "Shop"
+msgstr "Butik"
+
+#. translators: %s WC Settings/Products admin url
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:254
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:231
+msgid ""
+"Show on the <a href=\"%s#woocommerce_shop_page_id\" target=\"_blank\">Shop "
+"Page</a>."
+msgstr ""
+"Visa på <a href=\"%s#woocommerce_shop_page_id\" "
+"target=\"_blank\">butikssidan</a>."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:263
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:240
+msgid ""
+"This setting is only for WooCommerce Shop Page. It will not work if you use "
+"something else, such as a page builder products page."
+msgstr ""
+"Den här inställningen gäller bara för WooCommerce butikssida. Den fungerar "
+"inte om du använder något annat, till exempel en produktsida byggd med page "
+"builder."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:266
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:243
+msgid "Cart"
+msgstr "Varukorg"
+
+#. translators: %s WC Settings/Advance admin url
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:272
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:249
+msgid ""
+"Show on the <a href=\"%s#woocommerce_cart_page_id\" target=\"_blank\">Cart "
+"Page</a>."
+msgstr ""
+"Visa på <a href=\"%s#woocommerce_cart_page_id\" "
+"target=\"_blank\">varukorgssidan</a>."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:281
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:258
+msgid ""
+"This setting is only for WooCommerce Cart Page. It will not work if you use "
+"something else, such as a page builder cart page."
+msgstr ""
+"Den här inställningen gäller bara för WooCommerce varukorgssida. Den "
+"fungerar inte om du använder något annat, till exempel en varukorgssida "
+"byggd med page builder."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:284
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:261
+msgid "Any loop"
+msgstr "Valfri loop"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:288
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:265
+msgid "Show on any product list."
+msgstr "Visa på alla produktlistor."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:291
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:268
+msgid "Taxonomy Page"
+msgstr "Taxonomisida"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:295
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:272
+msgid "Show on any taxonomy (tags, categories, custom taxonomies)."
+msgstr "Visa på alla taxonomier (taggar, kategorier, anpassade taxonomier)."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:298
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:275
+msgid "Related Products List"
+msgstr "Lista med relaterade produkter"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:302
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:279
+msgid "Show on the related products box."
+msgstr "Visa i rutan för relaterade produkter."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:303
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:280
+msgid ""
+"This setting is only for WooCommerce related products box. It will not work "
+"if you use something else, such as a page builder related products."
+msgstr ""
+"Den här inställningen gäller bara för WooCommerce-rutan med relaterade "
+"produkter. Den fungerar inte om du använder något annat, till exempel "
+"relaterade produkter via page builder."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:306
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:283
+msgid "Everywhere Else"
+msgstr "Överallt annars"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:339
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:316
+msgid "Messages Settings"
+msgstr "Inställningar för meddelanden"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:344
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:321
+msgid "No Previous Price"
+msgstr "Inget tidigare pris"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:349
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:326
+msgid "Display current sale price"
+msgstr "Visa aktuellt reapris"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:350
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:327
+msgid "Display current regular price"
+msgstr "Visa aktuellt ordinarie pris"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:351
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:363
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:328
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:340
+msgid "Inform about it"
+msgstr "Informera om det"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:352
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:364
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:329
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:341
+msgid "Do not display anything"
+msgstr "Visa ingenting"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:354
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:331
+msgid "What do you want to show when no data is available?"
+msgstr "Vad vill du visa när ingen data finns tillgänglig?"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:357
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:334
+msgid "Short Term Product"
+msgstr "Kortlivad produkt"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:362
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:339
+msgid "I don't have this type of products"
+msgstr "Jag har inte den här typen av produkter"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:366
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:343
+msgid "What should I do for a product with a short term life?"
+msgstr "Vad ska jag göra för en produkt med kort hållbarhet?"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:378
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:355
+msgid "Custom"
+msgstr "Anpassad"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:382
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:359
+msgid "Allow to use custom messages"
+msgstr "Tillåt användning av anpassade meddelanden"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:391
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:368
+msgid "Omnibus Message"
+msgstr "Omnibus-meddelande"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:396
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:373
+msgid ""
+"A message displaying the last lowest price before the promotion was "
+"introduced."
+msgstr ""
+"Ett meddelande som visar det senaste lägsta priset innan kampanjen infördes."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:399
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:376
+msgid "No Data Message"
+msgstr "Meddelande vid saknad data"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:404
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:381
+msgid ""
+"A message informing about the lack of price data for the selected product."
+msgstr ""
+"Ett meddelande som informerar om att prisdata saknas för den valda produkten."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:407
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:384
+msgid "Short Term Product Message"
+msgstr "Meddelande för kortlivad produkt"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:410
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:1030
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:387
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:975
+msgid "This is short term product."
+msgstr "Detta är en kortlivad produkt."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:412
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:389
+msgid ""
+"A message informing that there is no need to inform about the price due to "
+"the short expiry date."
+msgstr ""
+"Ett meddelande som informerar om att det inte finns behov av prisinformation "
+"på grund av kort utgångsdatum."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:431
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:408
+msgid "Product List"
+msgstr "Produktlista"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:436
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:413
+msgid "Admin Dashboard List"
+msgstr "Adminpanelens lista"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:440
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:417
+msgid "Show on products list screen"
+msgstr "Visa på produktlistans skärm"
+
+#. translators: %1$s: example of price,  %2$s: the code tag begin, %3$s: the
+#. end of the code tag
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:450
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:427
+msgid "Show short message: %2$sOD: $1$s%3$s"
+msgstr "Visa kort meddelande: %2$sOD: $1$s%3$s"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:463
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:440
+msgid "Product Edit"
+msgstr "Produktredigering"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:468
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:445
+msgid "Admin Edit Screen"
+msgstr "Admin: Redigerings-vy"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:472
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:449
+msgid "Show on product edit screen"
+msgstr "Visa på produktens redigerings-vy"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:475
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:452
+msgid "Show checkbox to allow turn off Omnibus message"
+msgstr "Visa kryssruta för att tillåta att Omnibus-meddelandet stängs av"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:476
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:453
+msgid ""
+"You can not display the message for Goods which are liable to deteriorate or "
+"expire rapidly."
+msgstr ""
+"Du kan låta bli att visa meddelandet för varor som snabbt försämras eller "
+"blir obrukbara."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:480
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:457
+msgid "Short Term Goods"
+msgstr "Kortlivade varor"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:487
+msgid "Other"
+msgstr "Övrigt"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:492
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:483
+msgid "Number Of Days"
+msgstr "Antal dagar"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:539
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:567
+msgid "Debug"
+msgstr "Felsökning"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:545
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:573
+msgid "Please copy this field to support question"
+msgstr "Kopiera detta fält till supportfrågan"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:548
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:1255
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:576
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1164
+msgid "Product"
+msgstr "Produkt"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:551
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:579
+msgid "Display debug information in product content"
+msgstr "Visa felsökningsinformation i produktinnehållet"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:636
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:675
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:628
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:667
+msgid "no data"
+msgstr "ingen data"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:702
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:694
+msgid "Settings has been moved"
+msgstr "Inställningarna har flyttats"
+
+#. translators: %1$s: a tag begin, %2$s: a tag end
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:707
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:699
+msgid "Please visit new %1$ssettings page%2$s."
+msgstr "Besök den nya %1$sinställningssidan%2$s."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:941
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:902
+msgid "Reviews"
+msgstr "Recensioner"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:1000
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:945
+msgid "OD: {price}"
+msgstr "OD: {price}"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:1068
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1013
+msgid "Short Term"
+msgstr "Kortlivad"
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:1069
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1014
+msgid "This is a short-term product."
+msgstr "Detta är en kortlivad produkt."
+
+#: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:1231
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1140
+msgid "Omnibus Price History"
+msgstr "Omnibus prishistorik"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:54
+msgid "Advanced"
+msgstr ""
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:478
+#, fuzzy
+msgid "Log Price Changes"
+msgstr "Prismeddelande"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:494
+msgid "Delete Log Items"
+msgstr ""
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:498
+msgid "Allow to delete older items"
+msgstr ""
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:502
+msgid "Delete After"
+msgstr ""
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:503
+#, fuzzy
+msgid "This controls the number of days to delete changes."
+msgstr ""
+"Detta styr antalet dagar som visas. Enligt Omnibus-direktivet är minsta "
+"antal dagar 30."
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:518
+msgid "Delete Data"
+msgstr ""
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:523
+#, fuzzy
+msgid "Uninstall"
+msgstr "Installera"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:527
+msgid "Delete Omnibus data during uninstall."
+msgstr ""
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:528
+msgid ""
+"When enabled, all omnibus pricing data will be deleted when uninstalling the "
+"plugin Omnibus."
+msgstr ""
+
+#: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:58
+#: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:59
+#, fuzzy
+msgid "Omnibus Migration (v4)"
+msgstr "Omnibus-migrering"
+
+#: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:132
+msgid "Something went wrong. Please check server error log."
+msgstr ""
+
+#: includes/iworks/omnibus/post-types/class-iworks-omnibus-post-type-price-log.php:218
+msgid "The price log is empty for selected product."
+msgstr "Prisloggen är tom för vald produkt."
+
+#: includes/iworks/rate/rate.php:173
+#: includes/iworks/rate/templates/thanks.php:39
+msgid "Provide us a coffee"
+msgstr "Bjud oss på en kaffe"
+
+#. translators: %s: plugin id
+#: includes/iworks/rate/rate.php:626
+msgid "There is no plugin with id: %s."
+msgstr "Det finns inget tillägg med id: %s."
+
+#: includes/iworks/rate/rate.php:800
+msgid "OpenGraph"
+msgstr "OpenGraph"
+
+#: includes/iworks/rate/rate.php:816
+msgid "OG — Better Share on Social Media"
+msgstr "OG — bättre delning på sociala medier"
+
+#: includes/iworks/rate/rate.php:817
+msgid "https://wordpress.org/plugins/og/"
+msgstr "https://wordpress.org/plugins/og/"
+
+#: includes/iworks/rate/templates/happy-anniversary/anniversary.php:19
+#: includes/iworks/rate/templates/happy-anniversary/first-year.php:21
+msgid "🎉 Happy Anniversary! 🎉"
+msgstr "🎉 Grattis på årsdagen! 🎉"
+
+#: includes/iworks/rate/templates/happy-anniversary/anniversary.php:21
+msgid ""
+"Wow, it’s already been a whole year since you’ve been using our plugin—thank "
+"you so much for being part of our journey! We truly appreciate your support "
+"and hope the plugin has made your work easier and more enjoyable."
+msgstr ""
+"Wow, det har redan gått ett helt år sedan du började använda vårt tillägg. "
+"Tack så mycket för att du är en del av vår resa! Vi uppskattar verkligen "
+"ditt stöd och hoppas att tillägget har gjort ditt arbete enklare och "
+"trevligare."
+
+#: includes/iworks/rate/templates/happy-anniversary/anniversary.php:22
+#: includes/iworks/rate/templates/happy-anniversary/first-year.php:24
+msgid ""
+"If you’ve found our plugin helpful and would like to support its continued "
+"development, we’d be incredibly grateful if you’d consider buying us a "
+"coffee. Every little bit helps us keep improving and adding new features for "
+"awesome users like you!"
+msgstr ""
+"Om du tycker att vårt tillägg har varit hjälpsamt och vill stödja den "
+"fortsatta utvecklingen, blir vi väldigt tacksamma om du vill bjuda oss på en "
+"kaffe. Varje bidrag hjälper oss att fortsätta förbättra och lägga till nya "
+"funktioner för fantastiska användare som du!"
+
+#: includes/iworks/rate/templates/happy-anniversary/anniversary.php:23
+#: includes/iworks/rate/templates/happy-anniversary/first-year.php:25
+msgid "☕ Buy Me a Coffee"
+msgstr "☕ Bjud mig på en kaffe"
+
+#: includes/iworks/rate/templates/happy-anniversary/anniversary.php:24
+#: includes/iworks/rate/templates/happy-anniversary/first-year.php:26
+msgid "Thank you for your support and for making this community amazing!"
+msgstr "Tack för ditt stöd och för att du gör den här communityn fantastisk!"
+
+#: includes/iworks/rate/templates/happy-anniversary/anniversary.php:28
+#: includes/iworks/rate/templates/happy-anniversary/first-year.php:30
+msgid "With gratitude"
+msgstr "Med tacksamhet"
+
+#. Author of the plugin/theme
+msgid "Marcin Pietrzak"
+msgstr "Marcin Pietrzak"
+
+#: includes/iworks/rate/templates/happy-anniversary/anniversary.php:34
+#: includes/iworks/rate/templates/happy-anniversary/first-year.php:36
+msgid "Plugin Author"
+msgstr "Tilläggsförfattare"
+
+#: includes/iworks/rate/templates/happy-anniversary/first-year.php:23
+msgid ""
+"Wow, it’s already been a whole year since you started using our plugin—thank "
+"you so much for being part of our journey! We hope it’s made your work "
+"easier and more enjoyable."
+msgstr ""
+"Wow, det har redan gått ett helt år sedan du började använda vårt tillägg. "
+"Tack så mycket för att du är en del av vår resa! Vi hoppas att det har gjort "
+"ditt arbete enklare och trevligare."
+
+#: includes/iworks/rate/templates/plugins/og.php:4
+msgid "Would you like to boost your website sharing abilities?"
+msgstr "Vill du förbättra delningen av din webbplats?"
+
+#. translators: %s is a plugin name with url
+#: includes/iworks/rate/templates/plugins/og.php:9
+msgid "Don't wait, install plugin %s!"
+msgstr "Vänta inte, installera tillägget %s!"
+
+#. translators: %s is a plugin wp home name, %s plugin name
+#: includes/iworks/rate/templates/plugins/og.php:20
+msgid "Install"
+msgstr "Installera"
+
+#. translators: %s is a plugin name wrapped by strong html tag
+#: includes/iworks/rate/templates/thanks.php:23
+msgid "Thank you for using our plugin %s!"
+msgstr "Tack för att du använder vårt tillägg %s!"
+
+#. translators: %1$s: open anchor tag, %2$s: close anchor tag
+#: includes/iworks/rate/templates/thanks.php:31
+msgid ""
+"Please let us know what you think about our plugin. It is important that we "
+"can develop this tool. Thank you for all the ratings, reviews and donates. "
+"If you have a technical problem, please before you add a review %1$scheck "
+"our FAQ%2$s or contact us if you did not find help there. We will try to "
+"help you!"
+msgstr ""
+"Berätta gärna vad du tycker om vårt tillägg. Det är viktigt för att vi ska "
+"kunna utveckla verktyget. Tack för alla betyg, recensioner och donationer. "
+"Om du har ett tekniskt problem, kolla gärna vår %1$sFAQ%2$s innan du lämnar "
+"en recension, eller kontakta oss om du inte hittar hjälp där. Vi ska försöka "
+"hjälpa dig!"
+
+#: includes/iworks/rate/templates/thanks.php:35
+#: includes/iworks/rate/templates/widgets/support.php:21
+msgid "Get help"
+msgstr "Få hjälp"
+
+#: includes/iworks/rate/templates/thanks.php:37
+#: includes/iworks/rate/templates/widgets/support.php:31
+msgid "Add review"
+msgstr "Lägg till recension"
+
+#: includes/iworks/rate/templates/thanks.php:41
+msgid "I added review, do not show again"
+msgstr "Jag har lagt till en recension, visa inte igen"
+
+#: includes/iworks/rate/templates/widgets/donate.php:2
+msgid ""
+"However, working on plugins and technical support requires many hours of "
+"work. If you want to appreciate it, you can provide me a coffee."
+msgstr ""
+"Att arbeta med tillägg och teknisk support kräver dock många arbetstimmar. "
+"Om du vill uppskatta det kan du bjuda mig på en kaffe."
+
+#: includes/iworks/rate/templates/widgets/donate.php:3
+msgid ""
+"If every plugin user did it, I could devote myself fully to working on this "
+"plugin. Thanks everyone!"
+msgstr ""
+"Om varje tilläggsanvändare gjorde det skulle jag kunna ägna mig helt åt att "
+"arbeta med detta tillägg. Tack allihop!"
+
+#: includes/iworks/rate/templates/widgets/donate.php:4
+msgid "Provide me a coffee"
+msgstr "Bjud mig på en kaffe"
+
+#: includes/iworks/rate/templates/widgets/support.php:4
+msgid ""
+"Do you have a technical problem? Please contact us. We will be happy to help "
+"you. Or maybe you have an idea for a new feature? Please let us know about "
+"it by filling the support form. We will try to add it!"
+msgstr ""
+"Har du ett tekniskt problem? Kontakta oss gärna, vi hjälper dig gärna. Eller "
+"har du en idé för en ny funktion? Berätta för oss via supportformuläret så "
+"försöker vi lägga till den!"
+
+#. translators: %1$s: open anchor tag, %2$s: close anchor tag, %3$s: open
+#. anchor tag, %4$s: close anchor tag
+#: includes/iworks/rate/templates/widgets/support.php:11
+msgid ""
+"Please %1$scheck our FAQ%2$s before adding a thread with technical problem. "
+"If you do not find help there, %3$scheck support forum%4$s for similar "
+"problems."
+msgstr ""
+"Vänligen %1$skolla vår FAQ%2$s innan du skapar en tråd om tekniska problem. "
+"Om du inte hittar hjälp där, %3$skolla supportforumet%4$s efter liknande "
+"problem."
+
+#: includes/iworks/rate/templates/widgets/support.php:26
+msgid ""
+"Do you like our plugin? Could you rate him? Please let us know what you "
+"think about our plugin. It is important that we can develop this tool. Thank "
+"you for all the ratings, reviews and donates."
+msgstr ""
+"Gillar du vårt tillägg? Kan du betygsätta det? Berätta gärna vad du tycker "
+"om vårt tillägg. Det är viktigt för att vi ska kunna utveckla verktyget. "
+"Tack för alla betyg, recensioner och donationer."
+
+#. Plugin Name of the plugin/theme
+msgid "PLUGIN_TITLE"
+msgstr ""
+
+#. Plugin URI of the plugin/theme
+msgid "PLUGIN_URI"
+msgstr ""
+
+#. Description of the plugin/theme
+msgid "PLUGIN_DESCRIPTION"
+msgstr ""
+
+#. Author URI of the plugin/theme
+msgid "http://iworks.pl/"
+msgstr "http://iworks.pl/"
+
+#. translators: %s: plugin slug
+#: includes/iworks/rate/rate.php:649
+msgctxt "plugins home"
+msgid "https://wordpress.org/plugins/%s"
+msgstr "https://wordpress.org/plugins/%s"
+
+#. translators: %s: plugin slug
+#: includes/iworks/rate/rate.php:656
+msgctxt "plugins support home"
+msgid "https://wordpress.org/support/plugin/%s"
+msgstr "https://wordpress.org/support/plugin/%s"
+
+#~ msgid "https://github.com/iworks/omnibus/"
+#~ msgstr "https://github.com/iworks/omnibus/"
+
+#~ msgid "Omnibus — show the lowest price"
+#~ msgstr "Omnibus – visa det lägsta priset"
+
+#~ msgid ""
+#~ "The plugin adds two additional fields in the product edit view: the "
+#~ "lowest price and the effective date for compatibility with the EU Omnibus "
+#~ "Directive."
+#~ msgstr ""
+#~ "Tillägget lägger till två extra fält i produktredigeringen: det lägsta "
+#~ "priset och datumet då priset gäller, för kompatibilitet med EU:s Omnibus-"
+#~ "direktiv."

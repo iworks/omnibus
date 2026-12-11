@@ -1,5 +1,26 @@
+# Node / Bun
 node_modules
-.sass-cache
 package-lock.json
-vendor
+bun.lock
+bun.lockb
+
+# Build artifacts
 release
+.sass-cache
+*.min.js
+*.min.css
+*.map
+
+# Logs and tooling reports
+plugin-check.log
+*.log
+
+# Version control
+.git/
+.github/
+*.orig
+*.rej
+
+# Docs
+*.md
+!README.md

@@ -1,6 +1,7 @@
-/*! Omnibus — show the lowest price - v3.0.3
+/*! Omnibus — show the lowest price - v3.0.5
  * https://github.com/iworks/omnibus/
- * Copyright (c) 2024; * Licensed GPL-3.0 */
+ * Copyright (c) 2026; * Licensed GPL-3.0 */
+/* global jQuery, window, document, l */
 (function($) {
     window.iworks_omnibus_migration_v3 = function() {
         $.ajax({
