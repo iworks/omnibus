@@ -276,6 +276,19 @@ function get_post_status( $post_id = 0 ) {
 	return 'publish';
 }
 
+/**
+ * Currently-executing action registry for doing_action()/doing_filter().
+ */
+$GLOBALS['__test_doing_actions'] = array();
+
+function doing_action( $hook_name ) {
+	return ! empty( $GLOBALS['__test_doing_actions'][ $hook_name ] );
+}
+
+function doing_filter( $hook_name ) {
+	return doing_action( $hook_name );
+}
+
 function wp_unslash( $value ) {
 	return $value;
 }
@@ -393,14 +406,28 @@ class FakeProduct {
 	public $regular_price = '';
 	public $sale_price    = '';
 	public $on_sale       = false;
-	public function __construct( $id, $regular = '', $sale = '', $on_sale = false ) {
+	/** Product type, defaults to simple. */
+	public $type = 'simple';
+	/** Pending WC_Product-style changes; consumed by get_changes(). */
+	public $changes = array();
+	public function __construct( $id, $regular = '', $sale = '', $on_sale = false, $changes = array() ) {
 		$this->id            = $id;
 		$this->regular_price = $regular;
 		$this->sale_price    = $sale;
 		$this->on_sale       = $on_sale;
+		$this->changes       = $changes;
 	}
 	public function get_id() {
 		return $this->id;
+	}
+	public function get_changes() {
+		return $this->changes;
+	}
+	public function get_type() {
+		return $this->type;
+	}
+	public function get_date_on_sale_from() {
+		return null;
 	}
 	public function get_regular_price() {
 		return $this->regular_price;
