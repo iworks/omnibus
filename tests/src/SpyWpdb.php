@@ -12,6 +12,12 @@ class SpyWpdb extends FakeWpdb {
 	/** @var string[] */
 	public array $queries = array();
 
+	/** Configurable result for the next get_row() call. */
+	public $next_row = null;
+
+	/** Configurable result for the next get_var() call. */
+	public $next_var = null;
+
 	public function insert( $table, $data, $format = null ) {
 		$values = array();
 		$index  = 0;
@@ -54,11 +60,13 @@ class SpyWpdb extends FakeWpdb {
 	}
 
 	public function get_row( $query = null, $output = 'OBJECT' ) {
-		return null;
+		$this->queries[] = $query;
+		return $this->next_row;
 	}
 
 	public function get_var( $query = null ) {
-		return null;
+		$this->queries[] = $query;
+		return $this->next_var;
 	}
 
 	public function get_results( $query = null, $output = 'OBJECT' ) {

@@ -9,6 +9,13 @@
 
 define( 'ABSPATH', dirname( __DIR__ ) . '/' );
 
+define( 'DAY_IN_SECONDS', 86400 );
+
+// wpdb fetch-mode constants.
+define( 'OBJECT', 'OBJECT' );
+define( 'ARRAY_A', 'ARRAY_A' );
+define( 'ARRAY_N', 'ARRAY_N' );
+
 require_once __DIR__ . '/../vendor/autoload.php';
 
 /**
@@ -226,7 +233,24 @@ require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class
  */
 $GLOBALS['__test_meta'] = array();
 
+/**
+ * Pre-seeded post meta map: [ post_id ][ key ] => list of values, used by
+ * get_post_meta( $post_id, $key ) (no $single) in the lowest-price
+ * selection logic.
+ */
+$GLOBALS['__test_meta_map'] = array();
+
 function get_post_meta( $post_id, $key = '', $single = false ) {
+	if ( ! empty( $GLOBALS['__test_meta_map'] ) && array_key_exists( (string) $key, $GLOBALS['__test_meta_map'][ (int) $post_id ] ?? array() ) ) {
+		$values = $GLOBALS['__test_meta_map'][ (int) $post_id ][ $key ];
+		if ( $single ) {
+			return $values[0] ?? '';
+		}
+		return $values;
+	}
+	if ( $single ) {
+		return '';
+	}
 	return array();
 }
 
