@@ -53,6 +53,10 @@ function add_action( ...$args ) {
 	return true;
 }
 
+function add_shortcode( $tag, $callback ) {
+	return true;
+}
+
 /**
  * Minimal working filter registry so tests can exercise code paths that
  * depend on filters actually applying (e.g. option name prefixes).
@@ -81,8 +85,74 @@ function sanitize_title( $title ) {
 	return $title;
 }
 
+/**
+ * Configurable options store: tests pre-seed options, get_option() reads
+ * from the store and falls back to the caller's default. update_option()
+ * records writes so tests can assert side effects.
+ */
+$GLOBALS['__test_options'] = array();
+
 function get_option( $name, $default = false ) {
-	return $default;
+	return array_key_exists( $name, $GLOBALS['__test_options'] ) ? $GLOBALS['__test_options'][ $name ] : $default;
+}
+
+function update_option( $name, $value ) {
+	$GLOBALS['__test_options'][ $name ] = $value;
+	return true;
+}
+
+function delete_option( $name ) {
+	unset( $GLOBALS['__test_options'][ $name ] );
+	return true;
+}
+
+function add_option( $name, $value ) {
+	if ( ! array_key_exists( $name, $GLOBALS['__test_options'] ) ) {
+		$GLOBALS['__test_options'][ $name ] = $value;
+	}
+	return true;
+}
+
+/**
+ * Capability and nonce controls for AJAX handler tests.
+ */
+$GLOBALS['__test_caps']  = array();
+$GLOBALS['__test_nonces'] = array();
+
+function current_user_can( $capability ) {
+	return ! empty( $GLOBALS['__test_caps'][ $capability ] );
+}
+
+function wp_verify_nonce( $nonce, $action = -1 ) {
+	return isset( $GLOBALS['__test_nonces'][ $action ] ) && $GLOBALS['__test_nonces'][ $action ] === $nonce ? 1 : false;
+}
+
+function check_ajax_referer( $action = -1, $query_arg = false, $die = true ) {
+	return (bool) wp_verify_nonce( $_REQUEST[ $query_arg ?: '_wpnonce' ] ?? '', $action );
+}
+
+/**
+ * wp_send_json_* die in core; here they throw so the handler call can be
+ * caught and the payload + status asserted.
+ */
+class SendJsonException extends Exception {
+	public $payload;
+	public $status_code;
+	public $success;
+	public function __construct( $payload, $success, $status_code = 200 ) {
+		$this->payload     = $payload;
+		$this->success     = $success;
+		$this->status_code = $status_code;
+		parent::__construct( 'wp_send_json' );
+	}
+}
+
+function wp_send_json_success( $payload, $status_code = 200 ) {
+	throw new SendJsonException( $payload, true, $status_code );
+}
+
+function wp_send_json_error( $payload, $status_code = 200 ) {
+	throw new SendJsonException( $payload, false, $status_code );
 }
 
 function wp_date( $format, $timestamp = null ) {
@@ -141,6 +211,7 @@ if ( ! class_exists( 'LP_Abstract_Settings_Page' ) ) {
  */
 if ( 'v4' === getenv( 'OMNIBUS_TEST_VARIANT' ) ) {
 	require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php';
+	require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php';
 } else {
 	require_once dirname( __DIR__ ) . '/includes/iworks/class-iworks-omnibus.php';
 	require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/class-iworks-omnibus-integration.php';
@@ -245,4 +316,132 @@ class WP_Error {
 
 function is_wp_error( $thing ) {
 	return $thing instanceof WP_Error;
+}
+
+/**
+ * Shortcode helpers.
+ */
+function shortcode_atts( $defaults, $atts, $shortcode = '' ) {
+	$atts = (array) $atts;
+	$out  = array();
+	foreach ( $defaults as $name => $default ) {
+		$out[ $name ] = array_key_exists( $name, $atts ) ? $atts[ $name ] : $default;
+	}
+	return $out;
+}
+
+function wp_strip_all_tags( $text ) {
+	return trim( preg_replace( '#<[^>]*>#', '', (string) $text ) );
+}
+
+/**
+ * Front-end request stubs used by the shortcode/renderer tests.
+ */
+$GLOBALS['__test_post_id']    = 0;
+$GLOBALS['__test_is_admin']   = false;
+$GLOBALS['__test_products']   = array();
+$GLOBALS['__test_post_types'] = array();
+
+function get_the_ID() {
+	return $GLOBALS['__test_post_id'];
+}
+
+function is_admin() {
+	return $GLOBALS['__test_is_admin'];
+}
+
+function get_post_type( $post = null ) {
+	$post_id = is_object( $post ) ? ( $post->ID ?? 0 ) : ( $post ?: $GLOBALS['__test_post_id'] );
+	return $GLOBALS['__test_post_types'][ $post_id ] ?? false;
+}
+
+function date_i18n( $format, $timestamp = null ) {
+	return date( $format, $timestamp ?? time() );
+}
+
+/**
+ * Minimal WooCommerce product stand-in: prices and sale state as plain
+ * properties; wc_get_product() serves products from the test registry and
+ * returns null for unknown ids (like core for missing posts).
+ */
+class FakeProduct {
+	public $id;
+	public $regular_price = '';
+	public $sale_price    = '';
+	public $on_sale       = false;
+	public function __construct( $id, $regular = '', $sale = '', $on_sale = false ) {
+		$this->id            = $id;
+		$this->regular_price = $regular;
+		$this->sale_price    = $sale;
+		$this->on_sale       = $on_sale;
+	}
+	public function get_id() {
+		return $this->id;
+	}
+	public function get_regular_price() {
+		return $this->regular_price;
+	}
+	public function get_sale_price() {
+		return $this->sale_price;
+	}
+	public function is_on_sale() {
+		return $this->on_sale;
+	}
+}
+
+function wc_get_product( $post_id = false ) {
+	return $GLOBALS['__test_products'][ (int) $post_id ] ?? null;
+}
+
+/**
+ * WP_Query stub: records constructions, always returns no posts.
+ */
+$GLOBALS['__test_wp_query_runs'] = 0;
+
+class WP_Query {
+	public $posts = array();
+	public function __construct( $args = array() ) {
+		$GLOBALS['__test_wp_query_runs']++;
+	}
+}
+
+/**
+ * Migration-facing stubs used by AJAX rejection-path tests.
+ */
+function get_woocommerce_currency() {
+	return 'USD';
+}
+
+function wp_count_posts( $post_type = 'post' ) {
+	$counts = new stdClass();
+	foreach ( array( 'publish', 'draft', 'trash', 'private' ) as $status ) {
+		$counts->$status = 0;
+	}
+	return $counts;
+}
+
+function get_current_screen() {
+	return (object) array( 'base' => 'front', 'id' => 'front' );
+}
+
+/**
+ * Conditional tags: front-end loop context stubs (off by default).
+ */
+function is_single() {
+	return false;
+}
+function is_main_query() {
+	return false;
+}
+function is_product() {
+	return false;
+}
+function is_shop() {
+	return false;
+}
+function is_tax() {
+	return false;
+}
+function in_the_loop() {
+	return false;
 }

@@ -13,6 +13,13 @@ use PHPUnit\Framework\TestCase;
 
 final class V3PriceLogSecurityTest extends TestCase {
 
+	public static function setUpBeforeClass(): void {
+		// Other suites' setUpBeforeClass runs in the parent process and
+		// leaks OMNIBUS_TEST_VARIANT=v4 into the environment; pin the v3
+		// variant explicitly so the separate process loads the v3 base.
+		putenv( 'OMNIBUS_TEST_VARIANT=v3' );
+	}
+
 	private ?FakeWpdb $original_wpdb = null;
 
 	protected function setUp(): void {

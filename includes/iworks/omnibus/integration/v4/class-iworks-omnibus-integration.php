@@ -341,7 +341,11 @@ abstract class iworks_omnibus_integration {
 			$message         = __( '{price} Lowest price from {days} days before the discount.', 'omnibus' );
 			$message_setting = get_option( $this->get_name( 'message_settings' ), 'no' );
 			if ( 'custom' === $message_setting || $this->is_on( $message_setting ) ) {
-				$message = get_option( $this->get_name( 'message' ), $message );
+				/**
+				 * The option is admin-configurable HTML; keep only safe
+				 * markup before it is sprintf'ed into the page.
+				 */
+				$message = wp_kses_post( get_option( $this->get_name( 'message' ), $message ) );
 			}
 		}
 		/**
@@ -407,14 +411,14 @@ abstract class iworks_omnibus_integration {
 			case 'inform':
 				$message = esc_html__( 'There is no recorded price from {days} days before the discount.', 'omnibus' );
 				if ( $this->is_on( get_option( $this->get_name( 'message_settings' ) ) ) ) {
-					$message = get_option( $this->get_name( 'message_no_data' ) );
+					$message = wp_kses_post( get_option( $this->get_name( 'message_no_data' ) ) );
 				}
 				break;
 			case 'current':
 			case 'regular':
 				$message = __( '{price} Lowest price from {days} days before the discount.', 'omnibus' );
 				if ( $this->is_on( get_option( $this->get_name( 'message_settings' ) ) ) ) {
-					$message = get_option( $this->get_name( 'message' ) );
+					$message = wp_kses_post( get_option( $this->get_name( 'message' ) ) );
 				}
 				$price_to_show = 'regular' === $type ? $price_regular : $price_sale;
 				if ( is_callable( $format_price_callback ) ) {
@@ -425,7 +429,7 @@ abstract class iworks_omnibus_integration {
 			case 'free_product':
 				$message = __( 'The product was free in the last {days} days.', 'omnibus' );
 				if ( $this->is_on( get_option( $this->get_name( 'message_settings' ) ) ) ) {
-					$message = get_option( $this->get_name( 'message_free' ) );
+					$message = wp_kses_post( get_option( $this->get_name( 'message_free' ) ) );
 				}
 				break;
 		}

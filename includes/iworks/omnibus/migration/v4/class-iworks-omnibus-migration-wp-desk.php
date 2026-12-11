@@ -29,7 +29,7 @@ if ( class_exists( 'iworks_omnibus_data_migration_v4' ) ) {
 	return;
 }
 
-require dirname( __DIR__, 2 ) . '/class-iworks-omnibus-migration.php';
+require_once dirname( __DIR__, 2 ) . '/class-iworks-omnibus-migration.php';
 
 class iworks_omnibus_migration_wp_desk extends iworks_omnibus_migration {
 
