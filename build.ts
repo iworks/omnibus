@@ -307,7 +307,7 @@ if (task === "scripts") {
 	await scripts();
 	await css();
 	await i18n();
-	await compress(await stage());
+	await compress(await stageWithGuards());
 	notes();
 } else {
 	console.error(`Unknown task: ${task}`);
