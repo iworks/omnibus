@@ -23,7 +23,8 @@ plugin-check.log
 
 # Version control
 .git/
-.github/
+.github/*
+!.github/workflows/
 .gitlab/
 .gitlab-ci.yml
 .gitea/
