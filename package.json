@@ -37,6 +37,7 @@
         "release": "bun run build.ts release",
         "update-libs": "bun run update-libs.ts",
         "test": "vendor/bin/phpunit --testdox",
+        "test-migration": "bun run test-migration.ts",
         "build": "bun run build.ts"
     },
     "devDependencies": {

@@ -35,6 +35,18 @@ It is ready to use.
 
 This plugin logs prior prices in the custom field `_iwo_price_lowest`. Every time you update your product, the price will be stored in the log (if it differs from the last stored price).
 
+### ⚠️ Migration test — test site only
+
+The repository ships a special integration test:
+
+```
+bun run test-migration
+```
+
+**Warning:** this is *not* a unit test. It runs against the live WordPress installation of the working directory and it **destroys the site data**: it wipes **all products, product variations and price logs**, truncates the `wp_iworks_omnibus` table, resets the migration status option, then seeds synthetic v3 price history and runs the real v4 migration.
+
+**Run it only on a disposable test site** (e.g. a local `wp-env`/Playground instance or a dedicated dev database). Never run it on a production or staging site with real data — there is no backup, no confirmation prompt and no way to restore your content afterwards. The test restores only its own generated demo data (via `bun run generate`), not your original products.
+
 On the `_iwo_last_price_drop_timestamp` plugin, it store a time when the last price was lowered.
 
 On the front end, on a single product page and product listings page, just under the product price, your visitors will see the lowest price in the 30 days before promotion:
