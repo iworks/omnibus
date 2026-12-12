@@ -324,6 +324,17 @@ function learn_press_get_course( $post_id ) {
 	return $GLOBALS['__test_lp_course'][ (int) $post_id ] ?? false;
 }
 
+/**
+ * register_post_type() recorder: registrations are stored so tests can
+ * assert the registration arguments.
+ */
+$GLOBALS['__test_post_types_registered'] = array();
+
+function register_post_type( $post_type, $args = array() ) {
+	$GLOBALS['__test_post_types_registered'][ $post_type ] = $args;
+	return (object) array( 'post_type' => $post_type );
+}
+
 class LP_Meta_Box_Text_Field {
 	public $args;
 	public function __construct( ...$args ) {
