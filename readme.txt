@@ -204,6 +204,13 @@ Project maintained on github at [iworks/omnibus](PLUGIN_GITHUB_WEBSITE).
 * The `load_plugin_textdomain()` function call has been fixed.
 * The proper message has been added when product was free. [#3](https://github.com/iworks/omnibus/issues/3). Props for [md-hs-io](https://github.com/md-hs-io).
 * The date scope for Omnibus Directive has been fixed. [#30](https://github.com/iworks/omnibus/issues/30). Props for [tomaszaleksandrzakom](https://github.com/tomaszaleksandrzak).
+* The price history is now logged in the shop's base currency, even when a multi-currency plugin converts prices for the visitor. [#50](https://github.com/iworks/omnibus/pull/50). Props for [ignacyhologa](https://github.com/ignacyhologa).
+* The Omnibus price history is no longer logged during purchases, stock updates and other product saves that do not change the price. [#52](https://github.com/iworks/omnibus/pull/52). Props for [damadorPL](https://github.com/damadorPL).
+* The price log has been registered as internal storage - it no longer generates frontend rewrite rules and is no longer detected by multilingual plugins. [#46](https://github.com/iworks/omnibus/issues/46). Props for [ignacyhologa](https://github.com/ignacyhologa).
+* The LearnPress integration has been hardened against empty course prices. [#36](https://github.com/iworks/omnibus/pull/36). Props for [cold2425](https://github.com/cold2425).
+* The build system has been migrated from Grunt to Bun.
+* A PHPUnit test suite and a GitHub Actions CI pipeline have been added.
+* The Polish translation has been updated with the new strings (pending review).
 
 = 3.0.3 (2024-08-09) =
 * The omnibus price for variant in admin panel has been fixed.
