@@ -23,7 +23,12 @@ jobs:
       # Init only the rate submodule - the multi-currency submodule lives
       # on a private Bitbucket repo over SSH, unreachable from Actions.
       - name: Init submodules
-        run: git submodule update --init includes/iworks/rate
+        run: |
+          # .gitmodules uses an SSH URL; rewrite to HTTPS for the public
+          # rate repo, since the runner has no SSH key (checkout only
+          # configures this when it handles submodules itself).
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git submodule update --init includes/iworks/rate
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -53,7 +58,12 @@ jobs:
       # Init only the rate submodule - the multi-currency submodule lives
       # on a private Bitbucket repo over SSH, unreachable from Actions.
       - name: Init submodules
-        run: git submodule update --init includes/iworks/rate
+        run: |
+          # .gitmodules uses an SSH URL; rewrite to HTTPS for the public
+          # rate repo, since the runner has no SSH key (checkout only
+          # configures this when it handles submodules itself).
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git submodule update --init includes/iworks/rate
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -75,7 +85,12 @@ jobs:
       # Init only the rate submodule - the multi-currency submodule lives
       # on a private Bitbucket repo over SSH, unreachable from Actions.
       - name: Init submodules
-        run: git submodule update --init includes/iworks/rate
+        run: |
+          # .gitmodules uses an SSH URL; rewrite to HTTPS for the public
+          # rate repo, since the runner has no SSH key (checkout only
+          # configures this when it handles submodules itself).
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git submodule update --init includes/iworks/rate
 
       - uses: oven-sh/setup-bun@v2.2.0
 
