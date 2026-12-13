@@ -81,15 +81,25 @@ function usage(): string {
 		"  --number <digits>  number of products (default: 10)",
 		"  --clear yes|no     wipe all products and logs first (default: no)",
 		"  --mode add|modify  add new products or reuse existing ones (default: modify)",
+		"  --currencies LIST  comma-separated currency codes for log rows",
+		"                     (default: PLN; the shop base currency is always included;",
+		"                     extra currencies need a WPML rate, otherwise skipped)",
 	].join("\n");
 }
 
-function parseArgs(): { version: "3" | "4"; number: number; clear: boolean; mode: "add" | "modify" } {
+function parseArgs(): {
+	version: "3" | "4";
+	number: number;
+	clear: boolean;
+	mode: "add" | "modify";
+	currencies: string[];
+} {
 	const argv = process.argv.slice(2);
 	let version: "3" | "4" = "4";
 	let number = 10;
 	let clear = false;
 	let mode: "add" | "modify" = "modify";
+	let currencies: string[] = ["PLN"];
 	for (let i = 0; i < argv.length; i++) {
 		const arg = argv[i];
 		const value = argv[++i];
@@ -118,6 +128,21 @@ function parseArgs(): { version: "3" | "4"; number: number; clear: boolean; mode
 				}
 				mode = value;
 				break;
+			case "--currencies": {
+				const list = (value ?? "")
+					.split(",")
+					.map((code) => code.trim().toUpperCase())
+					.filter((code) => code.length > 0);
+				const invalid = list.find((code) => !/^[A-Z]{3}$/.test(code));
+				if (invalid) {
+					throw new Error(`--currencies must be a comma-separated list of 3-letter codes, got: ${value}\n\n${usage()}`);
+				}
+				if (list.length === 0) {
+					throw new Error(`--currencies must not be empty\n\n${usage()}`);
+				}
+				currencies = [...new Set(list)];
+				break;
+			}
 			case "-h":
 			case "--help":
 				console.log(usage());
@@ -126,7 +151,7 @@ function parseArgs(): { version: "3" | "4"; number: number; clear: boolean; mode
 				throw new Error(`unknown argument: ${arg}\n\n${usage()}`);
 		}
 	}
-	return { version, number, clear, mode };
+	return { version, number, clear, mode, currencies };
 }
 
 /* ------------------------------------------------------------------ */
@@ -454,15 +479,43 @@ file_put_contents( '${RESULT_FILE}', json_encode( $result ) );
 }
 
 /** Pass 2: seed logs, backdate, mirror meta, migrate (v4) or stay on v3. */
-function seedPayload(plans: Plan[], version: "3" | "4"): string {
+function seedPayload(plans: Plan[], version: "3" | "4", currencies: string[]): string {
 	const json = JSON.stringify(plans).replace(/'/g, "\\'");
+	const currenciesJson = JSON.stringify(currencies);
 	return `${HEAD}
 global $wpdb;
 
 $plans = json_decode( '${json}', true );
-$currency = get_option( 'woocommerce_currency', 'USD' );
+$currencies = json_decode( '${currenciesJson}', true );
 $version = '${version}';
 $result = array( 'ok' => false, 'log' => array(), 'logs' => 0, 'products' => 0 );
+
+/**
+ * 0. Resolve conversion rates for the requested currencies.
+ *
+ * The shop base currency always converts at 1 (the base row). Any other
+ * currency needs a rate; WPML Multicurrency settings are used when
+ * available, otherwise the currency is skipped with a note.
+ */
+$base_currency = get_option( 'woocommerce_currency', 'USD' );
+$rates = array( $base_currency => 1.0 );
+$woocommerce_wpml_global = isset( $woocommerce_wpml ) ? $woocommerce_wpml : ( isset( $GLOBALS['woocommerce_wpml'] ) ? $GLOBALS['woocommerce_wpml'] : null );
+$mc_settings = ( $woocommerce_wpml_global && method_exists( $woocommerce_wpml_global, 'get_settings' ) ) ? (array) $woocommerce_wpml_global->get_settings() : array();
+foreach ( $currencies as $code ) {
+	if ( isset( $rates[ $code ] ) ) {
+		continue;
+	}
+	$rate = isset( $mc_settings['currency_options'][ $code ]['rate'] ) ? (float) $mc_settings['currency_options'][ $code ]['rate'] : 0.0;
+	if ( $rate > 0 ) {
+		$rates[ $code ] = $rate;
+	} else {
+		$result['log'][] = "no exchange rate for {$code} (WPML rate missing), skipped";
+	}
+}
+if ( ! isset( $rates[ $base_currency ] ) ) {
+	$rates = array_merge( array( $base_currency => 1.0 ), $rates );
+}
+$result['log'][] = 'currencies: ' . implode( ', ', array_keys( $rates ) );
 
 /**
  * 1. Price logs (v3-style posts; the v4 migration converts them below).
@@ -488,12 +541,16 @@ foreach ( $plans as $plan ) {
 		$change_count++;
 		$oldest = min( $oldest, $change['ts'] );
 		$newest = $change;
+	foreach ( $rates as $code => $rate ) {
+		$change_code = $change;
+		$change_code['price_regular'] = round( (float) $change['price_regular'] * $rate, 2 );
+		$change_code['price_sale']    = '' !== $change['price_sale'] ? round( (float) $change['price_sale'] * $rate, 2 ) : '';
 		$date_gmt   = gmdate( 'Y-m-d H:i:s', $change['ts'] );
 		$date_local = get_date_from_gmt( $date_gmt );
 		$log_id = wp_insert_post(
 			array(
 				'post_type'      => 'iw_omnibus_price_log',
-				'post_title'     => $title . ' - ' . $date_local,
+				'post_title'     => $title . ' - ' . $date_local . ' - ' . $code,
 				'post_status'    => 'publish',
 				'post_parent'    => $product_id,
 				'post_date'      => $date_local,
@@ -503,21 +560,22 @@ foreach ( $plans as $plan ) {
 			)
 		);
 		if ( ! $log_id || is_wp_error( $log_id ) ) {
-			$result['log'][] = "GENERATE_ERROR log insert failed for product {$product_id} at {$date_local}";
+			$result['log'][] = "GENERATE_ERROR log insert failed for product {$product_id} at {$date_local} ({$code})";
 			continue;
 		}
-		add_post_meta( $log_id, 'price_regular', $change['price_regular'], true );
+		add_post_meta( $log_id, 'price_regular', $change_code['price_regular'], true );
 		// Legacy format also carried a plain "price" key; add_message() requires it.
-		add_post_meta( $log_id, 'price', '' !== $change['price_sale'] ? $change['price_sale'] : $change['price_regular'], true );
-		if ( '' !== $change['price_sale'] ) {
-			add_post_meta( $log_id, 'price_sale', $change['price_sale'], true );
+		add_post_meta( $log_id, 'price', '' !== $change_code['price_sale'] ? $change_code['price_sale'] : $change_code['price_regular'], true );
+		if ( '' !== $change_code['price_sale'] ) {
+			add_post_meta( $log_id, 'price_sale', $change_code['price_sale'], true );
 		}
-		add_post_meta( $log_id, 'currency', $currency, true );
+		add_post_meta( $log_id, 'currency', $code, true );
 		add_post_meta( $log_id, 'user_id', 1, true );
 		// Legacy log format keys: "timestamp" (unix) and "human" (ISO date).
 		add_post_meta( $log_id, 'timestamp', $change['ts'], true );
 		add_post_meta( $log_id, 'human', gmdate( 'c', $change['ts'] ), true );
 		$result['logs']++;
+		$log_ids[] = $log_id;
 		// wp_insert_post may normalize the date; force it back if it did.
 		$stored = get_post( $log_id );
 		if ( $stored && $stored->post_date_gmt !== $date_gmt ) {
@@ -530,6 +588,7 @@ foreach ( $plans as $plan ) {
 				)
 			);
 		}
+	}
 	}
 	$result['log'][] = sprintf(
 		'%s %s product %d: %d changes | %s',
@@ -688,7 +747,7 @@ async function main() {
 		throw new Error(`sample data not found: ${SAMPLE_XML}`);
 	}
 	console.log(
-		`generate: version ${args.version}, number ${args.number}, clear ${args.clear ? "yes" : "no"}, mode ${args.mode}`,
+		`generate: version ${args.version}, number ${args.number}, clear ${args.clear ? "yes" : "no"}, mode ${args.mode}, currencies ${args.currencies.join(",")}`,
 	);
 
 	// Pass 1: wipe/reuse/import -> resolved products.
@@ -708,7 +767,7 @@ async function main() {
 	}
 	const total = plans.reduce((sum, p) => sum + p.changes.length, 0);
 	console.log(`generate: ${plans.length} products, ${total} price changes`);
-	await runPhpFile("/tmp/opencode/omnibus-generate-seed.php", seedPayload(plans, args.version));
+	await runPhpFile("/tmp/opencode/omnibus-generate-seed.php", seedPayload(plans, args.version, args.currencies));
 	console.log("check: https://omnibus.test/ (admin:admin)");
 }
 

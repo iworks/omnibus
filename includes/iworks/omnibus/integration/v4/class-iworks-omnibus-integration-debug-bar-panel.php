@@ -54,6 +54,8 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 			printf( '<dd>%s</dd>', esc_html( $product->get_type() ) );
 			printf( '<dt>%s</dt>', esc_html__( 'Title', 'omnibus' ) );
 			printf( '<dd>%s</dd>', esc_html( $product->get_title() ) );
+			printf( '<dt>%s</dt>', esc_html__( 'Currency', 'omnibus' ) );
+			printf( '<dd>%s</dd>', esc_html( $this->get_currency() ) );
 			echo '</dl>';
 			/**
 			 * Product Changes Log
@@ -146,6 +148,7 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 		printf( '<th style="color:#c20">%s</th>', esc_html__( 'Sale Price', 'omnibus' ) );
 		printf( '<th>%s</th>', esc_html__( 'Days', 'omnibus' ) );
 		printf( '<th>%s</th>', esc_html__( 'Date', 'omnibus' ) );
+		printf( '<th>%s</th>', esc_html__( 'Currency', 'omnibus' ) );
 		echo '</tr>';
 		echo '</thead>';
 		echo '<tbody>';
@@ -164,10 +167,25 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 			}
 			printf( '<td>%d</td>', $one['days'] );
 			printf( '<td>%s</td>', esc_html( $one['price_sale_from'] ) );
+			printf( '<td>%s</td>', esc_html( $one['currency'] ?? '&mdash;' ) );
 			echo '</tr>';
 		}
 		echo '</tbody>';
 		echo '</table>';
 		echo '</section>';
+	}
+
+	/**
+	 * Base and active currency for display.
+	 *
+	 * @return string
+	 */
+	private function get_currency() {
+		$base   = (string) get_option( 'woocommerce_currency' );
+		$active = apply_filters( 'iworks/omnibus/logger/v4/get/currency', '', get_the_ID() );
+		if ( ! is_string( $active ) || '' === $active || $active === $base ) {
+			return $base;
+		}
+		return sprintf( '%s (%s: %s)', $base, __( 'active', 'omnibus' ), $active );
 	}
 }

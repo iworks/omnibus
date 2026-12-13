@@ -285,25 +285,72 @@ abstract class iworks_omnibus_integration {
 	 * @return array|WP_Error Lowest price row as an associative array, or WP_Error when there is no history.
 	 */
 	protected function get_lowest_price_by_post_id( $post_id, $sale_price ) {
+		/**
+		 * Preferred currency for the lookup, e.g. the customer's active
+		 * currency provided by a multi-currency integration. Empty means
+		 * "no preference" and keeps the legacy behavior.
+		 *
+		 * @param string $currency Currency code or empty string.
+		 * @param int $post_id Product ID.
+		 *
+		 * @since 4.0.0
+		 */
+		$currency = apply_filters( 'iworks/omnibus/logger/v4/get/currency', '', $post_id );
+		$data     = null;
+		if ( is_string( $currency ) && '' !== $currency ) {
+			$data = $this->get_lowest_price_row( $post_id, $sale_price, $currency );
+			/**
+			 * Fallback: no row in the preferred currency, use the
+			 * base-currency row instead (legacy data, or the currency
+			 * was enabled after the history existed).
+			 */
+			if ( empty( $data ) ) {
+				$data = $this->get_lowest_price_row( $post_id, $sale_price, (string) get_option( 'woocommerce_currency' ) );
+			}
+		} else {
+			$data = $this->get_lowest_price_row( $post_id, $sale_price );
+		}
+		if ( empty( $data ) ) {
+			return new WP_Error( 'no_price', __( 'There is no price data in history.', 'omnibus' ) );
+		}
+		return $data;
+	}
+
+	/**
+	 * Fetch the lowest price row for a product.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param int $post_id Product ID.
+	 * @param string $sale_price Current sale price; rows with this price are excluded.
+	 * @param string|null $currency Optional currency code to restrict the lookup.
+	 * @return array|null Lowest price row, or null when there is no history.
+	 */
+	private function get_lowest_price_row( $post_id, $sale_price, $currency = null ) {
 		global $wpdb;
 		$number_of_days_from_last_discount = $this->get_last_date_of_saved_prices_by_id( $post_id );
-		$query                             = $wpdb->prepare(
+		$currency_condition                = '';
+		$params                            = array(
+			$post_id,
+			$sale_price,
+			date( $this->mysql_data_format ),
+			date( $this->mysql_data_format, strtotime( sprintf( '-%d days', $this->get_days( $number_of_days_from_last_discount ) ) ) ),
+		);
+		if ( is_string( $currency ) && '' !== $currency ) {
+			$currency_condition = ' and currency = %s';
+			$params[]           = $currency;
+		}
+		$query = $wpdb->prepare(
 			"select * from $wpdb->iworks_omnibus where
 				post_id = %d
 				and price_sale <> %f
 				and price_sale_from <= %s
 				and price_sale_from > %s
+				{$currency_condition}
 			order by price_sale asc limit 1",
-			$post_id,
-			$sale_price,
-			date( $this->mysql_data_format ),
-			date( $this->mysql_data_format, strtotime( sprintf( '-%d days', $this->get_days( $number_of_days_from_last_discount ) ) ) )
+			$params
 		);
-		$data                              = $wpdb->get_row( $query, ARRAY_A );
-		if ( empty( $data ) ) {
-			return new WP_Error( 'no_price', __( 'There is no price data in history.', 'omnibus' ) );
-		}
-		return $data;
+		return $wpdb->get_row( $query, ARRAY_A );
 	}
 
 	/**
@@ -417,6 +464,18 @@ abstract class iworks_omnibus_integration {
 		 * price to show
 		 */
 		$price_to_show = $price_lowest['price_sale'];
+		/**
+		 * Allow integrations to convert the lowest price into the
+		 * customer's currency before formatting (multi-currency plugins
+		 * store logs in the shop base currency).
+		 *
+		 * @param float $price_lowest_price The lowest price in the shop base currency.
+		 * @param int|null $post_id Product (or variation) post ID.
+		 * @param array $price_lowest Lowest price data.
+		 *
+		 * @since 4.0.0
+		 */
+		$price_to_show = (float) apply_filters( 'iworks/omnibus/message/lowest_price', $price_to_show, $price_lowest['post_id'] ?? null, $price_lowest );
 		if ( is_callable( $format_price_callback ) ) {
 			$price_to_show = $format_price_callback( $price_to_show );
 		}
@@ -539,7 +598,7 @@ abstract class iworks_omnibus_integration {
 		 * there is no data, nothing to compare
 		 */
 		if ( is_wp_error( $last ) ) {
-			$this->add_log( $data );
+			$this->add_log_rows( $data );
 			return;
 		}
 		if (
@@ -548,7 +607,33 @@ abstract class iworks_omnibus_integration {
 		) {
 			return;
 		}
-		$this->add_log( $data );
+		$this->add_log_rows( $data );
+	}
+
+	/**
+	 * Add one or more price log rows for a single price change.
+	 *
+	 * The base-currency row is always the first element; multi-currency
+	 * integrations may extend the array with one row per currency, priced
+	 * at the time of the change.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param array $data Log row, see add_log().
+	 */
+	private function add_log_rows( $data ) {
+		/**
+		 * Allow multi-currency integrations to log one row per currency.
+		 *
+		 * @param array $rows Rows to insert; the base-currency row is first.
+		 * @param array $data The base-currency log row, see add_log().
+		 *
+		 * @since 4.0.0
+		 */
+		$rows = apply_filters( 'iworks/omnibus/logger/v4/log/rows', array( $data ), $data );
+		foreach ( $rows as $row ) {
+			$this->add_log( $row );
+		}
 	}
 
 	/**

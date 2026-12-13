@@ -54,6 +54,8 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 			printf( '<dd>%s</dd>', esc_html( $product->get_type() ) );
 			printf( '<dt>%s</dt>', esc_html__( 'Title', 'omnibus' ) );
 			printf( '<dd>%s</dd>', esc_html( $product->get_title() ) );
+			printf( '<dt>%s</dt>', esc_html__( 'Currency', 'omnibus' ) );
+			printf( '<dd>%s</dd>', esc_html( $this->get_currency() ) );
 			echo '</dl>';
 			/**
 			 * select function
@@ -151,6 +153,7 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 		printf( '<th>%s</th>', esc_html__( 'Regular Price', 'omnibus' ) );
 		printf( '<th>%s</th>', esc_html__( 'Sale Price', 'omnibus' ) );
 		printf( '<th>%s</th>', esc_html__( 'Date', 'omnibus' ) );
+		printf( '<th>%s</th>', esc_html__( 'Currency', 'omnibus' ) );
 		echo '</tr>';
 		echo '</thead>';
 		echo '<tbody>';
@@ -159,6 +162,7 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 			printf( '<td>%s</td>', esc_html( $one['price'] ) );
 			printf( '<td>%s</td>', esc_html( empty( $one['price_sale'] ) ? '&mdash;' : $one['price_sale'] ) );
 			printf( '<td>%s</td>', esc_html( date_i18n( 'Y-m-d H:i', $one['timestamp'] ) ) );
+			printf( '<td>%s</td>', esc_html( $one['currency'] ?? '&mdash;' ) );
 			echo '</tr>';
 		}
 		echo '</tbody>';
@@ -178,6 +182,7 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 		printf( '<th style="color:#c20">%s</th>', esc_html__( 'Sale Price', 'omnibus' ) );
 		printf( '<th>%s</th>', esc_html__( 'Days', 'omnibus' ) );
 		printf( '<th>%s</th>', esc_html__( 'Date', 'omnibus' ) );
+		printf( '<th>%s</th>', esc_html__( 'Currency', 'omnibus' ) );
 		echo '</tr>';
 		echo '</thead>';
 		echo '<tbody>';
@@ -195,6 +200,7 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 			printf( '<td>%s</td>', esc_html( empty( $one['price_sale'] ) ? '&mdash;' : $one['price_sale'] ) );
 			printf( '<td>%d</td>', esc_html( isset( $one['diff-in-days'] ) ? $one['diff-in-days'] : '&mdash;' ) );
 			printf( '<td>%s</td>', esc_html( date_i18n( 'Y-m-d H:i', $one['timestamp'] ) ) );
+			printf( '<td>%s</td>', esc_html( $one['currency'] ?? '&mdash;' ) );
 			echo '</tr>';
 		}
 		echo '</tbody>';
@@ -336,5 +342,19 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 		echo '"/>';
 		echo '</svg>';
 		echo '</section>';
+	}
+
+	/**
+	 * Base and active currency for display.
+	 *
+	 * @return string
+	 */
+	private function get_currency() {
+		$base   = (string) get_option( 'woocommerce_currency' );
+		$active = apply_filters( 'iworks/omnibus/logger/v4/get/currency', '', get_the_ID() );
+		if ( ! is_string( $active ) || '' === $active || $active === $base ) {
+			return $base;
+		}
+		return sprintf( '%s (%s: %s)', $base, __( 'active', 'omnibus' ), $active );
 	}
 }
