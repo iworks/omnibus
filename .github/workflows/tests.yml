@@ -94,6 +94,11 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2.2.0
 
+      # The i18n task compiles .po -> .mo with strict msgfmt (fuzzy
+      # entries excluded); msgfmt is not preinstalled on the runner.
+      - name: Install gettext (msgfmt)
+        run: sudo apt-get update && sudo apt-get install -y gettext
+
       - name: Setup wp-cli (i18n tasks)
         run: |
           curl -fsSL https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o /usr/local/bin/wp
