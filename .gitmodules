@@ -1,3 +1,6 @@
 [submodule "includes/iworks/rate"]
 	path = includes/iworks/rate
 	url = git@github.com:iworks/iworks-rate.git
+[submodule "includes/iworks/omnibus/multi-currency"]
+	path = includes/iworks/omnibus/multi-currency
+	url = git@ssh.bitbucket.org:iworks-pl/omnibus-multi-currency.git

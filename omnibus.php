@@ -56,7 +56,11 @@ register_deactivation_hook( __FILE__, array( $omnibus, 'register_deactivation_ho
 add_action(
 	'init',
 	function() {
-		include_once dirname( __FILE__ ) . '/includes/iworks/rate/rate.php';
+		$rate = dirname( __FILE__ ) . '/includes/iworks/rate/rate.php';
+		if ( ! file_exists( $rate ) ) {
+			return;
+		}
+		include_once $rate;
 		do_action( 'iworks-register-plugin', plugin_basename( __FILE__ ), __( 'Omnibus', 'omnibus' ), 'omnibus' );
 	}
 );

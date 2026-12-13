@@ -19,8 +19,11 @@ jobs:
         php: ["8.3", "8.4", "8.5", "8.6"]
     steps:
       - uses: actions/checkout@v5
-        with:
-          submodules: recursive
+
+      # Init only the rate submodule - the multi-currency submodule lives
+      # on a private Bitbucket repo over SSH, unreachable from Actions.
+      - name: Init submodules
+        run: git submodule update --init includes/iworks/rate
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -46,8 +49,11 @@ jobs:
         php: ["8.0", "8.1", "8.2"]
     steps:
       - uses: actions/checkout@v5
-        with:
-          submodules: recursive
+
+      # Init only the rate submodule - the multi-currency submodule lives
+      # on a private Bitbucket repo over SSH, unreachable from Actions.
+      - name: Init submodules
+        run: git submodule update --init includes/iworks/rate
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -65,8 +71,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-        with:
-          submodules: recursive
+
+      # Init only the rate submodule - the multi-currency submodule lives
+      # on a private Bitbucket repo over SSH, unreachable from Actions.
+      - name: Init submodules
+        run: git submodule update --init includes/iworks/rate
 
       - uses: oven-sh/setup-bun@v2.2.0
 
@@ -84,10 +93,20 @@ jobs:
 
       - name: Verify release zip hygiene
         run: |
-          unzip -l release/omnibus.zip > /tmp/zip.txt
-          if grep -qE 'node_modules|\.git/|release/4|\.md$|sass/|vendor/|composer\.|phpunit|tests/' /tmp/zip.txt; then
-            echo "Release zip contains forbidden files:"
-            grep -E 'node_modules|\.git/|release/4|\.md$|sass/|vendor/|composer\.|phpunit|tests/' /tmp/zip.txt
-            exit 1
+          for flavor in wporg github pro; do
+            test -f release/$flavor/omnibus.zip || { echo "missing release/$flavor/omnibus.zip"; exit 1; }
+            unzip -l release/$flavor/omnibus.zip > /tmp/zip-$flavor.txt
+            if grep -qE 'node_modules|\.git/|\.md$|sass/|vendor/|composer\.|phpunit|tests/' /tmp/zip-$flavor.txt; then
+              echo "release/$flavor/omnibus.zip contains forbidden files:"
+              grep -E 'node_modules|\.git/|\.md$|sass/|vendor/|composer\.|phpunit|tests/' /tmp/zip-$flavor.txt
+              exit 1
+            fi
+          done
+          # Flavor exclusions
+          if grep -q multi-currency /tmp/zip-wporg.txt /tmp/zip-github.txt; then
+            echo "wporg/github zips must not contain multi-currency"; exit 1
+          fi
+          if grep -q 'iworks/rate' /tmp/zip-pro.txt; then
+            echo "pro zip must not contain iworks/rate"; exit 1
           fi
           find release/*/omnibus -type d ! -exec test -f {}/index.php \; -print | grep . && { echo "missing index.php guard"; exit 1; } || true

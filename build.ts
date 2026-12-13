@@ -2,11 +2,12 @@
  * Bun build pipeline (replaces Gruntfile.js).
  *
  * Usage:
- *   bun run build.ts            # full build: scripts + css + i18n + release zip
+ *   bun run build.ts            # full build: scripts + css + i18n + all release flavors
  *   bun run build.ts scripts    # concat + minify JS only
  *   bun run build.ts css        # compile SCSS only
- *   bun run build.ts i18n       # make-pot + make-mo (via wp-cli)
- *   bun run build.ts release    # stage + replace placeholders + zip
+ *   bun run build.ts i18n       # make-pot + make-mo (strict msgfmt, fuzzy excluded)
+ *   bun run build.ts release    # stage + replace placeholders + zip (default: wporg)
+ *   bun run build.ts release wporg|github|pro
  */
 
 import { createWriteStream } from "node:fs";
@@ -25,8 +26,16 @@ const cssFilesCompile: Record<string, string> = {
 	"assets/styles/admin/migrate.css": "assets/sass/admin/migrate.scss",
 };
 
-/** Files that are never copied to the release staging dir. */
-const releaseExcludes = [
+/** Release flavors. */
+type Flavor = "wporg" | "github" | "pro";
+
+const flavors: Flavor[] = ["wporg", "github", "pro"];
+
+/**
+ * Files that are never copied to the release staging dir.
+ * Per-flavor extras are added by releaseExcludes().
+ */
+const baseReleaseExcludes = [
 	/(?:^|\/)\.git(?:\/|$)/,
 	/(?:^|\/)\.github(?:\/|$)/,
 	/(?:^|\/)\.git(?:hub|lab|ignore|attributes|modules|lab-ci\.yml)(?:\/|$)/,
@@ -52,7 +61,6 @@ const releaseExcludes = [
 	/\.md$/i,
 	/^LICENSE$/i,
 	/\.map$/,
-	/\.pot$|\.po$|\.mo$/,
 	/^assets\/sass\//,
 	/^assets\/scss\//,
 	/\/css\/(?:less|sass|src)\//,
@@ -64,6 +72,30 @@ const releaseExcludes = [
 	/\.afpDeleted/,
 	/\.DS_Store$/,
 ];
+
+/**
+ * Per-flavor exclusion extras:
+ * - wporg: the multi-currency submodule is dev-only, not shipped, and
+ *   .po/.mo translation files are not shipped either (WordPress.org
+ *   serves translations from translate.wordpress.org).
+ * - github: multi-currency excluded, languages (.po/.mo) shipped.
+ * - pro: includes multi-currency, ships languages (.po/.mo), but excludes
+ *   the iworks/rate submodule (omnibus.php guards its include with
+ *   file_exists(), so the zip works without it).
+ * - The .pot template ships in every flavor.
+ */
+function releaseExcludes(flavor: Flavor): RegExp[] {
+	const excludes = [...baseReleaseExcludes];
+	if (flavor === "wporg" || flavor === "github") {
+		excludes.push(/^includes\/iworks\/omnibus\/multi-currency\//);
+	}
+	if (flavor === "wporg") {
+		excludes.push(/\.po$|\.mo$/);
+	} else if (flavor === "pro") {
+		excludes.push(/^includes\/iworks\/rate\//);
+	}
+	return excludes;
+}
 
 /** Placeholder replacements for the staged release files (from grunt-replace). */
 function replacements(): Array<[RegExp, string]> {
@@ -157,11 +189,19 @@ async function i18n(): Promise<void> {
 
 	const poFiles = (await fs.readdir("languages")).filter((f) => f.endsWith(".po"));
 	if (poFiles.length > 0) {
-		const mo = Bun.spawnSync(["wp", "i18n", "make-mo", "languages"]);
-		if (mo.exitCode !== 0) {
-			throw new Error("wp i18n make-mo failed:\n" + mo.stderr.toString());
+		// Compile with strict msgfmt so `#, fuzzy` (unreviewed, often
+		// machine-translated) entries stay out of the shipped .mo.
+		// wp i18n make-mo does not skip fuzzy entries.
+		let compiled = 0;
+		for (const po of poFiles) {
+			const mo = `languages/${po.replace(/\.po$/, ".mo")}`;
+			const proc = Bun.spawnSync(["msgfmt", "-o", mo, `languages/${po}`]);
+			if (proc.exitCode !== 0) {
+				throw new Error(`msgfmt failed for ${po}:\n` + proc.stderr.toString());
+			}
+			compiled++;
 		}
-		console.log(`i18n: compiled ${poFiles.length} .po -> .mo`);
+		console.log(`i18n: compiled ${compiled} .po -> .mo (fuzzy entries excluded)`);
 	}
 }
 
@@ -179,14 +219,16 @@ async function walk(dir: string, root = dir): Promise<string[]> {
 	return out;
 }
 
-/** Stage release/<version>/<slug>/, run placeholder replacement, verify hygiene. */
-async function stage(): Promise<string> {
-	const stageDir = path.join("release", pkg.version, pkg.name);
-	await fs.rm(path.join("release", pkg.version), { recursive: true, force: true });
+/** Stage release/<flavor>/<slug>/, run placeholder replacement, verify hygiene. */
+async function stage(flavor: Flavor): Promise<string> {
+	const flavorDir = path.join("release", flavor);
+	const stageDir = path.join(flavorDir, pkg.name);
+	await fs.rm(flavorDir, { recursive: true, force: true });
 	await fs.mkdir(stageDir, { recursive: true });
 
+	const excludes = releaseExcludes(flavor);
 	const files = (await walk(".")).filter(
-		(file) => !releaseExcludes.some((re) => re.test(file)),
+		(file) => !excludes.some((re) => re.test(file)),
 	);
 	for (const file of files) {
 		const dest = path.join(stageDir, file);
@@ -203,12 +245,12 @@ async function stage(): Promise<string> {
 		}
 	}
 
-	// Verify: no git artifacts may reach the release (fail the build on a leak).
-	const gitArtifacts = files.filter((file) =>
-		releaseExcludes.some((re) => re.test(file)),
+	// Verify: no excluded files may reach the release (fail the build on a leak).
+	const leaked = (await walk(stageDir, stageDir)).filter((file) =>
+		excludes.some((re) => re.test(file)),
 	);
-	if (gitArtifacts.length > 0) {
-		throw new Error(`forbidden files in release: ${gitArtifacts.join(", ")}`);
+	if (leaked.length > 0) {
+		throw new Error(`forbidden files in release: ${leaked.join(", ")}`);
 	}
 	console.log(`stage: ${stageDir} (${files.length} files)`);
 	return stageDir;
@@ -251,15 +293,15 @@ async function indexGuard(stageDir: string): Promise<void> {
 }
 
 /** Stage + generate index.php guards (runs after staging, before zip). */
-async function stageWithGuards(): Promise<string> {
-	const stageDir = await stage();
+async function stageWithGuards(flavor: Flavor): Promise<string> {
+	const stageDir = await stage(flavor);
 	await indexGuard(stageDir);
 	return stageDir;
 }
 
 /** Zip the staged release with the archiver package (never the zip binary). */
-async function compress(stageDir: string): Promise<void> {
-	const out = path.join("release", `${pkg.name}.zip`);
+async function compress(stageDir: string, flavor: Flavor): Promise<void> {
+	const out = path.join("release", flavor, `${pkg.name}.zip`);
 	const { ZipArchive } = await import("archiver");
 	const archive = new ZipArchive({ zlib: { level: 9 } });
 	await new Promise<void>((resolve, reject) => {
@@ -271,8 +313,8 @@ async function compress(stageDir: string): Promise<void> {
 		});
 		archive.on("error", reject);
 		archive.pipe(output);
-		archive.glob(`${pkg.version}/${pkg.name}/**`, {
-			cwd: "release",
+		archive.glob(`${pkg.name}/**`, {
+			cwd: path.join("release", flavor),
 			ignore: ["**/.DS_Store"],
 		});
 		void archive.finalize();
@@ -302,12 +344,20 @@ if (task === "scripts") {
 } else if (task === "i18n") {
 	await i18n();
 } else if (task === "release") {
-	await compress(await stageWithGuards());
+	const flavorArg = process.argv[3] ?? "wporg";
+	if (!flavors.includes(flavorArg as Flavor)) {
+		console.error(`Unknown flavor: ${flavorArg} (expected: ${flavors.join(", ")})`);
+		process.exit(1);
+	}
+	const flavor = flavorArg as Flavor;
+	await compress(await stageWithGuards(flavor), flavor);
 } else if (task === "build") {
 	await scripts();
 	await css();
 	await i18n();
-	await compress(await stageWithGuards());
+	for (const flavor of flavors) {
+		await compress(await stageWithGuards(flavor), flavor);
+	}
 	notes();
 } else {
 	console.error(`Unknown task: ${task}`);
