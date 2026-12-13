@@ -65,3 +65,24 @@ add_action(
 	}
 );
 
+/**
+ * Omnibus Multi Currency
+ *
+ * Shipped only in the pro build, so the load is guarded with
+ * file_exists() - the wporg/github builds do not include the module.
+ *
+ * @since 4.0.0
+ */
+add_action(
+	'plugins_loaded',
+	function() {
+		$loader = dirname( __FILE__ ) . '/includes/iworks/omnibus/multi-currency/class-iworks-omnibus-multi-currency.php';
+		if ( ! file_exists( $loader ) ) {
+			return;
+		}
+		require_once $loader;
+		new iworks_omnibus_multi_currency();
+	}
+);
+
+
