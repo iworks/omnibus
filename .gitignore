@@ -58,3 +58,4 @@ vendor
 # Docs and notes
 *.md
 !README.md
+!CHANGELOG.md
