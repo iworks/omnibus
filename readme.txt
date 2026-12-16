@@ -192,6 +192,9 @@ The minimum WooCommerce version required is 5.5.0.
 
 Project maintained on github at [iworks/omnibus](PLUGIN_GITHUB_WEBSITE).
 
+= 3.0.5 (2026-10-22) =
+* The [iWorks Rate](https://github.com/iworks/iworks-rate) module has been updated to 2.3.2.
+
 = 3.0.4 (2025-07-21) =
 * The [iWorks Rate](https://github.com/iworks/iworks-rate) module has been updated to 2.3.1.
 

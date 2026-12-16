@@ -1,6 +1,7 @@
-/*! Omnibus — show the lowest price - v3.0.4
+/*! Omnibus — show the lowest price - v3.0.5
  * https://github.com/iworks/omnibus/
- * Copyright (c) 2025; * Licensed GPL-3.0 */
+ * Copyright (c) 2026; * Licensed GPL-3.0 */
+/* global jQuery */
 (function($) {
     $(function() {
         $('input#_iwo_price_lowest_message_settings')
@@ -22,3 +23,4 @@
             .trigger('change');
     });
 })(jQuery);
+
