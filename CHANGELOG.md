@@ -24,6 +24,12 @@ Project maintained on GitHub at [iworks/omnibus](https://github.com/iworks/omnib
 - A PHPUnit test suite and a GitHub Actions CI pipeline have been added.
 - The Polish translation has been updated with the new strings (pending review).
 
+## 3.0.5 - 2026-10-22
+- The [iWorks Rate](https://github.com/iworks/iworks-rate) module has been updated to 2.3.2.
+
+## 3.0.4 - 2025-07-21
+- The [iWorks Rate](https://github.com/iworks/iworks-rate) module has been updated to 2.3.1.
+
 ## 3.0.3 - 2024-08-09
 - The omnibus price for variant in admin panel has been fixed.
 - Error calling `wp_rand()` function has been fixed. Props for [mcdeth](https://wordpress.org/support/users/mcdeth/).
