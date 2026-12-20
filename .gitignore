@@ -12,6 +12,7 @@ release
 *.min.js
 *.min.css
 *.map
+*.mo
 .phpunit.result.cache
 .phpunit.cache/
 .phpstan-cache/
