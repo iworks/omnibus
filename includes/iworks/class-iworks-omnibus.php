@@ -124,6 +124,30 @@ class iworks_omnibus {
 	    return $this->objects;
 	}
 
+	/**
+	 * Whether the Pro flavor is installed.
+	 *
+	 * The Pro-only artifacts are not shipped in the free (wporg/github)
+	 * builds, so the presence of the license gate client file is the
+	 * marker of the Pro flavor.
+	 *
+	 * @since 4.0.0
+	 * @return bool
+	 */
+	public function is_pro() {
+		$is_pro = file_exists(
+			__DIR__ . '/class-iworks-license-gate-client.php'
+		);
+		/**
+		 * Whether the Pro flavor is installed.
+		 *
+		 * @since 4.0.0
+		 *
+		 * @param bool $is_pro True when the Pro flavor is installed.
+		 */
+		return (bool) apply_filters( 'iworks/omnibus/is_pro', $is_pro );
+	}
+
 	public function action_plugins_loaded() {
 		$dir          = __DIR__ . '/omnibus';
 		$v4_directory = $this->is_migrated_v4() ? '/v4' : '';
