@@ -78,6 +78,7 @@ const baseReleaseExcludes = [
 /**
  * Per-flavor exclusion extras:
  * - wporg: the multi-currency submodule is dev-only, not shipped, and
+ *   the license gate client is pro-only.
  *   .po/.mo translation files are not shipped either (WordPress.org
  *   serves translations from translate.wordpress.org).
  * - github: multi-currency excluded, languages (.po/.mo) shipped.
@@ -90,6 +91,9 @@ function releaseExcludes(flavor: Flavor): RegExp[] {
 	const excludes = [...baseReleaseExcludes];
 	if (flavor === "wporg" || flavor === "github") {
 		excludes.push(/^includes\/iworks\/omnibus\/multi-currency\//);
+		excludes.push(
+			/^includes\/iworks\/class-iworks-license-gate-client\.php$/,
+		);
 	}
 	if (flavor === "wporg") {
 		excludes.push(/\.po$|\.mo$/);
@@ -118,6 +122,8 @@ function replacements(): Array<[RegExp, string]> {
 		[/PLUGIN_TITLE/g, pkg.title],
 		[/PLUGIN_URI/g, pkg.homepage],
 		[/PLUGIN_VERSION/g, pkg.version],
+		// Dev license server URL is replaced with the production server in every release.
+		[/https:\/\/wordpress\.test\//g, "https://premium.iworks.pl/"],
 	];
 }
 

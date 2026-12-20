@@ -37,10 +37,38 @@ if ( ! class_exists( 'iworks_omnibus' ) ) {
 }
 
 /**
+ * require: iWorks License Gate client (optional)
+ */
+if ( ! class_exists( 'iworks_license_gate_client' ) ) {
+	$omnibus_license_gate_client = dirname( __FILE__ ) . '/includes/iworks/class-iworks-license-gate-client.php';
+	if ( file_exists( $omnibus_license_gate_client ) ) {
+		require_once $omnibus_license_gate_client;
+	}
+	unset( $omnibus_license_gate_client );
+}
+
+/**
  * Load Plugin Class
  */
 
+if ( ! defined( 'IWORKS_OMNIBUS_VERSION' ) ) {
+	define( 'IWORKS_OMNIBUS_VERSION', 'PLUGIN_VERSION' );
+}
+
 $GLOBALS['iworks_omnibus'] = new iworks_omnibus();
+
+/**
+ * iWorks License Gate client (pro builds only, see build.ts)
+ */
+if ( class_exists( 'iworks_license_gate_client' ) ) {
+	iworks_license_gate_client::get_instance(
+		array(
+			'slug'       => 'omnibus',
+			'version'    => IWORKS_OMNIBUS_VERSION,
+			'update_url' => 'https://wordpress.test/',
+		)
+	);
+}
 
 /**
  * install & uninstall
