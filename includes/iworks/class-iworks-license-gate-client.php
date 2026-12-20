@@ -117,14 +117,101 @@ class iworks_license_gate_client {
 	 * @return void
 	 */
 	public function action_init(): void {
-		/**
-		 * The host plugin loads the text domain ("iworks-license-gate-client")
-		 * — the client itself registers no translations.
-		 *
-		 * TODO: hook update checks into
-		 * `pre_set_site_transient_update_plugins` and `plugins_api`
-		 * once the update delivery flow is finalized.
-		 */
+		add_filter( 'pre_set_site_transient_update_plugins', array( $this, 'filter_update_plugins' ) );
+		add_filter( 'plugins_api', array( $this, 'filter_plugins_api' ), 10, 3 );
+	}
+
+	/**
+	 * Inject a license-gated update into the update-plugins transient.
+	 *
+	 * @since 0.1.0
+	 *
+	 * @param object $transient Update plugins transient.
+	 * @return object
+	 */
+	public function filter_update_plugins( $transient ) {
+		if ( empty( $transient->checked ) || ! isset( $transient->response ) ) {
+			return $transient;
+		}
+		$plugin_file = $this->get_plugin_file();
+		if ( null === $plugin_file ) {
+			return $transient;
+		}
+		$result = $this->check_version();
+		if ( is_wp_error( $result ) ) {
+			return $transient;
+		}
+		$latest = (string) ( $result['version'] ?? '' );
+		if ( '' === $latest || ! version_compare( $latest, $this->version, '>' ) ) {
+			return $transient;
+		}
+		$transient->response[ $plugin_file ] = (object) array(
+			'slug'        => $this->slug,
+			'plugin'      => $plugin_file,
+			'new_version' => $latest,
+			'url'         => $this->update_url,
+			'package'     => $this->update_url . $this->api_path( '/download' ),
+		);
+		unset( $transient->no_update[ $plugin_file ] );
+		return $transient;
+	}
+
+	/**
+	 * Provide plugin information for the "View details" dialog.
+	 *
+	 * @since 0.1.0
+	 *
+	 * @param false|object|array $result The result of the plugins_api call.
+	 * @param string             $action The requested action.
+	 * @param object             $args   Arguments for the call.
+	 * @return false|object|array Unchanged unless the slug matches.
+	 */
+	public function filter_plugins_api( $result, string $action, $args ) {
+		if ( 'plugin_information' !== $action || ( $args->slug ?? '' ) !== $this->slug ) {
+			return $result;
+		}
+		$info = $this->request(
+			$this->api_path( '/info' ),
+			array( 'slug' => $this->slug ),
+			'GET'
+		);
+		if ( is_wp_error( $info ) ) {
+			return $result;
+		}
+		return (object) array(
+			'name'          => $info['name'] ?? $this->slug,
+			'slug'          => $this->slug,
+			'version'       => $info['version'] ?? '',
+			'download_link' => $this->update_url . $this->api_path( '/download' ),
+			'sections'      => $info['sections'] ?? array(),
+		);
+	}
+
+	/**
+	 * Find the plugin file of this product within the installed plugins.
+	 *
+	 * @since 0.1.0
+	 * @return string|null Plugin file path relative to the plugins directory.
+	 */
+	private function get_plugin_file(): ?string {
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		$plugins = get_plugins();
+		foreach ( $plugins as $file => $data ) {
+			$dir = strtok( $file, '/' );
+			if ( $this->slug === $dir ) {
+				return $file;
+			}
+		}
+		// Development checkouts may live in a suffixed directory (e.g. "slug-dev");
+		// fall back to the Text Domain header, which carries the product slug.
+		foreach ( $plugins as $file => $data ) {
+			if ( $this->slug === ( $data['TextDomain'] ?? '' ) ) {
+				return $file;
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -242,8 +329,8 @@ class iworks_license_gate_client {
 			$body = array();
 		}
 		$response = ( 'GET' === $method )
-			? wp_safe_remote_get( $url, array( 'timeout' => 10 ) )
-			: wp_safe_remote_post(
+			? wp_remote_get( $url, array( 'timeout' => 10 ) )
+			: wp_remote_post(
 				$url,
 				array(
 					'timeout' => 10,
