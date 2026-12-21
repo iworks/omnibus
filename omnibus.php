@@ -61,12 +61,24 @@ $GLOBALS['iworks_omnibus'] = new iworks_omnibus();
  * iWorks License Gate client (pro builds only, see build.ts)
  */
 if ( class_exists( 'iworks_license_gate_client' ) ) {
-	iworks_license_gate_client::get_instance(
+	$omnibus_license_gate_client = iworks_license_gate_client::get_instance(
 		array(
 			'slug'       => 'omnibus',
 			'version'    => IWORKS_OMNIBUS_VERSION,
 			'update_url' => 'https://wordpress.test/',
 		)
+	);
+	add_filter(
+		'iworks/license-gate/licenses',
+		function ( $rows ) use ( $omnibus_license_gate_client ) {
+			$rows[] = array(
+				'name'    => __( 'Omnibus', 'omnibus' ),
+				'slug'    => 'omnibus',
+				'version' => IWORKS_OMNIBUS_VERSION,
+				'key'     => $omnibus_license_gate_client->get_license_key(),
+			);
+			return $rows;
+		}
 	);
 }
 

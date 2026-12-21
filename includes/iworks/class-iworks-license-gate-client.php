@@ -38,6 +38,13 @@ class iworks_license_gate_client {
 	private static $instances = array();
 
 	/**
+	 * Whether the shared admin UI (settings page) was registered.
+	 *
+	 * @var bool
+	 */
+	private static $menu_registered = false;
+
+	/**
 	 * Product slug on the license server.
 	 *
 	 * @var string
@@ -119,6 +126,250 @@ class iworks_license_gate_client {
 	public function action_init(): void {
 		add_filter( 'pre_set_site_transient_update_plugins', array( $this, 'filter_update_plugins' ) );
 		add_filter( 'plugins_api', array( $this, 'filter_plugins_api' ), 10, 3 );
+		if ( is_admin() ) {
+			add_action( 'admin_menu', array( $this, 'action_admin_menu' ) );
+			add_action( 'admin_notices', array( $this, 'action_admin_notices' ) );
+			add_action( 'admin_post_iworks_license_gate_save_key', array( $this, 'handle_save_key' ) );
+		}
+	}
+
+	/**
+	 * Register the "iWorks Licenses" settings screen.
+	 *
+	 * @since 0.1.0
+	 * @return void
+	 */
+	public function action_admin_menu(): void {
+		if ( self::$menu_registered ) {
+			return;
+		}
+		self::$menu_registered = true;
+		add_options_page(
+			__( 'iWorks Licenses', 'iworks-license-gate-client' ),
+			__( 'iWorks Licenses', 'iworks-license-gate-client' ),
+			'manage_options',
+			'iworks-licenses',
+			array( $this, 'render_page' )
+		);
+	}
+
+	/**
+	 * Collect license rows from all iWorks pro plugins.
+	 *
+	 * The page and notice content is provided by the host plugins
+	 * through the "iworks/license-gate/licenses" filter. Each row:
+	 *
+	 *     array(
+	 *         'name'         => (string) Plugin name,
+	 *         'slug'         => (string) Product slug,
+	 *         'version'      => (string) Installed version,
+	 *         'key'          => (string) Saved license key ('' = missing),
+	 *         'valid'        => (bool|null) null = not validated yet,
+	 *         'settings_url' => (string) Optional custom key-entry URL,
+	 *     )
+	 *
+	 * @since 0.1.0
+	 * @return array<int, array>
+	 */
+	private function get_rows(): array {
+		$rows = apply_filters( 'iworks/license-gate/licenses', array() );
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Render the "iWorks Licenses" settings screen.
+	 *
+	 * @since 0.1.0
+	 * @return void
+	 */
+	public function render_page(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$rows  = $this->get_rows();
+		$edit  = isset( $_GET['edit'] ) ? sanitize_key( wp_unslash( $_GET['edit'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$saved = isset( $_GET['saved'] ) ? sanitize_key( wp_unslash( $_GET['saved'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		?>
+		<div class="wrap">
+			<h1><?php esc_html_e( 'iWorks Licenses', 'iworks-license-gate-client' ); ?></h1>
+			<?php if ( '1' === $saved ) : ?>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'License key saved.', 'iworks-license-gate-client' ); ?></p></div>
+			<?php endif; ?>
+			<table class="widefat striped">
+				<thead>
+					<tr>
+						<th><?php esc_html_e( 'Plugin', 'iworks-license-gate-client' ); ?></th>
+						<th><?php esc_html_e( 'Version', 'iworks-license-gate-client' ); ?></th>
+						<th><?php esc_html_e( 'License key', 'iworks-license-gate-client' ); ?></th>
+						<th><?php esc_html_e( 'Action', 'iworks-license-gate-client' ); ?></th>
+					</tr>
+				</thead>
+				<tbody>
+				<?php if ( empty( $rows ) ) : ?>
+					<tr><td colspan="4"><?php esc_html_e( 'No iWorks pro plugins registered.', 'iworks-license-gate-client' ); ?></td></tr>
+				<?php endif; ?>
+				<?php foreach ( $rows as $row ) : ?>
+					<?php
+					$slug = isset( $row['slug'] ) ? sanitize_key( $row['slug'] ) : '';
+					$name = isset( $row['name'] ) && '' !== $row['name'] ? $row['name'] : $slug;
+					$key  = isset( $row['key'] ) ? (string) $row['key'] : '';
+					?>
+					<tr id="<?php echo esc_attr( $slug ); ?>">
+						<td><strong><?php echo esc_html( $name ); ?></strong></td>
+						<td><?php echo esc_html( $row['version'] ?? '' ); ?></td>
+						<td>
+							<?php if ( '' === $key ) : ?>
+								<span style="color:#b32d2e;"><?php esc_html_e( 'No license key yet — enter it to unlock updates and support.', 'iworks-license-gate-client' ); ?></span>
+							<?php elseif ( false === ( $row['valid'] ?? null ) ) : ?>
+								<span style="color:#b32d2e;"><?php esc_html_e( 'This license key doesn’t seem to be valid. Please double-check it.', 'iworks-license-gate-client' ); ?></span>
+							<?php else : ?>
+								<code><?php echo esc_html( $this->mask_key( $key ) ); ?></code>
+							<?php endif; ?>
+						</td>
+						<td><a href="<?php echo esc_url( $this->get_edit_url( $row ) ); ?>"><?php esc_html_e( 'Enter key', 'iworks-license-gate-client' ); ?></a></td>
+					</tr>
+					<?php if ( $slug === $edit ) : ?>
+						<tr>
+							<td colspan="4">
+								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+									<?php wp_nonce_field( 'iworks-license-gate-save-key' ); ?>
+									<input type="hidden" name="action" value="iworks_license_gate_save_key" />
+									<input type="hidden" name="slug" value="<?php echo esc_attr( $slug ); ?>" />
+									<label for="iworks-license-key-<?php echo esc_attr( $slug ); ?>"><?php esc_html_e( 'License key', 'iworks-license-gate-client' ); ?></label>
+									<input type="text" id="iworks-license-key-<?php echo esc_attr( $slug ); ?>" name="license_key" value="" class="regular-text" />
+									<?php submit_button( __( 'Save license key', 'iworks-license-gate-client' ), 'primary', 'submit', false ); ?>
+								</form>
+							</td>
+						</tr>
+					<?php endif; ?>
+				<?php endforeach; ?>
+				</tbody>
+			</table>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Handle the license key save from the settings screen.
+	 *
+	 * @since 0.1.0
+	 * @return void
+	 */
+	public function handle_save_key(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to save license keys.', 'iworks-license-gate-client' ) );
+		}
+		check_admin_referer( 'iworks-license-gate-save-key' );
+		$slug = isset( $_POST['slug'] ) ? sanitize_key( wp_unslash( $_POST['slug'] ) ) : '';
+		$key  = isset( $_POST['license_key'] ) ? sanitize_text_field( wp_unslash( $_POST['license_key'] ) ) : '';
+		$url  = admin_url( 'options-general.php?page=iworks-licenses' );
+		if ( '' === $slug ) {
+			wp_safe_redirect( $url );
+			exit;
+		}
+		$handled = false;
+		foreach ( $this->get_rows() as $row ) {
+			if ( ( $row['slug'] ?? '' ) !== $slug ) {
+				continue;
+			}
+			if ( isset( $row['save'] ) && is_callable( $row['save'] ) ) {
+				call_user_func( $row['save'], $key );
+				$handled = true;
+				break;
+			}
+		}
+		if ( ! $handled && isset( self::$instances[ $slug ] ) ) {
+			self::$instances[ $slug ]->save_license_key( $key );
+		}
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'edit'  => $slug,
+					'saved' => 1,
+				),
+				$url
+			) . '#' . rawurlencode( $slug )
+		);
+		exit;
+	}
+
+	/**
+	 * Show a non-dismissible warning on every admin screen for each
+	 * iWorks pro plugin without a valid license.
+	 *
+	 * @since 0.1.0
+	 * @return void
+	 */
+	public function action_admin_notices(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( $screen && 'settings_page_iworks-licenses' === $screen->id ) {
+			return;
+		}
+		foreach ( $this->get_rows() as $row ) {
+			$slug = isset( $row['slug'] ) ? sanitize_key( $row['slug'] ) : '';
+			$key  = isset( $row['key'] ) ? (string) $row['key'] : '';
+			$name = isset( $row['name'] ) && '' !== $row['name'] ? $row['name'] : $slug;
+			/**
+			 * Each instance reports only its own product, so a notice
+			 * appears exactly once per plugin, even when several iWorks
+			 * plugins use the client on the same site.
+			 */
+			if ( $slug !== $this->slug ) {
+				continue;
+			}
+			$missing = '' === $key;
+			if ( true === ( $row['valid'] ?? null ) ) {
+				continue;
+			}
+			$message = sprintf(
+				/* translators: %s: plugin name */
+				__( 'Almost there! To receive updates and support for <strong>%s</strong>, please enter your license key.', 'iworks-license-gate-client' ),
+				esc_html( $name )
+			);
+			?>
+			<div class="notice notice-warning">
+				<p>
+					<?php echo wp_kses_post( $message ); ?>
+					<a href="<?php echo esc_url( $this->get_edit_url( $row ) ); ?>"><?php esc_html_e( 'Enter your license key — it only takes a moment.', 'iworks-license-gate-client' ); ?></a>
+				</p>
+			</div>
+			<?php
+		}
+	}
+
+	/**
+	 * The URL of the screen where the license key can be entered.
+	 *
+	 * @since 0.1.0
+	 *
+	 * @param array $row License row.
+	 * @return string
+	 */
+	private function get_edit_url( array $row ): string {
+		if ( ! empty( $row['settings_url'] ) ) {
+			return (string) $row['settings_url'];
+		}
+		$slug = isset( $row['slug'] ) ? sanitize_key( $row['slug'] ) : '';
+		return admin_url( 'options-general.php?page=iworks-licenses&edit=' . rawurlencode( $slug ) ) . '#' . rawurlencode( $slug );
+	}
+
+	/**
+	 * Mask a license key, keeping only the first and last 4 characters.
+	 *
+	 * @since 0.1.0
+	 *
+	 * @param string $key License key.
+	 * @return string
+	 */
+	private function mask_key( string $key ): string {
+		$length = strlen( $key );
+		if ( $length <= 8 ) {
+			return str_repeat( '•', $length );
+		}
+		return substr( $key, 0, 4 ) . '…' . substr( $key, -4 );
 	}
 
 	/**
