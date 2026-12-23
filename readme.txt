@@ -16,9 +16,15 @@ This plugin allows your site to be compliant with the Directive of the European 
 
 This plugin:
 
-* Saves the current price and keeps it.
+* Saves every price change automatically in a dedicated, indexed database table — no postmeta bloat, fast lookups, one row per currency.
+* Displays the lowest price from the last 30 days (or your own range) wherever the customer sees a price: the product page (10 available positions), shop and category archives, the cart, or anywhere via the `[omnibus_price_message]` shortcode.
 * Adds two additional fields in the product or course edit view: the lowest price and the effective date.
-* Display information on the item (product, course, etc).
+* Works with simple products, variations (each variant has its own history), grouped and external products.
+* Logs prices in the shop's base currency and, with the Pro version, keeps a separate price history for every currency — including WPML Multi-Currency manual prices per currency, converted prices and estimated-price notes.
+* Sends the message in the theme's price styling and allows full control over the message template via options and filters.
+* Integrates with the Debug Bar plugin: full price history and currency information right on the product screen.
+* Migrates older (v3) price logs into the new storage automatically.
+* Cleans up old log entries automatically after a configurable number of days.
 
 Omnibus plugin support plugins:
 
@@ -28,6 +34,10 @@ Omnibus plugin support plugins:
 * [Tutor LMS](https://wordpress.org/plugins/tutor/) with WooCommerce
 * [YITH WooCommerce Product Bundles](https://wordpress.org/plugins/yith-woocommerce-product-bundles/)
 * [Debug Bar](https://wordpress.org/plugins/debug-bar/)
+
+= Pro version =
+
+The Pro flavor adds multi-currency price history (WPML Multi-Currency support, one log per currency, manual prices per currency), the iWorks License Gate client and a *Settings → iWorks Licenses* screen for license keys, with license-gated updates from [premium.iworks.pl](https://premium.iworks.pl/).
 
 = Directive (EU) 2019/2161 of the European Parliament =
 

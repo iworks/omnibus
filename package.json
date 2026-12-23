@@ -1,56 +1,56 @@
 {
-    "name": "omnibus",
-    "title": "Omnibus — show the lowest price",
-    "tagline": "The plugin adds price compatibility with the EU Omnibus Directive.",
-    "description": "The plugin adds two additional fields in the product edit view: the lowest price and the effective date for compatibility with the EU Omnibus Directive.",
-    "version": "4.0.0.beta.1",
-    "homepage": "https://github.com/iworks/omnibus/",
-    "keywords": [
-        "e-commerce",
-        "omnibus",
-        "price",
-        "shop",
-        "woocommerce"
-    ],
-    "author": [
-        {
-            "name": "Marcin Pietrzak",
-            "email": "marcin@iworks.pl",
-            "uri": "http://iworks.pl/"
-        }
-    ],
-    "translator": {
-        "name": "Marcin Pietrzak",
-        "email": "marcin@iworks.pl"
-    },
-    "requires": {
-        "WordPress": "6.0",
-        "PHP": "8.0"
-    },
-    "tested": {
-        "WordPress": "6.8"
-    },
-    "scripts": {
-        "js": "bun run build.ts scripts",
-        "css": "bun run build.ts css",
-        "i18n": "bun run build.ts i18n",
-        "release": "bun run build.ts release wporg",
-        "release:github": "bun run build.ts release github",
-        "release:pro": "bun run build.ts release pro",
-        "update-libs": "bun run update-libs.ts",
-        "test": "vendor/bin/phpunit --testdox",
-        "generate": "bun run generate.ts",
-        "test-migration": "bun run test-migration.ts",
-        "build": "bun run build.ts"
-    },
-    "devDependencies": {
-        "archiver": "^8",
-        "sass": "^1"
-    },
-    "repository": {
-        "type": "git",
-        "url": "git@github.com:iworks/omnibus.git",
-        "website": "https://github.com/iworks/omnibus"
-    },
-    "license": "GPL-3.0"
+	"name": "omnibus",
+	"title": "Omnibus — show the lowest price",
+	"tagline": "Omnibus Directive compliance for WooCommerce: automatic price history and the lowest price from the last 30 days.",
+	"description": "Saves every price change automatically in a dedicated database table and displays the lowest price from the last 30 days on product pages, archives, the cart and via a shortcode. Multi-currency price history with WPML Multi-Currency support in the Pro version.",
+	"version": "4.0.0.beta.1",
+	"homepage": "https://github.com/iworks/omnibus/",
+	"keywords": [
+		"e-commerce",
+		"omnibus",
+		"price",
+		"shop",
+		"woocommerce"
+	],
+	"author": [
+		{
+			"name": "Marcin Pietrzak",
+			"email": "marcin@iworks.pl",
+			"uri": "http://iworks.pl/"
+		}
+	],
+	"translator": {
+		"name": "Marcin Pietrzak",
+		"email": "marcin@iworks.pl"
+	},
+	"requires": {
+		"WordPress": "6.0",
+		"PHP": "8.0"
+	},
+	"tested": {
+		"WordPress": "6.8"
+	},
+	"scripts": {
+		"js": "bun run build.ts scripts",
+		"css": "bun run build.ts css",
+		"i18n": "bun run build.ts i18n",
+		"release": "bun run build.ts release wporg",
+		"release:github": "bun run build.ts release github",
+		"release:pro": "bun run build.ts release pro",
+		"update-libs": "bun run update-libs.ts",
+		"test": "vendor/bin/phpunit --testdox",
+		"generate": "bun run generate.ts",
+		"test-migration": "bun run test-migration.ts",
+		"build": "bun run build.ts"
+	},
+	"devDependencies": {
+		"archiver": "^8",
+		"sass": "^1"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git@github.com:iworks/omnibus.git",
+		"website": "https://github.com/iworks/omnibus"
+	},
+	"license": "GPL-3.0"
 }
