@@ -584,29 +584,15 @@ abstract class iworks_omnibus_integration {
 	/**
 	 * maybe update log price table
 	 *
-	 * Writes a new log row only when the recorded prices actually changed
-	 * since the last entry; identical price pairs are skipped so repeated
-	 * saves do not duplicate history.
+	 * Golden rule: a row is recorded only when it differs from the last
+	 * recorded row of the same product and currency — same regular price,
+	 * same sale price, same currency means no change, just table mess.
 	 *
 	 * @since 4.0.0
 	 *
 	 * @param array $data Log row, see add_log().
 	 */
 	protected function maybe_add_last_saved_prices( $data ) {
-		$last = $this->get_last_saved_prices_by_id( $data['post_id'] );
-		/**
-		 * there is no data, nothing to compare
-		 */
-		if ( is_wp_error( $last ) ) {
-			$this->add_log_rows( $data );
-			return;
-		}
-		if (
-			floatval( $last['price_regular'] ) === floatval( $data['price_regular'] )
-			&& floatval( $last['price_sale'] ) === floatval( $data['price_sale'] )
-		) {
-			return;
-		}
 		$this->add_log_rows( $data );
 	}
 
@@ -632,8 +618,31 @@ abstract class iworks_omnibus_integration {
 		 */
 		$rows = apply_filters( 'iworks/omnibus/logger/v4/log/rows', array( $data ), $data );
 		foreach ( $rows as $row ) {
+			if ( $this->is_same_as_last_saved( $row ) ) {
+				continue;
+			}
 			$this->add_log( $row );
 		}
+	}
+
+	/**
+	 * Golden rule check: does the last recorded row for this product and
+	 * currency carry exactly the same prices?
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param array $row Log row with post_id, currency, price_regular and
+	 *                    price_sale.
+	 * @return bool True when nothing changed for this currency.
+	 */
+	private function is_same_as_last_saved( $row ): bool {
+		$currency = isset( $row['currency'] ) ? (string) $row['currency'] : '';
+		$last     = $this->get_last_saved_prices_by_id( $row['post_id'], $currency );
+		if ( is_wp_error( $last ) ) {
+			return false;
+		}
+		return floatval( $last['price_regular'] ) === floatval( $row['price_regular'] )
+			&& floatval( $last['price_sale'] ) === floatval( $row['price_sale'] );
 	}
 
 	/**
@@ -641,15 +650,21 @@ abstract class iworks_omnibus_integration {
 	 *
 	 * @since 4.0.0
 	 */
-	protected function get_last_saved_prices_by_id( $post_id ) {
+	protected function get_last_saved_prices_by_id( $post_id, $currency = null ) {
 		global $wpdb;
+		$currency_condition = '';
+		$params             = array( $post_id, date( $this->mysql_data_format ) );
+		if ( is_string( $currency ) && '' !== $currency ) {
+			$currency_condition = ' and currency = %s';
+			$params[]           = $currency;
+		}
 		$query = $wpdb->prepare(
 			"select * from $wpdb->iworks_omnibus where
 				post_id = %d
 				and price_sale_from <= %s
-			order by price_sale_from desc limit 1",
-			$post_id,
-			date( $this->mysql_data_format )
+				{$currency_condition}
+			order by price_sale_from desc, omnibus_id desc limit 1",
+			$params
 		);
 		$data  = $wpdb->get_row( $query, ARRAY_A );
 		if ( empty( $data ) ) {

@@ -124,6 +124,9 @@ function replacements(): Array<[RegExp, string]> {
 		[/PLUGIN_VERSION/g, pkg.version],
 		// Dev license server URL is replaced with the production server in every release.
 		[/https:\/\/wordpress\.test\//g, "https://premium.iworks.pl/"],
+		// The license gate client is a shared library: its translation
+		// domain is switched to the host plugin domain in every release.
+		[/,\s'iworks-license-gate-client'\s\)/g, ", 'omnibus' )"],
 	];
 }
 
@@ -259,6 +262,23 @@ async function stage(flavor: Flavor): Promise<string> {
 	);
 	if (leaked.length > 0) {
 		throw new Error(`forbidden files in release: ${leaked.join(", ")}`);
+	}
+	// Verify: the shared license gate client library must ship with the
+	// host plugin text domain, never its own library domain.
+	const wrongDomain: string[] = [];
+	for (const file of await walk(stageDir, stageDir)) {
+		if (!/\.(php|js)$/.test(file)) {
+			continue;
+		}
+		const content = await fs.readFile(path.join(stageDir, file), "utf8");
+		if (/,\s*'iworks-license-gate-client'\s*\)/.test(content)) {
+			wrongDomain.push(file);
+		}
+	}
+	if (wrongDomain.length > 0) {
+		throw new Error(
+			`translation domain not rewritten to "${pkg.name}" in: ${wrongDomain.join(", ")}`,
+		);
 	}
 	console.log(`stage: ${stageDir} (${files.length} files)`);
 	return stageDir;
