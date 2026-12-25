@@ -84,6 +84,15 @@ abstract class iworks_omnibus_integration {
 		) {
 			$data['price_sale_from'] = date( $this->mysql_data_format );
 		}
+		/**
+		 * An empty sale price means "no promotion": it must be stored as
+		 * SQL NULL, not as zero. A zero here describes a genuine free
+		 * promo, and a 0 in this column used to trigger the false
+		 * "the product was free" message (see get_lowest_price_row()).
+		 */
+		if ( null === $data['price_sale'] || '' === $data['price_sale'] ) {
+			$data['price_sale'] = null;
+		}
 		$wpdb->insert(
 			$wpdb->iworks_omnibus,
 			$data,
@@ -273,10 +282,10 @@ abstract class iworks_omnibus_integration {
 	/**
 	 * Get the lowest recorded price for a product.
 	 *
-	 * The current sale price itself is excluded (price_sale <> $sale_price)
-	 * so the result always describes an earlier price; the window is the
-	 * configured number of days, shifted by the days since the last
-	 * recorded discount.
+	 * The current effective price itself is excluded (a no-promo row's
+	 * effective price is its regular price) so the result always
+	 * describes an earlier price; the window is the configured number of
+	 * days, shifted by the days since the last recorded discount.
 	 *
 	 * @since 4.0.0
 	 *
@@ -332,7 +341,6 @@ abstract class iworks_omnibus_integration {
 		$currency_condition                = '';
 		$params                            = array(
 			$post_id,
-			$sale_price,
 			date( $this->mysql_data_format ),
 			date( $this->mysql_data_format, strtotime( sprintf( '-%d days', $this->get_days( $number_of_days_from_last_discount ) ) ) ),
 		);
@@ -340,17 +348,37 @@ abstract class iworks_omnibus_integration {
 			$currency_condition = ' and currency = %s';
 			$params[]           = $currency;
 		}
+		$params[] = $sale_price;
+		/**
+		 * An empty or zero sale price means "no promotion" (legacy rows
+		 * stored 0, current rows store NULL): the applied price of such a
+		 * row is the regular price. Comparing and ordering by the
+		 * effective price keeps a legacy no-promo row from surfacing as
+		 * "the product was free", and a real free promo (regular = 0)
+		 * still works.
+		 */
 		$query = $wpdb->prepare(
-			"select * from $wpdb->iworks_omnibus where
+			"select *,
+				coalesce(nullif(price_sale, 0), price_regular) as price_effective
+			from $wpdb->iworks_omnibus where
 				post_id = %d
-				and price_sale <> %f
 				and price_sale_from <= %s
 				and price_sale_from > %s
 				{$currency_condition}
-			order by price_sale asc limit 1",
+				and coalesce(nullif(price_sale, 0), price_regular) <> %f
+			order by price_effective asc limit 1",
 			$params
 		);
-		return $wpdb->get_row( $query, ARRAY_A );
+		$data = $wpdb->get_row( $query, ARRAY_A );
+		if ( ! empty( $data ) ) {
+			/**
+			 * The consumer API reads the applied price from
+			 * price_lowest['price_sale']: expose the effective price
+			 * there, so a no-promo row reports its regular price.
+			 */
+			$data['price_sale'] = $data['price_effective'] ?? $data['price_sale'];
+		}
+		return $data;
 	}
 
 	/**

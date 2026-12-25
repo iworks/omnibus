@@ -74,6 +74,10 @@ class SpyWpdb extends FakeWpdb {
 	}
 
 	private function format_value( $value, string $placeholder ): string {
+		if ( null === $value ) {
+			// Core wpdb inserts PHP null as SQL NULL regardless of format.
+			return 'NULL';
+		}
 		switch ( $placeholder ) {
 			case '%d':
 				return (string) intval( $value );

@@ -361,6 +361,7 @@ class iworks_license_gate_client {
 		(function() {
 			var style = document.createElement('style');
 			style.textContent = '.iwlg-key-row{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;white-space:nowrap;}'
+				+ '.iwlg-key-value{display:block;width:100%;text-align:center;background:#f0f0f1;padding:.8em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}'
 				+ '.iwlg-key-value.iwl-valid{color:#00a32a;}'
 				+ '.iwlg-key-value.iwl-invalid{color:#d63638;font-weight:600;}'
 				+ '.iwlg-key-value.iwl-mismatch{color:#996800;font-weight:600;}'
