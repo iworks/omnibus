@@ -60,6 +60,11 @@ function add_action( ...$args ) {
 	return true;
 }
 
+function do_action( $tag, ...$args ) {
+	$GLOBALS['__test_doing_actions'][ $tag ] = true;
+	return true;
+}
+
 function add_shortcode( $tag, $callback ) {
 	return true;
 }
@@ -517,6 +522,13 @@ function get_woocommerce_currency() {
 }
 
 function wp_count_posts( $post_type = 'post' ) {
+	if ( isset( $GLOBALS['__test_wp_counts'][ $post_type ] ) ) {
+		$counts = new stdClass();
+		foreach ( $GLOBALS['__test_wp_counts'][ $post_type ] as $status => $count ) {
+			$counts->$status = $count;
+		}
+		return $counts;
+	}
 	$counts = new stdClass();
 	foreach ( array( 'publish', 'draft', 'trash', 'private' ) as $status ) {
 		$counts->$status = 0;

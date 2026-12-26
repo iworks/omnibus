@@ -98,4 +98,49 @@ final class OptionsLifecycleTest extends TestCase {
 		$this->updateStatus( 'anything-else' );
 		$this->assertSame( 'migrated', get_option( 'iworks_omnibus_data_migration_v4' ), 'v3 lifecycle must not clobber the v4 status' );
 	}
+
+	/** Auto-migrate helper with a SpyWpdb (needs wpdb->get_var) installed. */
+	private function autoMigrate(): void {
+		$wpdb           = new SpyWpdb();
+		$GLOBALS['wpdb'] = $wpdb;
+		$this->wpdb      = $wpdb;
+		( new iworks_omnibus() )->action_admin_init_auto_migrate();
+	}
+
+	private ?SpyWpdb $wpdb = null;
+
+	public function test_auto_migrate_sets_both_flags_when_nothing_to_migrate(): void {
+		$this->autoMigrate();
+		$this->assertSame( 'migrated', get_option( 'iworks_omnibus_data_migration_v3' ), 'no legacy meta -> v3 auto-completes' );
+		$this->assertSame( 'migrated', get_option( 'iworks_omnibus_data_migration_v4' ), 'no legacy log posts -> v4 auto-completes' );
+	}
+
+	public function test_auto_migrate_does_not_override_started_v3_migration(): void {
+		update_option( 'iworks_omnibus_data_migration_v3', 'started' );
+		$this->autoMigrate();
+		$this->assertSame( 'started', get_option( 'iworks_omnibus_data_migration_v3' ), 'an in-progress migration must not be overridden' );
+	}
+
+	public function test_auto_migrate_does_not_override_pending_v4_with_legacy_posts(): void {
+		$GLOBALS['__test_wp_counts'] = array( 'iw_omnibus_price_log' => array( 'publish' => 7 ) );
+		$this->autoMigrate();
+		$this->assertFalse( get_option( 'iworks_omnibus_data_migration_v4' ), 'legacy log posts present -> the notice flow stays in charge' );
+	}
+
+	public function test_auto_migrate_does_not_override_pending_v3_with_legacy_meta(): void {
+		$this->wpdb = null;
+		$wpdb       = new SpyWpdb();
+		$wpdb->next_var = '5';
+		$GLOBALS['wpdb'] = $wpdb;
+		( new iworks_omnibus() )->action_admin_init_auto_migrate();
+		$this->assertFalse( get_option( 'iworks_omnibus_data_migration_v3' ), 'legacy meta fields present -> the notice flow stays in charge' );
+	}
+
+	public function test_deactivation_keeps_migration_flags(): void {
+		update_option( 'iworks_omnibus_data_migration_v3', 'migrated' );
+		update_option( 'iworks_omnibus_data_migration_v4', 'migrated' );
+		( new iworks_omnibus() )->register_deactivation_hook();
+		$this->assertSame( 'migrated', get_option( 'iworks_omnibus_data_migration_v3' ), 'deactivation must not delete the v3 migration status' );
+		$this->assertSame( 'migrated', get_option( 'iworks_omnibus_data_migration_v4' ), 'deactivation must not delete the v4 migration status' );
+	}
 }

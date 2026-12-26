@@ -105,6 +105,7 @@ class iworks_omnibus {
 		 * @since 4.0.0
 		 */
 		add_action( 'admin_init', array( $this, 'db_install' ) );
+		add_action( 'admin_init', array( $this, 'action_admin_init_auto_migrate' ) );
 		/**
 		 * i18n
 		 *
@@ -560,6 +561,37 @@ class iworks_omnibus {
 	}
 
 	/**
+	 * Auto-complete the migration flags when there is nothing to migrate.
+	 *
+	 * Runs on admin_init so a fresh install, or one whose flags were lost
+	 * (e.g. a pre-4.0.1 deactivation wiped them), self-heals on the first
+	 * admin request: with no legacy postmeta fields and no legacy log
+	 * posts there is nothing v3 or v4 could migrate, so both statuses are
+	 * set to "migrated" and the v4 integration loads. A migration that is
+	 * actually pending or in progress ("started") is never overridden -
+	 * the notice flow stays in charge.
+	 *
+	 * @since 4.0.0
+	 */
+	public function action_admin_init_auto_migrate() {
+		$v3 = get_option( $this->option_name_migration_3_status, false );
+		if ( 'migrated' !== $v3 && 'started' !== $v3 ) {
+			if ( 0 === $this->migration_v3_count_number_of_meta_fields() ) {
+				$this->migration_v3_update_status( 'migrated' );
+			}
+		}
+		if ( ! $this->is_migrated_v4() ) {
+			$count = 0;
+			foreach ( (array) wp_count_posts( 'iw_omnibus_price_log' ) as $value ) {
+				$count += intval( $value );
+			}
+			if ( 0 === $count ) {
+				update_option( 'iworks_omnibus_data_migration_v4', 'migrated' );
+			}
+		}
+	}
+
+	/**
 	 * check is nessary to make log conversion to v4
 	 *
 	 * @since 4.0.0
@@ -585,8 +617,6 @@ class iworks_omnibus {
 	 * @since 4.0.0
 	 */
 	public function register_deactivation_hook() {
-		delete_option( 'iworks_omnibus_data_migration_v3' );
-		delete_option( 'iworks_omnibus_data_migration_v4' );
 		do_action( 'iworks/omnibus/register_deactivation_hook' );
 	}
 
