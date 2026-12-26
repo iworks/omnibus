@@ -87,3 +87,11 @@ For any WooCommerce product:
 `
 do_action( 'iworks_omnibus_wc_lowest_price_message', $product_ID );
 `
+
+### Price log modal
+
+On every product single page (front end and the wp-admin edit screen) logged-in administrators get a vivid **"Price log"** node in the admin bar. Clicking it opens a modal with the full price history of the product — regular and sale prices, dates, currencies, sources — rendered from the log data served by an AJAX endpoint. The Debug Bar panel, if installed, shows the same read-only history.
+
+### Wrong price (Pro)
+
+A mistaken price (a typo, a broken import) would poison the lowest price calculation forever. The Pro version lets administrators mark a log entry as a *wrong price* directly from the price log modal: the entry stays in the history with an audit trail (who, when and why), is struck through in the log, but is skipped by the lowest price lookup. The change is reversible at any time. In the free version clicking the toggle shows a polite notice that this ability is available in the [Pro version](https://premium.iworks.pl/product/omnibus-pro/).

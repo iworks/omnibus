@@ -18,6 +18,18 @@ class SpyWpdb extends FakeWpdb {
 	/** Configurable result for the next get_var() call. */
 	public $next_var = null;
 
+	/** @var array[] */
+	public array $updates = array();
+
+	public function update( $table, $data, $where, $format = null, $where_format = null ) {
+		$this->updates[] = array(
+			'table' => $table,
+			'data'  => $data,
+			'where' => $where,
+		);
+		return 1;
+	}
+
 	public function insert( $table, $data, $format = null ) {
 		$values = array();
 		$index  = 0;

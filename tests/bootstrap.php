@@ -281,6 +281,25 @@ function get_current_user_id() {
 	return 1;
 }
 
+function sanitize_text_field( $value ) {
+	return trim( preg_replace( '/[\r\n\t ]+/', ' ', (string) $value ) );
+}
+
+function get_userdata( $user_id ) {
+	if ( empty( $user_id ) ) {
+		return false;
+	}
+	$user         = new stdClass();
+	$user->ID     = (int) $user_id;
+	$user->user_login = 'admin';
+	return $user;
+}
+
+function current_time( $type, $gmt = false ) {
+	$timestamp = $gmt ? time() : time();
+	return 'mysql' === $type ? date( 'Y-m-d H:i:s', $timestamp ) : $timestamp;
+}
+
 function get_post_status( $post_id = 0 ) {
 	return 'publish';
 }

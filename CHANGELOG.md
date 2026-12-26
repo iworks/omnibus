@@ -23,6 +23,8 @@ Project maintained on GitHub at [iworks/omnibus](https://github.com/iworks/omnib
 - The build system has been migrated from Grunt to Bun.
 - A PHPUnit test suite and a GitHub Actions CI pipeline have been added.
 - The Polish translation has been updated with the new strings (pending review).
+- A price log modal has been added: a vivid admin bar node on product single pages (front end and wp-admin) opens the price history, rendered client-side from a JSON endpoint.
+- The wrong price feature has been added (Pro): a mistaken price entry can be excluded from the lowest price calculation with an audit trail (who, when, why) and is reversible; the free version shows a polite notice that this ability is available in the Pro version.
 
 ## 3.0.5 - 2026-10-22
 - The [iWorks Rate](https://github.com/iworks/iworks-rate) module has been updated to 2.3.2.

@@ -1,0 +1,433 @@
+<?php
+/*
+
+Copyright 2023-PLUGIN_TILL_YEAR Marcin Pietrzak (marcin@iworks.pl)
+
+this program is free software; you can redistribute it and/or modify
+it under the terms of the GNU General Public License, version 2, as
+published by the Free Software Foundation.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program; if not, write to the Free Software
+Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
+
+ */
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Admin-bar price-log modal.
+ *
+ * Production sites have no Debug Bar at all, so on product single pages
+ * (frontend and wp-admin edit screen) a vivid admin-bar node opens a
+ * modal with the price log. The log data comes from an AJAX endpoint as
+ * JSON and is rendered on the browser side.
+ *
+ * @since 4.0.0
+ */
+class iworks_omnibus_price_log_modal {
+
+	const NONCE_ACTION = 'omnibus-price-log-modal';
+
+	public function __construct() {
+		add_action( 'admin_bar_menu', array( $this, 'action_admin_bar_menu' ), 100 );
+		add_action( 'admin_enqueue_scripts', array( $this, 'action_print_modal' ) );
+		add_action( 'wp_footer', array( $this, 'action_print_modal' ) );
+		add_action( 'wp_ajax_iworks_omnibus_get_price_log', array( $this, 'action_wp_ajax_iworks_omnibus_get_price_log' ) );
+	}
+
+	/**
+	 * Is this a product screen with the modal available? Product single
+	 * page on the frontend, product edit screen in wp-admin, for users
+	 * allowed to manage the log.
+	 *
+	 * @since 4.0.0
+	 */
+	private function is_product_screen() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return false;
+		}
+		if ( is_admin() ) {
+			$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+			return (bool) ( $screen && 'product' === $screen->post_type );
+		}
+		return is_singular( 'product' );
+	}
+
+	/**
+	 * Add the admin bar node on product single pages (frontend and
+	 * wp-admin edit screen).
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param WP_Admin_Bar $wp_admin_bar Admin bar.
+	 */
+	public function action_admin_bar_menu( $wp_admin_bar ) {
+		if ( ! $this->is_product_screen() ) {
+			return;
+		}
+		$post_id = get_the_ID();
+		if ( ! $post_id ) {
+			return;
+		}
+		$wp_admin_bar->add_node(
+			array(
+				'id'     => 'iwo-omnibus-price-log',
+				'parent' => 'top-secondary',
+				'title'  => sprintf(
+					'<span class="ab-icon" aria-hidden="true"></span>%s',
+					esc_html__( 'Price log', 'omnibus' )
+				),
+				'href'   => '#',
+				'meta'   => array(
+					'class' => 'iwo-price-log-node',
+					'title' => __( 'Show the Omnibus price history of this product', 'omnibus' ),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Print modal markup + script on product screens (wp-admin edit and
+	 * frontend single product).
+	 *
+	 * @since 4.0.0
+	 */
+	public function action_print_modal() {
+		if ( ! $this->is_product_screen() ) {
+			return;
+		}
+		$post_id = get_the_ID();
+		if ( ! $post_id ) {
+			return;
+		}
+		/**
+		 * The exclusion dialog + script must live in the page itself:
+		 * it is built here, next to the modal, so its delegated click
+		 * handler also covers the log table rendered by JS.
+		 *
+		 * In the free version the "wrong price" toggle is a Pro feature:
+		 * clicking it opens a polite upsell dialog instead.
+		 *
+		 * @since 4.0.0
+		 */
+		$is_pro = $GLOBALS['iworks_omnibus']->is_pro();
+		if ( $is_pro ) {
+			require_once __DIR__ . '/class-iworks-omnibus-price-log-renderer.php';
+			$renderer = new iworks_omnibus_price_log_renderer();
+			ob_start();
+			$renderer->print_exclusion_dialog();
+			$exclusion_ui = ob_get_clean();
+		} else {
+			$exclusion_ui = $this->get_upsell_dialog();
+		}
+		$config       = array(
+			'pro'     => $is_pro,
+			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+			'nonce'   => wp_create_nonce( self::NONCE_ACTION ),
+			'postId'  => intval( $post_id ),
+			'i18n'    => array(
+				'title'       => __( 'Omnibus price log', 'omnibus' ),
+				'close'       => __( 'Close', 'omnibus' ),
+				'error'       => __( 'Failed to load the price log.', 'omnibus' ),
+				'empty'       => __( 'There is no price history recorded.', 'omnibus' ),
+				'unsupported' => __( 'The selected product type is not supported.', 'omnibus' ),
+				'id'          => __( 'ID', 'omnibus' ),
+				'regular'     => __( 'Regular Price', 'omnibus' ),
+				'sale'        => __( 'Sale Price', 'omnibus' ),
+				'days'        => __( 'Days', 'omnibus' ),
+				'date'        => __( 'Date', 'omnibus' ),
+				'currency'    => __( 'Currency', 'omnibus' ),
+				'source'      => __( 'Source', 'omnibus' ),
+				'wrong'       => __( 'Wrong price', 'omnibus' ),
+				'restored'    => __( 'Excluded from the lowest price', 'omnibus' ),
+				'restore'     => __( 'restore', 'omnibus' ),
+				'excluded'    => __( 'wrong price', 'omnibus' ),
+			),
+		);
+		printf(
+			'<style>
+			#wpadminbar .iwo-price-log-node > .ab-item { background: #d63638; color: #fff; font-weight: 600; }
+			#wpadminbar .iwo-price-log-node > .ab-item:hover, #wpadminbar .iwo-price-log-node > .ab-item:focus { background: #b32d2e; color: #fff; }
+			#wpadminbar .iwo-price-log-node .ab-icon:before { content: "\f333"; top: 2px; font: 400 16px/1 dashicons; }
+			#omnibus-price-log-dialog { border: none; border-radius: 4px; box-shadow: 0 5px 30px rgba(0,0,0,.3); padding: 24px; width: 900px; max-width: 95vw; max-height: 85vh; overflow: auto; }
+			#omnibus-price-log-dialog::backdrop { background: rgba(0,0,0,.4); }
+			#omnibus-price-log-dialog h2 { margin: 0 0 16px; }
+			#omnibus-price-log-dialog .omnibus-price-log-body table { margin: 8px 0 16px; border-collapse: collapse; width: 100%%; }
+			#omnibus-price-log-dialog .omnibus-price-log-body th, #omnibus-price-log-dialog .omnibus-price-log-body td { border: 1px solid #c3c4c7; padding: 6px 10px; text-align: left; }
+			#omnibus-price-log-dialog .omnibus-price-log-body th { background: #f0f0f1; }
+			#omnibus-price-log-dialog .omnibus-price-log-body h5 { margin: 14px 0 4px; }
+			#omnibus-price-log-dialog .omnibus-price-log-actions { margin-top: 16px; text-align: right; }
+			#omnibus-exclude-pro-dialog { border: none; border-radius: 4px; box-shadow: 0 5px 30px rgba(0,0,0,.3); padding: 24px; min-width: 380px; max-width: 90vw; }
+			#omnibus-exclude-pro-dialog::backdrop { background: rgba(0,0,0,.4); }
+			#omnibus-exclude-pro-dialog h2 { margin: 0 0 8px; }
+			#omnibus-exclude-pro-dialog .omnibus-exclude-pro-actions { margin-top: 16px; display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+			</style>
+			<dialog id="omnibus-price-log-dialog">
+				<h2 class="omnibus-price-log-title"></h2>
+				<div class="omnibus-price-log-body"></div>
+				<div class="omnibus-price-log-actions">
+					<button type="button" class="button button-primary" id="omnibus-price-log-close">%1$s</button>
+				</div>
+			</dialog>
+			%2$s
+			<script>
+			(function() {
+				var config = %3$s;
+				var dialog = document.getElementById("omnibus-price-log-dialog");
+				var title = dialog.querySelector(".omnibus-price-log-title");
+				var body = dialog.querySelector(".omnibus-price-log-body");
+				var node = document.querySelector("#wpadminbar .iwo-price-log-node > .ab-item");
+				if (!node) { return; }
+				function el(tag, className, text) {
+					var n = document.createElement(tag);
+					if (className) { n.className = className; }
+					if (text !== null && text !== undefined) { n.textContent = text; }
+					return n;
+				}
+				function cellRow(row, limit) {
+					var tr = document.createElement("tr");
+					if (Number(row.excluded) === 1) {
+						tr.style.textDecoration = "line-through";
+						tr.style.opacity = ".5";
+					} else if (parseInt(row.days, 10) > limit) {
+						tr.style.opacity = ".3";
+					}
+					tr.appendChild(el("td", null, String(row.omnibus_id)));
+					tr.appendChild(el("td", null, Number(row.price_regular).toFixed(2)));
+					tr.appendChild(el("td", null, row.price_sale === null ? "\\u2014" : Number(row.price_sale).toFixed(2)));
+					tr.appendChild(el("td", null, String(row.days)));
+					tr.appendChild(el("td", null, row.price_sale_from));
+					tr.appendChild(el("td", null, row.currency || "\\u2014"));
+					tr.appendChild(el("td", null, row.source || "\\u2014"));
+					var td = document.createElement("td");
+					var a = el("a", "omnibus-exclude-row", row.excluded ? config.i18n.restore : config.i18n.excluded);
+					a.href = "#";
+					a.dataset.id = row.omnibus_id;
+					a.dataset.excluded = row.excluded ? "1" : "0";
+					a.dataset.nonce = config.excludeNonce;
+					td.appendChild(a);
+					tr.appendChild(td);
+					return tr;
+				}
+				function reasonRow(row) {
+					var tr = document.createElement("tr");
+					tr.style.opacity = ".6";
+					var td = document.createElement("td");
+					td.colSpan = 8;
+					var who = row.excluded_by_login || "";
+					var when = row.excluded_at || "";
+					td.textContent = config.i18n.restored + ": " + (row.note || "") + (who || when ? " (" + [who, when].filter(Boolean).join(", ") + ")" : "");
+					tr.appendChild(td);
+					return tr;
+				}
+				function render(data) {
+					title.textContent = config.i18n.title;
+					body.innerHTML = "";
+					config.excludeNonce = data.excludeNonce;
+					if (!data.groups || !data.groups.length) {
+						body.appendChild(el("p", null, config.i18n.empty));
+						return;
+					}
+					data.groups.forEach(function(group) {
+						if (group.title) {
+							body.appendChild(el("h5", null, group.title));
+						}
+						if (!group.rows || !group.rows.length) {
+							body.appendChild(el("p", null, config.i18n.empty));
+							return;
+						}
+						var table = el("table", "widefat fixed striped debug-bar-wp-query-list");
+						var thead = document.createElement("thead");
+						var hrow = document.createElement("tr");
+						[config.i18n.id, config.i18n.regular, config.i18n.sale, config.i18n.days, config.i18n.date, config.i18n.currency, config.i18n.source, config.i18n.wrong].forEach(function(label) {
+							var th = el("th", null, label);
+							hrow.appendChild(th);
+						});
+						thead.appendChild(hrow);
+						table.appendChild(thead);
+						var tbody = document.createElement("tbody");
+						group.rows.forEach(function(row) {
+							tbody.appendChild(cellRow(row, data.days));
+							if (Number(row.excluded) === 1) {
+								tbody.appendChild(reasonRow(row));
+							}
+						});
+						table.appendChild(tbody);
+						body.appendChild(table);
+					});
+				}
+				function loadLog() {
+					var params = new URLSearchParams({
+						action: "iworks_omnibus_get_price_log",
+						nonce: config.nonce,
+						post_id: config.postId
+					});
+					return fetch(config.ajaxUrl, { method: "POST", body: params, credentials: "same-origin" })
+						.then(function(r) { return r.json(); });
+				}
+				/**
+				 * Reload hook used by the exclusion UI: after an exclude or
+				 * restore, re-fetch the log data and re-render in place.
+				 */
+				window.iworksOmnibusPriceLogReload = function() {
+					loadLog().then(function(r) {
+						if (r.success) {
+							render(r.data);
+						}
+					});
+				};
+				node.addEventListener("click", function(e) {
+					e.preventDefault();
+					body.innerHTML = "";
+					loadLog()
+						.then(function(r) {
+							if (r.success) {
+								render(r.data);
+								dialog.showModal();
+							} else {
+								body.appendChild(el("p", null, config.i18n.error));
+								dialog.showModal();
+							}
+						});
+				});
+				document.getElementById("omnibus-price-log-close").addEventListener("click", function() {
+					dialog.close();
+				});
+				if (!config.pro) {
+					var upsell = document.getElementById("omnibus-exclude-pro-dialog");
+					document.addEventListener("click", function(e) {
+						var link = e.target.closest("a.omnibus-exclude-row");
+						if (!link) { return; }
+						e.preventDefault();
+						upsell.showModal();
+					});
+					upsell.querySelector(".omnibus-exclude-pro-actions button").addEventListener("click", function() {
+						upsell.close();
+					});
+				}
+			})();
+			</script>',
+			esc_html__( 'Close', 'omnibus' ),
+			$exclusion_ui, // phpcs:ignore WordPress.Security.EscapeOutput -- pre-rendered, escaped inside the renderer.
+			wp_json_encode( $config )
+		);
+	}
+
+	/**
+	 * AJAX handler: serve the price log data for one product as JSON;
+	 * rendering happens on the browser side.
+	 *
+	 * Security: requires the manage_options capability (403 JSON error
+	 * otherwise) and a valid `omnibus-price-log-modal` nonce.
+	 *
+	 * @since 4.0.0
+	 */
+	public function action_wp_ajax_iworks_omnibus_get_price_log() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => esc_html__( 'Failed Security Check', 'omnibus' ) ), 403 );
+		}
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
+		$post_id = isset( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
+		if ( ! $post_id || 'product' !== get_post_type( $post_id ) ) {
+			wp_send_json_error( array( 'message' => esc_html__( 'Wrong request data.', 'omnibus' ) ) );
+		}
+		$product = wc_get_product( $post_id );
+		if ( ! $product ) {
+			wp_send_json_error( array( 'message' => esc_html__( 'Wrong request data.', 'omnibus' ) ) );
+		}
+		$is_pro = $GLOBALS['iworks_omnibus']->is_pro();
+		$groups = array();
+		switch ( $product->get_type() ) {
+			case 'course':
+			case 'grouped':
+			case 'simple':
+				$groups[] = array(
+					'title' => '',
+					'rows'  => $this->get_log_rows( $post_id ),
+				);
+				break;
+			case 'variable':
+				foreach ( $product->get_available_variations() as $variation ) {
+					$groups[] = array(
+						'title' => html_entity_decode( get_the_title( $variation['variation_id'] ), ENT_QUOTES ),
+						'rows'  => $this->get_log_rows( $variation['variation_id'] ),
+					);
+				}
+				break;
+			default:
+				wp_send_json_error( array( 'message' => esc_html__( 'The selected product type is not supported.', 'omnibus' ) ) );
+		}
+		wp_send_json_success(
+			array(
+				'days'         => apply_filters(
+					'iworks_omnibus_days',
+					max( 30, intval( get_option( '_iwo_price_lowest_days', 30 ) ) )
+				),
+				'groups'       => $groups,
+				'excludeNonce' => $is_pro ? wp_create_nonce( 'omnibus-exclude-log-row' ) : null,
+			)
+		);
+	}
+
+	/**
+	 * The "wrong price" upsell dialog for the free version: polite
+	 * message that excluding a wrong price from the lowest-price
+	 * calculation is available in the Pro version.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @return string Dialog markup.
+	 */
+	private function get_upsell_dialog() {
+		$title   = __( 'Wrong price is a Pro feature', 'omnibus' );
+		$message = __(
+			'Marking a price entry as wrong and excluding it from the lowest price calculation is available in the Pro version. Your price history is safe and stays exactly as it is.',
+			'omnibus'
+		);
+		$button  = __( 'Close', 'omnibus' );
+		$link    = __( 'Buy Omnibus Pro', 'omnibus' );
+		$pro_url = 'https://premium.iworks.pl/product/omnibus-pro/';
+		return sprintf(
+			'<dialog id="omnibus-exclude-pro-dialog">
+				<h2>%1$s</h2>
+				<p>%2$s</p>
+				<div class="omnibus-exclude-pro-actions">
+					<a href="%3$s" target="_blank" rel="noopener noreferrer">%4$s</a>
+					<button type="button" class="button button-primary">%5$s</button>
+				</div>
+			</dialog>',
+			esc_html( $title ),
+			esc_html( $message ),
+			esc_url( $pro_url ),
+			esc_html( $link ),
+			esc_html( $button )
+		);
+	}
+
+	/**
+	 * Log rows for one product/variation, with the audit user resolved.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param int $post_id Product or variation ID.
+	 * @return array[] Log rows.
+	 */
+	private function get_log_rows( $post_id ) {
+		$log = apply_filters( 'iworks_omnibus_price_log_array', array(), $post_id );
+		foreach ( $log as $key => $row ) {
+			$login = '';
+			if ( ! empty( $row['excluded_by'] ) ) {
+				$user  = get_userdata( intval( $row['excluded_by'] ) );
+				$login = $user ? $user->user_login : strval( $row['excluded_by'] );
+			}
+			$log[ $key ]['excluded_by_login'] = $login;
+			$log[ $key ]['excluded']          = intval( $row['excluded'] );
+		}
+		return $log;
+	}
+}

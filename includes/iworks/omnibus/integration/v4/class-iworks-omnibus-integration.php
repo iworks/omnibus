@@ -397,6 +397,7 @@ abstract class iworks_omnibus_integration {
 				and price_sale_from <= %s
 				and price_sale_from > %s
 				{$currency_condition}
+				and excluded = 0
 				and coalesce(nullif(price_sale, 0), price_regular) <> %f
 			order by price_effective asc limit 1",
 			$params
@@ -723,6 +724,7 @@ abstract class iworks_omnibus_integration {
 				post_id = %d
 				and price_sale_from <= %s
 				{$currency_condition}
+				and excluded = 0
 			order by price_sale_from desc, omnibus_id desc limit 1",
 			$params
 		);
@@ -743,7 +745,8 @@ abstract class iworks_omnibus_integration {
 		$query = $wpdb->prepare(
 			"select datediff( now(), max( price_sale_from ) ) from $wpdb->iworks_omnibus where
 				post_id = %d
-				and price_sale_from <= %s",
+				and price_sale_from <= %s
+				and excluded = 0",
 			$post_id,
 			date( $this->mysql_data_format )
 		);

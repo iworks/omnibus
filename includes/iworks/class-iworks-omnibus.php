@@ -84,6 +84,7 @@ class iworks_omnibus {
 		 */
 		add_filter( 'iworks/omnibus/v3/get/migration/status', array( $this, 'migration_v3_filter_get_migration_status_to_version_3' ) );
 		add_action( 'wp_ajax_iworks_omnibus_migrate_v3', array( $this, 'migration_v3_action_wp_ajax_iworks_omnibus_migrate_v3' ) );
+		add_action( 'wp_ajax_iworks_omnibus_exclude_log_row', array( $this, 'action_wp_ajax_iworks_omnibus_exclude_log_row' ) );
 		/**
 		 * check migration to v4
 		 *
@@ -200,6 +201,13 @@ class iworks_omnibus {
 				add_filter( 'plugin_action_links_' . basename( $this->root ) . '/omnibus.php', array( $this, 'add_settings_link' ), 90, 4 );
 				include_once $dir . '/integration' . $v4_directory . '/class-iworks-omnibus-integration-woocommerce.php';
 				$this->objects['woocommerce'] = new iworks_omnibus_integration_woocommerce();
+				/**
+				 * Admin-bar price log modal
+				 *
+				 * @since 4.0.0
+				 */
+				include_once $dir . '/integration' . $v4_directory . '/class-iworks-omnibus-price-log-modal.php';
+				$this->objects['price-log-modal'] = new iworks_omnibus_price_log_modal();
 			}
 		}
 		/**
@@ -590,6 +598,41 @@ class iworks_omnibus {
 			dbDelta( $sql );
 			update_option( $option_name_db_version, $install );
 		}
+		/**
+		 * 20261227: "wrong price" exclusion with an audit trail: who
+		 * excluded the row, when and why. Excluded rows stay in the
+		 * history but are skipped by the lowest-price lookup.
+		 */
+		$install = 20261227;
+		if ( $install > $version ) {
+			$charset_collate = $wpdb->get_charset_collate();
+			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+			$table_name = $wpdb->iworks_omnibus;
+			$sql        = "CREATE TABLE $table_name (
+				omnibus_id bigint unsigned not null auto_increment,
+				product_origin varchar(20) not null,
+				product_type varchar(20) not null,
+				post_id bigint unsigned not null,
+				user_id bigint unsigned not null,
+				source varchar(20) not null default 'edit',
+				currency varchar(5) not null,
+				price_regular decimal(26, 8) unsigned default null,
+				price_sale decimal(26, 8) unsigned default null,
+				price_sale_from datetime not null,
+				excluded tinyint not null default 0,
+				excluded_by bigint unsigned not null default 0,
+				excluded_at datetime default null,
+				note varchar(255) not null default '',
+				primary key ( omnibus_id ),
+				key ( post_id ),
+				key ( currency ),
+				key ( price_sale_from ),
+				key ( source ),
+				key ( excluded )
+			) $charset_collate;";
+			dbDelta( $sql );
+			update_option( $option_name_db_version, $install );
+		}
 	}
 
 	/**
@@ -599,6 +642,95 @@ class iworks_omnibus {
 	 */
 	public function is_migrated_v4() {
 		return get_option( 'iworks_omnibus_data_migration_v4', false ) === 'migrated';
+	}
+
+	/**
+	 * AJAX handler: mark a price log row as a "wrong price" (or undo it).
+	 *
+	 * The row is never deleted: it stays in the history flagged with who
+	 * excluded it, when and why, and the lowest-price lookup skips it.
+	 *
+	 * Security: requires the manage_options capability (403 JSON error
+	 * otherwise) and a valid `omnibus-exclude-log-row` nonce.
+	 *
+	 * @since 4.0.0
+	 */
+	public function action_wp_ajax_iworks_omnibus_exclude_log_row() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => esc_html__( 'Failed Security Check', 'omnibus' ) ), 403 );
+		}
+		/**
+		 * Excluding a wrong price from the lowest-price calculation is a
+		 * Pro feature; the free version answers politely.
+		 *
+		 * @since 4.0.0
+		 */
+		if ( ! $GLOBALS['iworks_omnibus']->is_pro() ) {
+			wp_send_json_error(
+				array(
+					'message' => __(
+						'Marking a price entry as wrong and excluding it from the lowest price calculation is available in the Pro version.',
+						'omnibus'
+					),
+					'pro'     => true,
+				)
+			);
+		}
+		$nonce_value = $this->get_post_var( 'nonce' );
+		if ( ! wp_verify_nonce( $nonce_value, 'omnibus-exclude-log-row' ) ) {
+			wp_send_json_error( array( 'message' => esc_html__( 'Failed Security Check', 'omnibus' ) ) );
+		}
+		$omnibus_id = $this->get_post_int( 'omnibus_id' );		$excluded   = $this->get_post_int( 'excluded' );
+		if ( ! $omnibus_id || ! in_array( $excluded, array( 0, 1 ), true ) ) {
+			wp_send_json_error( array( 'message' => esc_html__( 'Wrong request data.', 'omnibus' ) ) );
+		}
+		$note = sanitize_text_field( wp_unslash( (string) $this->get_post_var( 'note' ) ) );
+		global $wpdb;
+		$exists = $wpdb->get_var(
+			$wpdb->prepare(
+				"select omnibus_id from $wpdb->iworks_omnibus where omnibus_id = %d",
+				$omnibus_id
+			)
+		);
+		if ( empty( $exists ) ) {
+			wp_send_json_error( array( 'message' => esc_html__( 'Log entry not found.', 'omnibus' ) ) );
+		}
+		$result = $wpdb->update(
+			$wpdb->iworks_omnibus,
+			array(
+				'excluded'    => $excluded,
+				'excluded_by' => get_current_user_id(),
+				'excluded_at' => current_time( 'mysql', true ),
+				'note'        => $note,
+			),
+			array( 'omnibus_id' => $omnibus_id ),
+			array( '%d', '%d', '%s', '%s' ),
+			array( '%d' )
+		);
+		if ( false === $result ) {
+			wp_send_json_error( array( 'message' => esc_html__( 'Database error.', 'omnibus' ) ) );
+		}
+		wp_send_json_success(
+			array(
+				'omnibus_id' => intval( $omnibus_id ),
+				'excluded'   => intval( $excluded ),
+				'note'       => $note,
+			)
+		);
+	}
+
+	/**
+	 * POST input readers (overridable in tests: filter_input() cannot
+	 * read superglobals from the CLI SAPI).
+	 *
+	 * @since 4.0.0
+	 */
+	protected function get_post_int( $name ) {
+		return filter_input( INPUT_POST, $name, FILTER_VALIDATE_INT );
+	}
+
+	protected function get_post_var( $name ) {
+		return filter_input( INPUT_POST, $name );
 	}
 
 	/**

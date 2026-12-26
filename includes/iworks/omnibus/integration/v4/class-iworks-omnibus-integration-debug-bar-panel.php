@@ -136,45 +136,9 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 	}
 
 	private function show_log_table( $log ) {
-		if ( empty( $log ) ) {
-			echo wp_kses_post( wpautop( esc_html__( 'There is no price history recorded.', 'omnibus' ) ) );
-			return;
-		}
-		echo '<table class="widefat fixed striped debug-bar-wp-query-list">';
-		echo '<thead>';
-		echo '<tr>';
-		printf( '<th>%s</th>', esc_html__( 'ID', 'omnibus' ) );
-		printf( '<th style="color:#07d">%s</th>', esc_html__( 'Regular Price', 'omnibus' ) );
-		printf( '<th style="color:#c20">%s</th>', esc_html__( 'Sale Price', 'omnibus' ) );
-		printf( '<th>%s</th>', esc_html__( 'Days', 'omnibus' ) );
-		printf( '<th>%s</th>', esc_html__( 'Date', 'omnibus' ) );
-		printf( '<th>%s</th>', esc_html__( 'Currency', 'omnibus' ) );
-		printf( '<th>%s</th>', esc_html__( 'Source', 'omnibus' ) );
-		echo '</tr>';
-		echo '</thead>';
-		echo '<tbody>';
-		foreach ( $log as $one ) {
-			if ( $one['days'] > $this->days ) {
-				echo '<tr style="opacity:.3">';
-			} else {
-				echo '<tr>';
-			}
-			printf( '<td>%s</td>', esc_html( $one['omnibus_id'] ) );
-			printf( '<td>%0.2f</td>', $one['price_regular'] );
-			if ( null === $one['price_sale'] ) {
-				echo '<td>&mdash;</td>';
-			} else {
-				printf( '<td>%0.2f</td>', $one['price_sale'] );
-			}
-			printf( '<td>%d</td>', $one['days'] );
-			printf( '<td>%s</td>', esc_html( $one['price_sale_from'] ) );
-			printf( '<td>%s</td>', esc_html( $one['currency'] ?? '&mdash;' ) );
-			printf( '<td>%s</td>', esc_html( $one['source'] ?? '&mdash;' ) );
-			echo '</tr>';
-		}
-		echo '</tbody>';
-		echo '</table>';
-		echo '</section>';
+		require_once __DIR__ . '/class-iworks-omnibus-price-log-renderer.php';
+		$renderer = new iworks_omnibus_price_log_renderer();
+		$renderer->show_log_table( $log, false );
 	}
 
 	/**

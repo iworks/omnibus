@@ -1130,3 +1130,96 @@ msgstr "Informacja o najniższej cenie jest dostępna w domyślnej walucie sklep
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php
 msgid "Source"
 msgstr "Źródło"
+
+#: includes/iworks/class-iworks-omnibus.php
+msgid "Wrong request data."
+msgstr "Nieprawidłowe dane żądania."
+
+#: includes/iworks/class-iworks-omnibus.php
+msgid "Log entry not found."
+msgstr "Nie znaleziono wpisu w historii."
+
+#: includes/iworks/class-iworks-omnibus.php
+msgid "Database error."
+msgstr "Błąd bazy danych."
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php
+msgid "Wrong price"
+msgstr "Błędna cena"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php
+msgid "restore"
+msgstr "przywróć"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php
+msgid "wrong price"
+msgstr "błędna cena"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php
+msgid "Excluded from the lowest price"
+msgstr "Wykluczono z najniższej ceny"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php
+msgid "Why is this price wrong? The entry stays in the history, but it will be skipped by the lowest price."
+msgstr "Dlaczego ta cena jest błędna? Wpis zostaje w historii, ale nie będzie uwzględniany w najniższej cenie."
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php
+msgid "Note (optional)"
+msgstr "Notatka (opcjonalna)"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php
+msgid "Exclude"
+msgstr "Wyklucz"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php
+msgid "Cancel"
+msgstr "Anuluj"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php
+msgid "Price log"
+msgstr "Historia cen"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php
+msgid "Show the Omnibus price history of this product"
+msgstr "Pokaż historię cen tego produktu (Omnibus)"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php
+msgid "Omnibus price log"
+msgstr "Historia cen (Omnibus)"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php
+msgid "Close"
+msgstr "Zamknij"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php
+msgid "Failed to load the price log."
+msgstr "Nie udało się wczytać historii cen."
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php
+msgid "Wrong price is a Pro feature"
+msgstr "Błędna cena to funkcja wersji Pro"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php
+#: includes/iworks/class-iworks-omnibus.php
+msgid "Marking a price entry as wrong and excluding it from the lowest price calculation is available in the Pro version."
+msgstr "Oznaczanie wpisu jako błędna cena i wykluczanie go z wyliczania najniższej ceny jest dostępne w wersji Pro."
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php
+msgid "Marking a price entry as wrong and excluding it from the lowest price calculation is available in the Pro version. Your price history is safe and stays exactly as it is."
+msgstr "Oznaczanie wpisu jako błędna cena i wykluczanie go z wyliczania najniższej ceny jest dostępne w wersji Pro. Twoja historia cen jest bezpieczna i pozostaje bez zmian."
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php
+msgid "Buy Omnibus Pro"
+msgstr "Kup Omnibus Pro"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php
+msgid "Restore this price entry?"
+msgstr "Przywrócić ten wpis ceny?"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php
+msgid "The entry will be included in the lowest price calculation again."
+msgstr "Wpis zostanie ponownie uwzględniony w wyliczaniu najniższej ceny."
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php
+msgid "Yes, restore"
+msgstr "Tak, przywróć"

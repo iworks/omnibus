@@ -37,7 +37,15 @@ Omnibus plugin support plugins:
 
 = Pro version =
 
-The Pro flavor adds multi-currency price history (WPML Multi-Currency support, one log per currency, manual prices per currency), the iWorks License Gate client and a *Settings → iWorks Licenses* screen for license keys, with license-gated updates from [premium.iworks.pl](https://premium.iworks.pl/).
+The Pro flavor adds multi-currency price history (WPML Multi-Currency support, one log per currency, manual prices per currency), the iWorks License Gate client and a *Settings → iWorks Licenses* screen for license keys, with license-gated updates from [premium.iworks.pl](https://premium.iworks.pl/). It also unlocks the **wrong price** feature: marking a price log entry as a wrong price and excluding it from the lowest price calculation (see *Price log modal* below).
+
+= Price log modal =
+
+On every product single page (front end and the wp-admin edit screen) logged-in administrators get a vivid **"Price log"** node in the admin bar. Clicking it opens a modal with the full price history of the product — regular and sale prices, dates, currencies, sources — rendered from the log data. The Debug Bar panel, if installed, shows the same read-only history.
+
+= Wrong price (Pro) =
+
+A mistaken price (a typo, a broken import) would poison the lowest price calculation forever. The Pro version lets administrators mark a log entry as a *wrong price* directly from the price log modal: the entry stays in the history with an audit trail (who, when and why), is struck through in the log, but is skipped by the lowest price lookup. The change is reversible at any time. In the free version clicking the toggle shows a polite notice that this ability is available in the [Pro version](https://premium.iworks.pl/product/omnibus-pro/).
 
 = Directive (EU) 2019/2161 of the European Parliament =
 
@@ -203,6 +211,8 @@ The minimum WooCommerce version required is 5.5.0.
 Project maintained on github at [iworks/omnibus](PLUGIN_GITHUB_WEBSITE).
 
 = 4.0.0 (2024-xx-xx) =
+* A price log modal has been added: a vivid admin bar node on product single pages (front end and wp-admin) opens the price history, rendered client-side from a JSON endpoint.
+* The wrong price feature has been added (Pro): a mistaken price entry can be excluded from the lowest price calculation with an audit trail (who, when, why) and is reversible; the free version shows a polite notice that this ability is available in the Pro version.
 * A dedicated price log table has been added to increase performance and stability.
 * Display Omnibus with or without tax has been removed.
 * Missing Omnibus message for variable product with only one variant has been fixed. [#27](https://github.com/iworks/omnibus/issues/27). Props for [pmaroszek](https://wordpress.org/support/users/pmaroszek/).
