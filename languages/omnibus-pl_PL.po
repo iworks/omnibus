@@ -1112,3 +1112,17 @@ msgstr "Przejdź do listy wtyczek"
 #: assets/templates/migration/v4/wp-desk-omnibus/is-turn-on.php:34
 msgid "Turn off \"WP Desk Omnibus\" and go to migration page"
 msgstr "Wyłącz „WP Desk Omnibus” i przejdź do strony migracji"
+
+#. translators: 1: number of configured currencies, 2: default currency code.
+#: includes/iworks/omnibus/class-iworks-omnibus-wpml-multicurrency.php:131
+#, php-format
+msgid "We noticed you use WPML Multilingual & Multicurrency with %1$d currencies (default: %2$s). This version of the Omnibus plugin records the price history in the default currency only. If you would like to keep the price history for every currency, the Pro version will happily do that for you."
+msgstr "Zauważyliśmy, że używasz WPML Multilingual & Multicurrency z %1$d walutami (domyślna: %2$s). Ta wersja wtyczki Omnibus zapisuje historię cen tylko w walucie domyślnej. Jeśli chcesz prowadzić historię cen dla każdej waluty, wersja Pro chętnie Ci w tym pomoże."
+
+#: includes/iworks/omnibus/class-iworks-omnibus-wpml-multicurrency.php:142
+msgid "Omnibus Pro →"
+msgstr "Omnibus Pro →"
+
+#: includes/iworks/omnibus/class-iworks-omnibus-wpml-multicurrency.php:212
+msgid "The lowest price information is available in the store default currency. Data for this currency is currently not available."
+msgstr "Informacja o najniższej cenie jest dostępna w domyślnej walucie sklepu. Dane dla tej waluty są obecnie niedostępne."

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-20T09:13:46+00:00\n"
+"POT-Creation-Date: 2026-12-26T17:12:00+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: omnibus\n"
@@ -29,7 +29,8 @@ msgstr ""
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-learnpress.php:96
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:34
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:839
-#: omnibus.php:92
+#: omnibus.php:75
+#: omnibus.php:104
 msgid "Omnibus"
 msgstr ""
 
@@ -68,7 +69,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: assets/templates/migration-v3/admin-page.php:39
-#: includes/iworks/class-iworks-omnibus.php:484
+#: includes/iworks/class-iworks-omnibus.php:522
 msgid "Data migration to version 3 of the database was successfully completed!"
 msgstr ""
 
@@ -176,37 +177,37 @@ msgstr ""
 msgid "The WooCommerce version you are using (%1$s) is too low, and our plugin cannot work with it. Please update WooCommerce to at least version %2$s for the Omnibus plugin to work properly."
 msgstr ""
 
-#: includes/iworks/class-iworks-license-gate-client.php:161
+#: includes/iworks/class-iworks-license-gate-client.php:1249
 msgid "No license key saved."
 msgstr ""
 
 #. translators: %d: HTTP status code
-#: includes/iworks/class-iworks-license-gate-client.php:262
+#: includes/iworks/class-iworks-license-gate-client.php:1505
 #, php-format
 msgid "Unexpected server response: %d."
 msgstr ""
 
 #. translators: %1$s: A tag begin, %2$s: the A tag close
-#: includes/iworks/class-iworks-omnibus.php:220
+#: includes/iworks/class-iworks-omnibus.php:258
 #, php-format
 msgid "If you like <strong>Omnibus</strong> please leave us a %1$s&#9733;&#9733;&#9733;&#9733;&#9733;%2$s rating. A huge thanks in advance!"
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:263
+#: includes/iworks/class-iworks-omnibus.php:301
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:519
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:507
 msgid "Settings"
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:338
-#: includes/iworks/class-iworks-omnibus.php:339
+#: includes/iworks/class-iworks-omnibus.php:376
+#: includes/iworks/class-iworks-omnibus.php:377
 #: includes/iworks/omnibus/migration/v4/class-iworks-omnibus-migration-wp-desk.php:82
 #: includes/iworks/omnibus/migration/v4/class-iworks-omnibus-migration-wp-desk.php:83
 msgid "Omnibus Migration"
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:463
-#: includes/iworks/class-iworks-omnibus.php:467
+#: includes/iworks/class-iworks-omnibus.php:501
+#: includes/iworks/class-iworks-omnibus.php:505
 #: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:168
 #: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:172
 #: includes/iworks/omnibus/migration/v4/class-iworks-omnibus-migration-wp-desk.php:173
@@ -214,7 +215,7 @@ msgstr ""
 msgid "Failed Security Check"
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:488
+#: includes/iworks/class-iworks-omnibus.php:526
 #: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:198
 #: includes/iworks/omnibus/migration/v4/class-iworks-omnibus-migration-wp-desk.php:203
 msgid "Unknown Error Occurred"
@@ -230,25 +231,25 @@ msgstr ""
 #: includes/iworks/omnibus/class-iworks-omnibus-integration.php:501
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:534
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:595
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:132
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:141
 msgid "Omnibus Directive"
 msgstr ""
 
 #: includes/iworks/omnibus/class-iworks-omnibus-integration.php:507
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:138
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:147
 msgid "Omnibus Directive Settings"
 msgstr ""
 
 #: includes/iworks/omnibus/class-iworks-omnibus-integration.php:515
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-class-easydigitaldownloads.php:159
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:147
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:156
 msgid "Number of days"
 msgstr ""
 
 #: includes/iworks/omnibus/class-iworks-omnibus-integration.php:516
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:469
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1111
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:148
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:157
 msgid "This controls the number of days to show. According to the Omnibus Directive, minimum days is 30 after curent sale was started."
 msgstr ""
 
@@ -257,27 +258,27 @@ msgstr ""
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:349
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:59
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:357
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:184
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:193
 msgid "Messages"
 msgstr ""
 
 #: includes/iworks/omnibus/class-iworks-omnibus-integration.php:543
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:197
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:206
 msgid "Price Message"
 msgstr ""
 
 #: includes/iworks/omnibus/class-iworks-omnibus-integration.php:549
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:203
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:212
 msgid "Default messages (recommended)."
 msgstr ""
 
 #: includes/iworks/omnibus/class-iworks-omnibus-integration.php:550
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:204
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:213
 msgid "Custom messages."
 msgstr ""
 
 #: includes/iworks/omnibus/class-iworks-omnibus-integration.php:552
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:206
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:215
 msgid "Custom messages will be used only when you choose \"Custom messages.\" option."
 msgstr ""
 
@@ -285,7 +286,7 @@ msgstr ""
 #: includes/iworks/omnibus/class-iworks-omnibus-integration.php:559
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:305
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:313
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:213
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:222
 msgid "Use the {price} placeholder to display price."
 msgstr ""
 
@@ -293,7 +294,7 @@ msgstr ""
 #: includes/iworks/omnibus/class-iworks-omnibus-integration.php:561
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:307
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:315
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:215
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:224
 msgid "Use the {timestamp} placeholder to display timestamp."
 msgstr ""
 
@@ -301,7 +302,7 @@ msgstr ""
 #: includes/iworks/omnibus/class-iworks-omnibus-integration.php:563
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:309
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:317
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:217
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:226
 msgid "Use the {days} placeholder to display days."
 msgstr ""
 
@@ -309,14 +310,14 @@ msgstr ""
 #: includes/iworks/omnibus/class-iworks-omnibus-integration.php:565
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:311
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:319
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:219
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:228
 msgid "Use the {when} placeholder to display date."
 msgstr ""
 
 #: includes/iworks/omnibus/class-iworks-omnibus-integration.php:569
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:370
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:378
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:223
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:232
 msgid "Previous lowest price: {price}."
 msgstr ""
 
@@ -324,6 +325,20 @@ msgstr ""
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:378
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:386
 msgid "The previous price is not available."
+msgstr ""
+
+#. translators: 1: number of configured currencies, 2: default currency code.
+#: includes/iworks/omnibus/class-iworks-omnibus-wpml-multicurrency.php:171
+#, php-format
+msgid "We noticed you use WPML Multilingual & Multicurrency with %1$d currencies (default: %2$s). This version of the Omnibus plugin records the price history in the default currency only. If you would like to keep the price history for every currency, the Pro version will happily do that for you."
+msgstr ""
+
+#: includes/iworks/omnibus/class-iworks-omnibus-wpml-multicurrency.php:182
+msgid "Omnibus Pro →"
+msgstr ""
+
+#: includes/iworks/omnibus/class-iworks-omnibus-wpml-multicurrency.php:255
+msgid "The lowest price information is available in the store default currency. Data for this currency is currently not available."
 msgstr ""
 
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-class-easydigitaldownloads.php:99
@@ -1012,7 +1027,7 @@ msgid "Free Product Message"
 msgstr ""
 
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:402
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:554
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:582
 msgid "The product was free in the last {days} days."
 msgstr ""
 
@@ -1025,22 +1040,22 @@ msgid "Log Price Changes"
 msgstr ""
 
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1121
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:158
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:167
 msgid "Delete Log Items"
 msgstr ""
 
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1125
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:162
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:171
 msgid "Allow to delete older items"
 msgstr ""
 
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1129
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:166
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:175
 msgid "Delete After"
 msgstr ""
 
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1130
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:167
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:176
 msgid "This controls the number of years to delete changes."
 msgstr ""
 
@@ -1060,22 +1075,22 @@ msgstr ""
 msgid "When enabled, all omnibus pricing data will be deleted when uninstalling the plugin Omnibus."
 msgstr ""
 
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:314
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:323
 msgid "There is no price data in history."
 msgstr ""
 
 #. translators: do not translate placeholders in braces
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:438
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:543
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:466
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:571
 msgid "{price} Lowest price from {days} days before the discount."
 msgstr ""
 
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:536
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:564
 msgid "There is no recorded price from {days} days before the discount."
 msgstr ""
 
 #. translators: %d object ID
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:688
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:731
 #, php-format
 msgid "There is no saved prices for id: %d."
 msgstr ""

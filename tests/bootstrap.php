@@ -232,6 +232,10 @@ if ( 'v4' === getenv( 'OMNIBUS_TEST_VARIANT' ) ) {
 // class name with the v3 tree, so it loads regardless of variant.
 require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php';
 
+// Free-flavor WPML multicurrency detection (no dependencies beyond the
+// stubs above).
+require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/class-iworks-omnibus-wpml-multicurrency.php';
+
 /**
  * Meta recording stubs: add/update/get post meta are recorded in a global
  * array so tests can assert what would be stored.
@@ -537,7 +541,11 @@ function wp_count_posts( $post_type = 'post' ) {
 }
 
 function get_current_screen() {
-	return (object) array( 'base' => 'front', 'id' => 'front' );
+	return $GLOBALS['__test_screen'] ?? (object) array( 'base' => 'front', 'id' => 'front' );
+}
+
+function get_file_data( $file, $default_headers, $context = '' ) {
+	return $GLOBALS['__test_file_data'] ?? array();
 }
 
 /**

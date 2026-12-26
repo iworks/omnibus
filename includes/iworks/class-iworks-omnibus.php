@@ -100,6 +100,19 @@ class iworks_omnibus {
 		}
 		add_filter( 'iworks/omnibus/v4/get/migration/status', array( $this, 'migration_v4_filter_get_migration_status_to_version_4' ) );
 		/**
+		 * WPML Multilingual & Multicurrency detection
+		 *
+		 * Only the Pro version handles multiple currencies; the free
+		 * flavor detects the WPML multi-currency setup and informs the
+		 * user.
+		 *
+		 * @since 4.0.0
+		 */
+		if ( ! $this->is_pro() ) {
+			include_once __DIR__ . '/omnibus/class-iworks-omnibus-wpml-multicurrency.php';
+			new iworks_omnibus_wpml_multicurrency();
+		}
+		/**
 		 * db install
 		 *
 		 * @since 4.0.0
