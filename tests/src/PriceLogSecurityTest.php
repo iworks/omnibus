@@ -87,7 +87,7 @@ final class PriceLogSecurityTest extends TestCase {
 		// with a format array (parameterized), never through raw query().
 		$this->assertCount( 1, $wpdb->inserts, 'price log write must use wpdb::insert()' );
 		$this->assertSame(
-			array( '%d', '%s', '%s', '%f', '%f', '%s', '%s', '%d' ),
+			array( '%d', '%s', '%s', '%f', '%f', '%s', '%s', '%d', '%s' ),
 			$wpdb->inserts[0]['format'],
 			'insert must pass a type format array'
 		);
@@ -100,9 +100,9 @@ final class PriceLogSecurityTest extends TestCase {
 			$sql
 		);
 		// Every single quote in the SQL must be either a value delimiter
-		// or escaped: 4 %s fields => exactly 8 unescaped quotes.
+		// or escaped: 5 %s fields => exactly 10 unescaped quotes.
 		$this->assertSame(
-			8,
+			10,
 			preg_match_all( "/(?<!\\\\)'/", $sql ),
 			'unescaped quote count changed - possible context breakout: ' . $sql
 		);

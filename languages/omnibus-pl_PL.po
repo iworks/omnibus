@@ -1126,3 +1126,7 @@ msgstr "Omnibus Pro →"
 #: includes/iworks/omnibus/class-iworks-omnibus-wpml-multicurrency.php:212
 msgid "The lowest price information is available in the store default currency. Data for this currency is currently not available."
 msgstr "Informacja o najniższej cenie jest dostępna w domyślnej walucie sklepu. Dane dla tej waluty są obecnie niedostępne."
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php
+msgid "Source"
+msgstr "Źródło"

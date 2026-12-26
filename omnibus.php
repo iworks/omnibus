@@ -96,6 +96,15 @@ register_deactivation_hook( __FILE__, array( $GLOBALS['iworks_omnibus'], 'regist
 add_action(
 	'init',
 	function() {
+		/**
+		 * The Pro flavor has its own license-gated update flow and does
+		 * not ask for ratings.
+		 *
+		 * @since 4.0.0
+		 */
+		if ( $GLOBALS['iworks_omnibus']->is_pro() ) {
+			return;
+		}
 		$rate = dirname( __FILE__ ) . '/includes/iworks/rate/rate.php';
 		if ( ! file_exists( $rate ) ) {
 			return;

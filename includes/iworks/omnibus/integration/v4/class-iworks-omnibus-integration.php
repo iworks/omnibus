@@ -69,10 +69,13 @@ abstract class iworks_omnibus_integration {
 	 *
 	 * @since 4.0.0
 	 *
-	 * @param array $data Log row: post_id, product_origin, product_type, price_regular, price_sale, price_sale_from, currency, user_id.
+	 * @param array $data Log row: post_id, product_origin, product_type, price_regular, price_sale, price_sale_from, currency, user_id, source.
 	 */
 	private function add_log( $data ) {
 		global $wpdb;
+		if ( empty( $data['source'] ) ) {
+			$data['source'] = $this->detect_source();
+		}
 		if ( empty( $data['price_sale_from'] ) ) {
 			$data['price_sale_from'] = date( $this->mysql_data_format );
 		} else {
@@ -96,8 +99,37 @@ abstract class iworks_omnibus_integration {
 		$wpdb->insert(
 			$wpdb->iworks_omnibus,
 			$data,
-			array( '%d', '%s', '%s', '%f', '%f', '%s', '%s', '%d' )
+			array( '%d', '%s', '%s', '%f', '%f', '%s', '%s', '%d', '%s' )
 		);
+	}
+
+	/**
+	 * Detect the source of the current price change.
+	 *
+	 * @return string One of: cron, api, ajax, edit, system.
+	 * @since 4.0.0
+	 */
+	private function detect_source(): string {
+		if ( wp_doing_cron() ) {
+			return 'cron';
+		}
+		if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
+			return 'api';
+		}
+		if ( wp_doing_ajax() ) {
+			return 'ajax';
+		}
+		if ( is_admin() ) {
+			return 'edit';
+		}
+		/**
+		 * Filter the detected source of a price change.
+		 *
+		 * @since 4.0.0
+		 *
+		 * @param string $source Source of the price change.
+		 */
+		return (string) apply_filters( 'iworks/omnibus/log/source', 'system' );
 	}
 
 	/**

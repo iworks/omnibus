@@ -449,6 +449,14 @@ function is_admin() {
 	return $GLOBALS['__test_is_admin'];
 }
 
+function wp_doing_cron() {
+	return ! empty( $GLOBALS['__test_is_cron'] );
+}
+
+function wp_doing_ajax() {
+	return ! empty( $GLOBALS['__test_is_ajax'] );
+}
+
 function get_post_type( $post = null ) {
 	$post_id = is_object( $post ) ? ( $post->ID ?? 0 ) : ( $post ?: $GLOBALS['__test_post_id'] );
 	return $GLOBALS['__test_post_types'][ $post_id ] ?? false;

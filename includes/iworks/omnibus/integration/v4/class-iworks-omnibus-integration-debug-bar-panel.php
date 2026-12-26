@@ -149,6 +149,7 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 		printf( '<th>%s</th>', esc_html__( 'Days', 'omnibus' ) );
 		printf( '<th>%s</th>', esc_html__( 'Date', 'omnibus' ) );
 		printf( '<th>%s</th>', esc_html__( 'Currency', 'omnibus' ) );
+		printf( '<th>%s</th>', esc_html__( 'Source', 'omnibus' ) );
 		echo '</tr>';
 		echo '</thead>';
 		echo '<tbody>';
@@ -168,6 +169,7 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 			printf( '<td>%d</td>', $one['days'] );
 			printf( '<td>%s</td>', esc_html( $one['price_sale_from'] ) );
 			printf( '<td>%s</td>', esc_html( $one['currency'] ?? '&mdash;' ) );
+			printf( '<td>%s</td>', esc_html( $one['source'] ?? '&mdash;' ) );
 			echo '</tr>';
 		}
 		echo '</tbody>';
