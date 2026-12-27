@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-27T11:22:32+00:00\n"
+"POT-Creation-Date: 2026-12-27T11:36:23+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: omnibus\n"
@@ -105,12 +105,12 @@ msgstr ""
 msgid "Go to migration page"
 msgstr ""
 
-#. translators: %s number of items to migrate
+#. translators: %d number of items to migrate
 #: assets/templates/migration/v4/admin-page.php:20
 #: assets/templates/migration/v4/wp-desk-omnibus/admin-page.php:24
 #, php-format
-msgid "There is %s item to migrate!"
-msgid_plural "There is %s items to migrate!"
+msgid "There is %d item to migrate!"
+msgid_plural "There are %d items to migrate!"
 msgstr[0] ""
 msgstr[1] ""
 

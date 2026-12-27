@@ -20,10 +20,10 @@ d($args);
 	echo
 		sprintf(
 			esc_html(
-				/* translators: %s number of items to migrate */
+				/* translators: %d number of items to migrate */
 				_n(
-					'There is %s item to migrate!',
-					'There is %s items to migrate!',
+					'There is %d item to migrate!',
+					'There are %d items to migrate!',
 					$args['count'],
 					'omnibus'
 				)
