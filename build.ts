@@ -375,6 +375,34 @@ function notes(): void {
 	console.log(" 10. RELEASE the plugin!");
 }
 
+/**
+ * Pro flavor sanity check: the multi-currency module is the core of
+ * the Pro build. If the directory is missing, empty, or has no
+ * class-iworks-omnibus-multi-currency* file, the pro release cannot
+ * work - skip it entirely instead of shipping a broken zip.
+ */
+async function proModuleCheck(): Promise<boolean> {
+	const dir = path.join("includes", "iworks", "omnibus", "multi-currency");
+	try {
+		const entries = await fs.readdir(dir);
+		const classes = entries.filter((name) =>
+			name.startsWith("class-iworks-omnibus-multi-currency"),
+		);
+		if (entries.length === 0 || classes.length === 0) {
+			console.error(
+				`pro check: ${dir} has no class-iworks-omnibus-multi-currency* file - skipping the pro flavor`,
+			);
+			return false;
+		}
+	} catch {
+		console.error(
+			`pro check: directory ${dir} is missing - skipping the pro flavor`,
+		);
+		return false;
+	}
+	return true;
+}
+
 const task = process.argv[2] ?? "build";
 if (task === "scripts") {
 	await scripts();
@@ -389,12 +417,18 @@ if (task === "scripts") {
 		process.exit(1);
 	}
 	const flavor = flavorArg as Flavor;
+	if (flavor === "pro" && !(await proModuleCheck())) {
+		process.exit(1);
+	}
 	await compress(await stageWithGuards(flavor), flavor);
 } else if (task === "build") {
 	await scripts();
 	await css();
 	await i18n();
 	for (const flavor of flavors) {
+		if (flavor === "pro" && !(await proModuleCheck())) {
+			continue;
+		}
 		await compress(await stageWithGuards(flavor), flavor);
 	}
 	notes();
