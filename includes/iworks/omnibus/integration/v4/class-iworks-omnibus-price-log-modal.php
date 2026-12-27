@@ -144,6 +144,7 @@ class iworks_omnibus_price_log_modal {
 				'currency'    => __( 'Currency', 'omnibus' ),
 				'source'      => __( 'Source', 'omnibus' ),
 				'wrong'       => __( 'Wrong price', 'omnibus' ),
+				'lowest'      => __( 'Omnibus lowest price', 'omnibus' ),
 				'restored'    => __( 'Excluded from the lowest price', 'omnibus' ),
 				'restore'     => __( 'restore', 'omnibus' ),
 				'excluded'    => __( 'wrong price', 'omnibus' ),
@@ -160,6 +161,7 @@ class iworks_omnibus_price_log_modal {
 			#omnibus-price-log-dialog .omnibus-price-log-body table { margin: 8px 0 16px; border-collapse: collapse; width: 100%%; }
 			#omnibus-price-log-dialog .omnibus-price-log-body th, #omnibus-price-log-dialog .omnibus-price-log-body td { border: 1px solid #c3c4c7; padding: 6px 10px; text-align: left; }
 			#omnibus-price-log-dialog .omnibus-price-log-body th { background: #f0f0f1; }
+			#omnibus-price-log-dialog .omnibus-price-log-body tbody tr:nth-child(even) td { background: #f6f7f7; }
 			#omnibus-price-log-dialog .omnibus-price-log-body h5 { margin: 14px 0 4px; }
 			#omnibus-price-log-dialog .omnibus-price-log-actions { margin-top: 16px; text-align: right; }
 			#omnibus-exclude-pro-dialog { border: none; border-radius: 4px; box-shadow: 0 5px 30px rgba(0,0,0,.3); padding: 24px; min-width: 380px; max-width: 90vw; }
@@ -191,15 +193,43 @@ class iworks_omnibus_price_log_modal {
 				}
 				function cellRow(row, limit) {
 					var tr = document.createElement("tr");
+					var lowestMark = "";
 					if (Number(row.excluded) === 1) {
 						tr.style.textDecoration = "line-through";
 						tr.style.opacity = ".5";
 					} else if (parseInt(row.days, 10) > limit) {
 						tr.style.opacity = ".3";
+					} else if (row.lowest) {
+						tr.title = config.i18n.lowest;
+						lowestMark = true;
 					}
 					tr.appendChild(el("td", null, String(row.omnibus_id)));
-					tr.appendChild(el("td", null, Number(row.price_regular).toFixed(2)));
-					tr.appendChild(el("td", null, row.price_sale === null ? "\\u2014" : Number(row.price_sale).toFixed(2)));
+					function lowestStar() {
+						var star = document.createElement("strong");
+						star.style.color = "#d63638";
+						star.textContent = "\\u2605";
+						star.title = config.i18n.lowest;
+						return star;
+					}
+					if (row.price_sale === null) {
+						var regCell = el("td", null, Number(row.price_regular).toFixed(2));
+						if (lowestMark) {
+							regCell.style.color = "#d63638";
+							regCell.style.fontWeight = "700";
+							regCell.appendChild(lowestStar());
+						}
+						tr.appendChild(regCell);
+						tr.appendChild(el("td", null, "\\u2014"));
+					} else {
+						tr.appendChild(el("td", null, Number(row.price_regular).toFixed(2)));
+						var saleCell = el("td", null, Number(row.price_sale).toFixed(2));
+						if (lowestMark) {
+							saleCell.style.color = "#d63638";
+							saleCell.style.fontWeight = "700";
+							saleCell.appendChild(lowestStar());
+						}
+						tr.appendChild(saleCell);
+					}
 					tr.appendChild(el("td", null, String(row.days)));
 					tr.appendChild(el("td", null, row.price_sale_from));
 					tr.appendChild(el("td", null, row.currency || "\\u2014"));
@@ -212,6 +242,11 @@ class iworks_omnibus_price_log_modal {
 					a.dataset.nonce = config.excludeNonce;
 					td.appendChild(a);
 					tr.appendChild(td);
+					if (lowestMark) {
+						Array.prototype.forEach.call(tr.children, function(cell) {
+							cell.style.background = "#fde8e8";
+						});
+					}
 					return tr;
 				}
 				function reasonRow(row) {
@@ -410,7 +445,8 @@ class iworks_omnibus_price_log_modal {
 	}
 
 	/**
-	 * Log rows for one product/variation, with the audit user resolved.
+	 * Log rows for one product/variation, with the audit user resolved
+	 * and the Omnibus lowest-price row marked.
 	 *
 	 * @since 4.0.0
 	 *
@@ -419,6 +455,12 @@ class iworks_omnibus_price_log_modal {
 	 */
 	private function get_log_rows( $post_id ) {
 		$log = apply_filters( 'iworks_omnibus_price_log_array', array(), $post_id );
+		$days_limit = apply_filters(
+			'iworks_omnibus_days',
+			max( 30, intval( get_option( '_iwo_price_lowest_days', 30 ) ) )
+		);
+		$lowest_ids = array();
+		$lowest_by_currency = array();
 		foreach ( $log as $key => $row ) {
 			$login = '';
 			if ( ! empty( $row['excluded_by'] ) ) {
@@ -427,7 +469,43 @@ class iworks_omnibus_price_log_modal {
 			}
 			$log[ $key ]['excluded_by_login'] = $login;
 			$log[ $key ]['excluded']          = intval( $row['excluded'] );
+			$log[ $key ]['lowest']            = false;
+			if ( ! empty( $row['excluded'] ) || intval( $row['days'] ) > $days_limit ) {
+				continue;
+			}
+			$effective = ( null === $row['price_sale'] || 0.0 === floatval( $row['price_sale'] ) )
+				? floatval( $row['price_regular'] )
+				: floatval( $row['price_sale'] );
+			$currency  = $row['currency'] ?? '';
+			$current   = $lowest_by_currency[ $currency ] ?? null;
+			if ( null === $current || $effective < $current['effective'] ) {
+				$lowest_by_currency[ $currency ] = array(
+					'effective' => $effective,
+					'id'        => intval( $row['omnibus_id'] ),
+				);
+			}
 		}
+		foreach ( $lowest_by_currency as $currency => $data ) {
+			$lowest_ids[] = $data['id'];
+		}
+		foreach ( $log as $key => $row ) {
+			if ( in_array( intval( $row['omnibus_id'] ), $lowest_ids, true ) ) {
+				$log[ $key ]['lowest'] = true;
+			}
+		}
+		/**
+		 * Newest entries first: smallest days-since value, then the
+		 * higher entry id.
+		 *
+		 * @since 4.0.0
+		 */
+		usort(
+			$log,
+			static function ( $a, $b ) {
+				$diff = intval( $a['days'] ) - intval( $b['days'] );
+				return 0 !== $diff ? $diff : intval( $b['omnibus_id'] ) - intval( $a['omnibus_id'] );
+			}
+		);
 		return $log;
 	}
 }

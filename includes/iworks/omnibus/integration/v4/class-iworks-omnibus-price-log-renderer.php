@@ -95,6 +95,14 @@ class iworks_omnibus_price_log_renderer {
 			echo wp_kses_post( wpautop( esc_html__( 'There is no price history recorded.', 'omnibus' ) ) );
 			return;
 		}
+		$lowest_ids = $this->find_lowest_ids( $log );
+		usort(
+			$log,
+			static function ( $a, $b ) {
+				$diff = intval( $a['days'] ) - intval( $b['days'] );
+				return 0 !== $diff ? $diff : intval( $b['omnibus_id'] ) - intval( $a['omnibus_id'] );
+			}
+		);
 		echo '<table class="widefat fixed striped debug-bar-wp-query-list">';
 		echo '<thead>';
 		echo '<tr>';
@@ -114,32 +122,54 @@ class iworks_omnibus_price_log_renderer {
 		$nonce = $with_actions ? wp_create_nonce( 'omnibus-exclude-log-row' ) : '';
 		$cols  = $with_actions ? 8 : 7;
 		foreach ( $log as $one ) {
-			$excluded = ! empty( $one['excluded'] );
+			$excluded   = ! empty( $one['excluded'] );
+			$is_lowest  = in_array( intval( $one['omnibus_id'] ), $lowest_ids, true );
+			$row_style  = '';
+			$cell_style = '';
 			if ( $excluded ) {
-				echo '<tr style="text-decoration:line-through;opacity:.5">';
+				$row_style = 'text-decoration:line-through;opacity:.5';
 			} elseif ( $one['days'] > $this->days ) {
-				echo '<tr style="opacity:.3">';
+				$row_style = 'opacity:.3';
+			} elseif ( $is_lowest ) {
+				$row_style  = '';
+				$cell_style = ' style="background:#fde8e8"';
+			}
+			if ( '' !== $row_style ) {
+				printf( '<tr style="%s" title="%s">', esc_attr( $row_style ), $is_lowest ? esc_attr( __( 'Omnibus lowest price', 'omnibus' ) ) : '' );
 			} else {
 				echo '<tr>';
 			}
-			printf( '<td>%s</td>', esc_html( $one['omnibus_id'] ) );
-			printf( '<td>%0.2f</td>', $one['price_regular'] );
+			$lowest_mark = $is_lowest ? sprintf( ' <strong style="color:#d63638" title="%s">★</strong>', esc_attr( __( 'Omnibus lowest price', 'omnibus' ) ) ) : '';
+			printf( '<td%s>%s</td>', $cell_style, esc_html( $one['omnibus_id'] ) );
 			if ( null === $one['price_sale'] ) {
-				echo '<td>&mdash;</td>';
+				printf(
+					'<td%s><strong style="color:#07d">%0.2f</strong>%s</td>',
+					$cell_style,
+					$one['price_regular'],
+					$lowest_mark
+				);
+				printf( '<td%s>&mdash;</td>', $cell_style );
 			} else {
-				printf( '<td>%0.2f</td>', $one['price_sale'] );
+				printf( '<td%s>%0.2f</td>', $cell_style, $one['price_regular'] );
+				printf(
+					'<td%s><strong style="color:#c20">%0.2f</strong>%s</td>',
+					$cell_style,
+					$one['price_sale'],
+					$lowest_mark
+				);
 			}
-			printf( '<td>%d</td>', $one['days'] );
-			printf( '<td>%s</td>', esc_html( $one['price_sale_from'] ) );
-			printf( '<td>%s</td>', esc_html( $one['currency'] ?? '&mdash;' ) );
-			printf( '<td>%s</td>', esc_html( $one['source'] ?? '&mdash;' ) );
+			printf( '<td%s>%d</td>', $cell_style, $one['days'] );
+			printf( '<td%s>%s</td>', $cell_style, esc_html( $one['price_sale_from'] ) );
+			printf( '<td%s>%s</td>', $cell_style, esc_html( $one['currency'] ?? '&mdash;' ) );
+			printf( '<td%s>%s</td>', $cell_style, esc_html( $one['source'] ?? '&mdash;' ) );
 			if ( $with_actions ) {
 				printf(
-					'<td><a href="#" class="omnibus-exclude-row" data-id="%1$d" data-excluded="%2$d" data-nonce="%3$s">%4$s</a></td>',
+					'<td%5$s><a href="#" class="omnibus-exclude-row" data-id="%1$d" data-excluded="%2$d" data-nonce="%3$s">%4$s</a></td>',
 					esc_attr( $one['omnibus_id'] ),
 					esc_attr( $excluded ? '1' : '0' ),
 					esc_attr( $nonce ),
-					esc_html( $excluded ? __( 'restore', 'omnibus' ) : __( 'wrong price', 'omnibus' ) )
+					esc_html( $excluded ? __( 'restore', 'omnibus' ) : __( 'wrong price', 'omnibus' ) ),
+					$cell_style
 				);
 			}
 			echo '</tr>';
@@ -161,6 +191,43 @@ class iworks_omnibus_price_log_renderer {
 			return;
 		}
 		$this->print_exclusion_dialog();
+	}
+
+	/**
+	 * The rows that drive the Omnibus lowest price: among the rows
+	 * visible to the lookup (not excluded, within the window), per
+	 * currency, the one with the minimal effective price (sale, or
+	 * regular when there is no promotion). With multiple currencies
+	 * (Pro) every currency gets its own marked row.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param array[] $log Log rows.
+	 * @return int[] The lowest rows' omnibus_id values.
+	 */
+	private function find_lowest_ids( $log ) {
+		$lowest_by_currency = array();
+		foreach ( $log as $one ) {
+			if ( ! empty( $one['excluded'] ) || $one['days'] > $this->days ) {
+				continue;
+			}
+			$effective = ( null === $one['price_sale'] || 0.0 === floatval( $one['price_sale'] ) )
+				? floatval( $one['price_regular'] )
+				: floatval( $one['price_sale'] );
+			$currency   = $one['currency'] ?? '';
+			$current    = $lowest_by_currency[ $currency ] ?? null;
+			if ( null === $current || $effective < $current['effective'] ) {
+				$lowest_by_currency[ $currency ] = array(
+					'effective' => $effective,
+					'id'        => intval( $one['omnibus_id'] ),
+				);
+			}
+		}
+		$ids = array();
+		foreach ( $lowest_by_currency as $currency => $data ) {
+			$ids[] = $data['id'];
+		}
+		return $ids;
 	}
 
 	/**
@@ -190,6 +257,7 @@ class iworks_omnibus_price_log_renderer {
 			#omnibus-exclude-dialog label { display: block; margin: 12px 0 4px; }
 			#omnibus-exclude-note { width: 100%%; }
 			.omnibus-exclude-dialog-actions { margin-top: 16px; display: flex; gap: 8px; justify-content: flex-end; }
+			.debug-bar-wp-query-list tbody tr:nth-child(even) td { background: #f6f7f7; }
 			#omnibus-exclude-restore-dialog { border: none; border-radius: 4px; box-shadow: 0 5px 30px rgba(0,0,0,.3); padding: 24px; min-width: 380px; max-width: 90vw; }
 			#omnibus-exclude-restore-dialog::backdrop { background: rgba(0,0,0,.4); }
 			#omnibus-exclude-restore-dialog h2 { margin: 0 0 8px; }

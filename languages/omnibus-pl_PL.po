@@ -2,16 +2,16 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Plugins - PLUGIN_NAME (PLUGIN_VERSION)\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/omnibus-dev\n"
+"POT-Creation-Date: 2024-12-16 11:10:35+00:00\n"
+"PO-Revision-Date: 2026-12-27 12:34+0100\n"
 "Last-Translator: \n"
 "Language-Team: \n"
+"Language: pl_PL\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2024-12-16 11:10:35+00:00\n"
-"PO-Revision-Date: 2024-01-14 18:06+0100\n"
-"Language: pl_PL\n"
 "Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
-"X-Generator: Poedit 3.4\n"
+"X-Generator: Poedit 3.9\n"
 
 #: assets/templates/migration-v3/admin-page.php:8
 #: assets/templates/migration/v4/admin-page.php:8
@@ -28,23 +28,21 @@ msgstr[0] "Istnieje %s pole do migracji!"
 msgstr[1] "Istnieje %s pola do migracji!"
 msgstr[2] "Istnieje %s pól do migracji!"
 
-#, fuzzy
 #: assets/templates/migration-v3/admin-page.php:39
 #: includes/iworks/class-iworks-omnibus.php:480
 msgid "Data migration to version 3 of the database was successfully completed!"
-msgstr "Migracja danych bazy do wersji 3 zakończyła się pomyślnie!"
+msgstr "Dane do wersji 3 zostały przeniesione!"
 
 #: assets/templates/migration-v3/admin-page.php:45
 #: assets/templates/migration/v4/admin-page.php:55
 #: assets/templates/migration/v4/wp-desk-omnibus/admin-page.php:59
-#, fuzzy
 msgid "Go to Admin Dashboard"
 msgstr "Przejdź do kokpitu"
 
-#, fuzzy
 #: assets/templates/migration-v3/admin-page.php:50
 #: assets/templates/migration/v4/admin-page.php:48
 #: assets/templates/migration/v4/wp-desk-omnibus/admin-page.php:52
+#, fuzzy
 msgid "Something went wrong."
 msgstr "Coś poszło nie tak."
 
@@ -71,30 +69,27 @@ msgstr "Przejdź na stronę migracji"
 #. translators: %s number of items to migrate
 #: assets/templates/migration/v4/admin-page.php:20
 #: assets/templates/migration/v4/wp-desk-omnibus/admin-page.php:24
-#, fuzzy,php-format
+#, fuzzy, php-format
 msgid "There is %s item to migrate!"
 msgid_plural "There is %s items to migrate!"
 msgstr[0] "Istnieje %s pole do migracji!"
 msgstr[1] "Istnieje %s pola do migracji!"
 msgstr[2] "Istnieje %s pól do migracji!"
 
-#, fuzzy
 #: assets/templates/migration/v4/admin-page.php:36
 #: assets/templates/migration/v4/wp-desk-omnibus/admin-page.php:40
 msgid "I confirm that I have made a backup copy of the website database."
 msgstr "Potwierdzam wykonanie kopii zapasowej bazy danych witryny."
 
-#, fuzzy
 #: assets/templates/migration/v4/admin-page.php:37
 #: assets/templates/migration/v4/wp-desk-omnibus/admin-page.php:41
 msgid "Do not import price changes older than 40 days. They will be deleted."
 msgstr "Nie importuj zmian cen starszych niż 40 dni. Zostaną usunięte."
 
-#, fuzzy
 #: assets/templates/migration/v4/admin-page.php:44
 #: assets/templates/migration/v4/wp-desk-omnibus/admin-page.php:48
 msgid "Data migration to version 4.0.0 of the database was successfully completed!"
-msgstr "Migracja danych bazy do wersji 4.0.0 zakończyła się pomyślnie!"
+msgstr "Dane do wersji 4.0.0 zostały przeniesione!"
 
 #: assets/templates/migration/v4/message.php:12
 #, fuzzy
@@ -102,12 +97,12 @@ msgid "The plugin uses an old version (3) of data collection and data migration 
 msgstr "Wtyczka wykorzystuje starą wersję (3) gromadzenia danych i do prawidłowego działania wymagana jest migracja danych."
 
 #: assets/templates/migration/v4/message.php:16
-#, fuzzy,php-format
+#, php-format
 msgid "There is %d item to convert."
 msgid_plural "There are %d items to convert."
-msgstr[0] "Istnieje %s pole do migracji!"
-msgstr[1] "Istnieje %s pola do migracji!"
-msgstr[2] "Istnieje %s pól do migracji!"
+msgstr[0] "Istnieje %d pole do migracji!"
+msgstr[1] "Istnieje %d pola do migracji!"
+msgstr[2] "Istnieje %d pól do migracji!"
 
 #: assets/templates/woocommerce-version.php:8
 msgid "Omnibus: installed version of WooCommerce is too low!"
@@ -355,9 +350,9 @@ msgstr "Identyfikator"
 msgid "Type"
 msgstr "Rodzaj"
 
-#, fuzzy
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:55
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:55
+#, fuzzy
 msgid "Title"
 msgstr "Tytuł"
 
@@ -945,57 +940,49 @@ msgstr "Historia cena omnibus"
 msgid "The selected content is not supported by the Omnibus plugin."
 msgstr "Wtyczka Omnibus nie obsługuje wybranej treści."
 
-#, fuzzy
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:61
 msgid "Advanced"
 msgstr "Zaawansowane"
 
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:399
-#, fuzzy
 msgid "Free Product Message"
 msgstr "Komunikat dla produktu bezpłatnego"
 
-#, fuzzy
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:402
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:495
+#, fuzzy
 msgid "The product was free in the last {days} days."
 msgstr "Produkt był bezpłatny w ciągu ostatnich {days} dni."
 
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:404
-#, fuzzy
 msgid "Message displayed when the product was for free."
 msgstr "Komunikat wyświetlany, gdy produkt był bezpłatny."
 
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1105
-#, fuzzy
 msgid "Log Price Changes"
 msgstr "Zapisuj zmiany cen"
 
-#, fuzzy
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1121
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:158
 msgid "Delete Log Items"
 msgstr "Usuń wpisy dziennika"
 
-#, fuzzy
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1125
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:162
 msgid "Allow to delete older items"
 msgstr "Pozwól usuwać starsze wpisy"
 
-#, fuzzy
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1129
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:166
 msgid "Delete After"
 msgstr "Usuń po"
 
-#, fuzzy
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1130
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:167
+#, fuzzy
 msgid "This controls the number of years to delete changes."
 msgstr "Określa liczbę lat, po których zmiany są usuwane."
 
-#, fuzzy
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1145
 msgid "Delete Data"
 msgstr "Usuń dane"
@@ -1005,13 +992,12 @@ msgstr "Usuń dane"
 msgid "Uninstall"
 msgstr "Odinstaluj"
 
-#, fuzzy
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1154
 msgid "Delete Omnibus data during uninstall."
 msgstr "Usuń dane Omnibusa podczas odinstalowywania wtyczki."
 
-#, fuzzy
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:1155
+#, fuzzy
 msgid "When enabled, all omnibus pricing data will be deleted when uninstalling the plugin Omnibus."
 msgstr "Po włączeniu wszystkie dane cenowe Omnibus zostaną usunięte podczas odinstalowywania wtyczki Omnibus."
 
@@ -1020,33 +1006,31 @@ msgstr "Po włączeniu wszystkie dane cenowe Omnibus zostaną usunięte podczas 
 msgid "There is no price data in history."
 msgstr "Brak wpisów w historii cen."
 
-#, fuzzy
 #. translators: do not translate placeholders in braces
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:391
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:484
 msgid "{price} Lowest price from {days} days before the discount."
 msgstr "{price} Najniższa cena z {days} dni przed promocją."
 
-#, fuzzy
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:477
+#, fuzzy
 msgid "There is no recorded price from {days} days before the discount."
 msgstr "Brak zapisanej ceny sprzed {days} dni przed promocją."
 
 #. translators: %d object ID
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php:603
-#, fuzzy,php-format
+#, fuzzy, php-format
 msgid "There is no saved prices for id: %d."
 msgstr "Brak zapisanych cen dla identyfikatora: %d."
 
 #: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:89
 #: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:90
-#, fuzzy
 msgid "Omnibus Migration (v4)"
 msgstr "Migracja Omnibus (v4)"
 
-#, fuzzy
 #: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:179
 #: includes/iworks/omnibus/migration/v4/class-iworks-omnibus-migration-wp-desk.php:184
+#, fuzzy
 msgid "Something went wrong. Please check server error log."
 msgstr "Coś poszło nie tak. Sprawdź dziennik błędów serwera."
 
@@ -1061,7 +1045,6 @@ msgstr "Lista cen jest pusta dla wybranego produktu."
 
 #. Plugin URI of the plugin
 #: omnibus.php
-#, fuzzy
 msgid "PLUGIN_URI"
 msgstr "PLUGIN_URI"
 
@@ -1080,18 +1063,17 @@ msgstr "Marcin Pietrzak"
 msgid "http://iworks.pl/"
 msgstr "http://iworks.pl/"
 
-#, fuzzy
 #: assets/templates/migration/v4/wp-desk-omnibus/admin-page.php:12
 msgid "Migration from WP Desk Omnibus plugin."
 msgstr "Migracja z wtyczki WP Desk Omnibus."
 
-#, fuzzy
 #: assets/templates/migration/v4/wp-desk-omnibus/is-turn-on.php:9
+#, fuzzy
 msgid "Two plugins are enabled: a and \"WP Desk Omnibus\" and \"Omnibus — show the lowest price\"."
 msgstr "Włączone są dwie wtyczki: „WP Desk Omnibus” i „Omnibus — pokaż najniższą cenę”."
 
-#, fuzzy
 #: assets/templates/migration/v4/wp-desk-omnibus/is-turn-on.php:12
+#, fuzzy
 msgid "We recommend disabling one of them to avoid problems with price display."
 msgstr "Zalecamy wyłączenie jednej z nich, aby uniknąć problemów z wyświetlaniem ceny."
 
@@ -1103,13 +1085,12 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
-#, fuzzy
 #: assets/templates/migration/v4/wp-desk-omnibus/is-turn-on.php:33
 msgid "Go to Plugins Page"
 msgstr "Przejdź do listy wtyczek"
 
-#, fuzzy
 #: assets/templates/migration/v4/wp-desk-omnibus/is-turn-on.php:34
+#, fuzzy
 msgid "Turn off \"WP Desk Omnibus\" and go to migration page"
 msgstr "Wyłącz „WP Desk Omnibus” i przejdź do strony migracji"
 
@@ -1223,3 +1204,8 @@ msgstr "Wpis zostanie ponownie uwzględniony w wyliczaniu najniższej ceny."
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php
 msgid "Yes, restore"
 msgstr "Tak, przywróć"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php
+msgid "Omnibus lowest price"
+msgstr "Najniższa cena wg Omnibus"
