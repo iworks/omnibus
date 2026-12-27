@@ -329,7 +329,8 @@ async function stageWithGuards(flavor: Flavor): Promise<string> {
 
 /** Zip the staged release with the archiver package (never the zip binary). */
 async function compress(stageDir: string, flavor: Flavor): Promise<void> {
-	const out = path.join("release", flavor, `${pkg.name}.zip`);
+	// WordPress.org downloads convention: <slug>.<version>.zip
+	const out = path.join("release", flavor, `${pkg.name}.${pkg.version}.zip`);
 	const { ZipArchive } = await import("archiver");
 	const archive = new ZipArchive({ zlib: { level: 9 } });
 	await new Promise<void>((resolve, reject) => {

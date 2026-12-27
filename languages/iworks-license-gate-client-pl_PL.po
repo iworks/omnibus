@@ -1,0 +1,211 @@
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: pl_PL\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: 2026-12-27 15:40+0100\n"
+"POT-Creation-Date: 2026-12-27T14:32:04+00:00\n"
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"X-Domain: iworks-license-gate-client\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#: class-iworks-license-gate-client.php:214
+#: class-iworks-license-gate-client.php:215
+#: class-iworks-license-gate-client.php:261
+msgid "iWorks Licenses"
+msgstr "Licencje iWorks"
+
+#: class-iworks-license-gate-client.php:261
+msgid "Check license"
+msgid_plural "Check licenses"
+msgstr[0] ""
+msgstr[1] ""
+
+#: class-iworks-license-gate-client.php:263
+msgid "License key saved."
+msgstr "Klucz licencji został zapisany."
+
+#. translators: %s: plugin name
+#: class-iworks-license-gate-client.php:281
+#, php-format
+msgid "The plugin removed the license key for %s. The plugin will no longer receive updates or support."
+msgstr "Wtyczka usunęła klucz licencji dla %s. Wtyczka nie będzie już otrzymywać aktualizacji ani pomocy technicznej."
+
+#: class-iworks-license-gate-client.php:292
+msgid "Plugin"
+msgstr "Wtyczka"
+
+#: class-iworks-license-gate-client.php:293
+msgid "Version"
+msgstr "Wersja"
+
+#: class-iworks-license-gate-client.php:294
+msgid "Available version"
+msgstr "Dostępna wersja"
+
+#: class-iworks-license-gate-client.php:295
+#: class-iworks-license-gate-client.php:430
+#: class-iworks-license-gate-client.php:815
+msgid "License key"
+msgstr "Klucz licencji"
+
+#: class-iworks-license-gate-client.php:296
+msgid "Valid till"
+msgstr "Ważna do"
+
+#: class-iworks-license-gate-client.php:297
+msgid "Action"
+msgstr "Działanie"
+
+#: class-iworks-license-gate-client.php:302
+msgid "No iWorks pro plugins registered."
+msgstr "Brak zarejestrowanych wtyczek iWorks Pro."
+
+#: class-iworks-license-gate-client.php:332
+msgid "This plugin is free. No license key is needed."
+msgstr "Ta wtyczka jest darmowa. Nie potrzebuje klucza licencji."
+
+#: class-iworks-license-gate-client.php:334
+#: class-iworks-license-gate-client.php:923
+msgid "No license key yet. Enter it to unlock updates and support."
+msgstr "Nie ma jeszcze klucza licencji. Wpisz go, aby odblokować aktualizacje i pomoc techniczną."
+
+#: class-iworks-license-gate-client.php:336
+msgid "This license key does not seem to be valid. Check it again."
+msgstr "Ten klucz licencji nie wygląda na prawidłowy. Sprawdź go ponownie."
+
+#: class-iworks-license-gate-client.php:347
+#: class-iworks-license-gate-client.php:710
+msgid "Why is this license key flagged?"
+msgstr "Dlaczego ten klucz licencji jest oznaczony?"
+
+#: class-iworks-license-gate-client.php:353
+msgid "Show license key"
+msgstr "Pokaż klucz licencji"
+
+#: class-iworks-license-gate-client.php:361
+msgid "This key has not been confirmed yet. Click \"Check\" to confirm it with the license server."
+msgstr "Ten klucz nie został jeszcze potwierdzony. Kliknij „Sprawdź”, aby potwierdzić go na serwerze licencji."
+
+#. translators: %s: error message from the license server
+#: class-iworks-license-gate-client.php:368
+#, php-format
+msgid "This license key could not be confirmed: %s"
+msgstr "Nie udało się potwierdzić tego klucza licencji: %s"
+
+#: class-iworks-license-gate-client.php:375
+msgid "This license key could not be confirmed: the server reports it as not valid."
+msgstr "Nie udało się potwierdzić tego klucza licencji: serwer zgłasza go jako nieprawidłowy."
+
+#: class-iworks-license-gate-client.php:386
+#: class-iworks-license-gate-client.php:770
+msgid "Delete key"
+msgstr "Usuń klucz"
+
+#: class-iworks-license-gate-client.php:396
+msgid "Edit key"
+msgstr "Zmień klucz"
+
+#: class-iworks-license-gate-client.php:401
+msgid "Enter key"
+msgstr "Wpisz klucz"
+
+#: class-iworks-license-gate-client.php:407
+msgid "Check"
+msgstr "Sprawdź"
+
+#: class-iworks-license-gate-client.php:420
+msgid "Download"
+msgstr "Pobierz"
+
+#: class-iworks-license-gate-client.php:432
+#: class-iworks-license-gate-client.php:834
+msgid "Save license key"
+msgstr "Zapisz klucz licencji"
+
+#: class-iworks-license-gate-client.php:573
+#: class-iworks-license-gate-client.php:613
+msgid "Close"
+msgstr "Zamknij"
+
+#: class-iworks-license-gate-client.php:676
+msgid "License check failed."
+msgstr "Sprawdzenie licencji nie powiodło się."
+
+#: class-iworks-license-gate-client.php:713
+#: class-iworks-license-gate-client.php:720
+#: class-iworks-license-gate-client.php:875
+msgid "This license key is valid, but it is already active on another site."
+msgstr "Ten klucz licencji jest prawidłowy, ale jest już aktywny na innej witrynie."
+
+#: class-iworks-license-gate-client.php:714
+#: class-iworks-license-gate-client.php:721
+#: class-iworks-license-gate-client.php:876
+msgid "Automatic updates are disabled for this website."
+msgstr "Automatyczne aktualizacje są wyłączone dla tej witryny."
+
+#: class-iworks-license-gate-client.php:715
+#: class-iworks-license-gate-client.php:722
+#: class-iworks-license-gate-client.php:877
+msgid "Need help? Contact premium@iworks.pl or visit premium.iworks.pl."
+msgstr "Potrzebujesz pomocy? Napisz na premium@iworks.pl albo odwiedź premium.iworks.pl."
+
+#: class-iworks-license-gate-client.php:726
+msgid "This license is not valid."
+msgstr "Ta licencja jest nieprawidłowa."
+
+#: class-iworks-license-gate-client.php:758
+msgid "This will remove the license key from this site. The site will stop receiving updates, but your license stays active — you can attach it to another site at any time on premium.iworks.pl. Do you want to continue?"
+msgstr "To usunie klucz licencji z tej witryny. Witryna przestanie otrzymywać aktualizacje, ale Twoja licencja pozostanie aktywna — w każdej chwili podłączysz ją do innej witryny na premium.iworks.pl. Czy chcesz kontynuować?"
+
+#: class-iworks-license-gate-client.php:765
+#: class-iworks-license-gate-client.php:829
+msgid "Cancel"
+msgstr "Anuluj"
+
+#: class-iworks-license-gate-client.php:913
+msgid "You do not have permission to view license keys."
+msgstr "Nie posiadasz uprawnienia do wyświetlania kluczy licencji."
+
+#: class-iworks-license-gate-client.php:919
+msgid "Unknown product."
+msgstr "Nieznany produkt."
+
+#: class-iworks-license-gate-client.php:985
+msgid "You do not have permission to check licenses."
+msgstr "Nie posiadasz uprawnienia do sprawdzania licencji."
+
+#: class-iworks-license-gate-client.php:1056
+msgid "You do not have permission to save license keys."
+msgstr "Nie posiadasz uprawnienia do zapisywania kluczy licencji."
+
+#. translators: %s: plugin name
+#: class-iworks-license-gate-client.php:1155
+#, php-format
+msgid "The license key for <strong>%s</strong> is invalid. Check the key or buy a license on iworks.pl."
+msgstr "Klucz licencji dla <strong>%s</strong> jest nieprawidłowy. Sprawdź klucz albo kup licencję na iworks.pl."
+
+#. translators: %s: plugin name
+#: class-iworks-license-gate-client.php:1161
+#, php-format
+msgid "The license for <strong>%s</strong> expired. Renew it on premium.iworks.pl. Then the plugin will get updates again."
+msgstr "Licencja dla <strong>%s</strong> wygasła. Odnowisz ją na premium.iworks.pl. Potem wtyczka znowu będzie otrzymywać aktualizacje."
+
+#. translators: %s: plugin name
+#: class-iworks-license-gate-client.php:1167
+#, php-format
+msgid "Almost there! To receive updates and support for <strong>%s</strong>, please enter your license key."
+msgstr "Prawie gotowe! Aby otrzymywać aktualizacje i pomoc techniczną dla <strong>%s</strong>, wpisz swój klucz licencji."
+
+#: class-iworks-license-gate-client.php:1179
+msgid "Enter your license key. It only takes a moment."
+msgstr "Wpisz swój klucz licencji. To tylko chwila."
+
+#: class-iworks-license-gate-client.php:1576
+msgid "No license key saved."
+msgstr "Nie zapisano klucza licencji."
