@@ -1194,3 +1194,41 @@ msgstr "Tak, przywróć"
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php
 msgid "Omnibus lowest price"
 msgstr "Najniższa cena wg Omnibus"
+
+#: includes/iworks/omnibus/class-iworks-omnibus-wpml-multicurrency.php:190
+msgid "or"
+msgstr "albo"
+
+#: includes/iworks/omnibus/class-iworks-omnibus-wpml-multicurrency.php:192
+msgid "enter your license key and update to Pro →"
+msgstr "wpisz klucz licencji i zaktualizuj do wersji Pro →"
+
+#: includes/iworks/omnibus/class-iworks-omnibus-wpml-multicurrency.php:176
+msgid "Update your Omnibus to the Pro version."
+msgstr "Zaktualizuj wtyczkę Omnibus do wersji Pro."
+
+#: includes/iworks/omnibus/class-iworks-omnibus-wpml-multicurrency.php:180
+msgid "Update to Pro →"
+msgstr "Aktualizuj do Pro →"
+
+#. translators: gate client (iworks-license-gate-client) strings; in
+#. releases this textdomain is rewritten to 'omnibus'.
+#: includes/iworks/class-iworks-license-gate-client.php
+msgid "Update to Pro"
+msgstr "Aktualizuj do Pro"
+
+#: includes/iworks/class-iworks-license-gate-client.php
+msgid "The Pro version was installed successfully."
+msgstr "Wersja Pro została pomyślnie zainstalowana."
+
+#: includes/iworks/class-iworks-license-gate-client.php
+msgid "The update to Pro failed: the plugin could not be located."
+msgstr "Aktualizacja do wersji Pro nie powiodła się: nie można odnaleźć wtyczki."
+
+#: includes/iworks/class-iworks-license-gate-client.php
+msgid "The update to Pro failed:"
+msgstr "Aktualizacja do wersji Pro nie powiodła się:"
+
+#: includes/iworks/class-iworks-license-gate-client.php
+msgid "You are not allowed to do this."
+msgstr "Nie masz uprawnień do tej operacji."

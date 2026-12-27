@@ -78,7 +78,7 @@ const baseReleaseExcludes = [
 /**
  * Per-flavor exclusion extras:
  * - wporg: the multi-currency submodule is dev-only, not shipped, and
- *   the license gate client is pro-only.
+ *   the IWORKS_OMNIBUS_IS_PRO constant is not defined (free features).
  *   .po/.mo translation files are not shipped either (WordPress.org
  *   serves translations from translate.wordpress.org).
  * - github: multi-currency excluded, languages (.po/.mo) shipped.
@@ -91,9 +91,6 @@ function releaseExcludes(flavor: Flavor): RegExp[] {
 	const excludes = [...baseReleaseExcludes];
 	if (flavor === "wporg" || flavor === "github") {
 		excludes.push(/^includes\/iworks\/omnibus\/multi-currency\//);
-		excludes.push(
-			/^includes\/iworks\/class-iworks-license-gate-client\.php$/,
-		);
 	}
 	if (flavor === "wporg") {
 		excludes.push(/\.po$|\.mo$/);
@@ -104,11 +101,11 @@ function releaseExcludes(flavor: Flavor): RegExp[] {
 }
 
 /** Placeholder replacements for the staged release files (from grunt-replace). */
-function replacements(): Array<[RegExp, string]> {
-	return [
+function replacements(flavor: Flavor): Array<[RegExp, string]> {
+	const rows: Array<[RegExp, string]> = [
 		[/AUTHOR_NAME/g, pkg.author[0].name],
 		[/AUTHOR_URI/g, pkg.author[0].uri],
-		[/BUILDTIME/g, buildtime],
+		[/PLUGIN_BUILDTIME/g, buildtime],
 		[/IWORKS_OPTIONS_TEXTDOMAIN/g, pkg.name],
 		[/IWORKS_RATE_TEXTDOMAIN/g, pkg.name],
 		[/PLUGIN_DESCRIPTION/g, pkg.description],
@@ -128,6 +125,19 @@ function replacements(): Array<[RegExp, string]> {
 		// domain is switched to the host plugin domain in every release.
 		[/,\s'iworks-license-gate-client'\s\)/g, ", 'omnibus' )"],
 	];
+	/**
+	 * Pro features are gated by the IWORKS_OMNIBUS_IS_PRO constant.
+	 * The license gate client ships in every flavor, so the constant
+	 * (not the file presence) is the Pro marker in releases. The pro
+	 * flavor defines it as true, the free flavors as false.
+	 */
+	const marker = /^\/\/ IS_PRO_BUILD\n/m;
+	if (flavor === "pro") {
+		rows.push([marker, "define( 'IWORKS_OMNIBUS_IS_PRO', true );\n"]);
+	} else {
+		rows.push([marker, "define( 'IWORKS_OMNIBUS_IS_PRO', false );\n"]);
+	}
+	return rows;
 }
 
 function banner(): string {
@@ -247,7 +257,7 @@ async function stage(flavor: Flavor): Promise<string> {
 		const ext = path.extname(file).toLowerCase();
 		if ([".php", ".js", ".css", ".txt", ".json", ".html", ".pot"].includes(ext)) {
 			let content = await fs.readFile(file, "utf8");
-			for (const [pattern, value] of replacements()) {
+			for (const [pattern, value] of replacements(flavor)) {
 				content = content.replace(pattern, value);
 			}
 			await fs.writeFile(dest, content);

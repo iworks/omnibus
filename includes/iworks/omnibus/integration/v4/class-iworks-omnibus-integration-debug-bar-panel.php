@@ -29,7 +29,7 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 	}
 
 	function prerender() {
-		$this->set_visible( ! is_admin() );
+		$this->set_visible( true );
 	}
 
 	function render() {
@@ -41,6 +41,7 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 			max( 30, intval( get_option( '_iwo_price_lowest_days', 30 ) ) )
 		);
 		echo '<div id="debug-bar-omnibus">';
+		$this->show_plugin_info();
 		if ( is_singular( 'product' ) ) {
 			$product = wc_get_product( get_the_ID() );
 			printf(
@@ -135,8 +136,112 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 		echo '</div>';
 	}
 
-	private function show_log_table( $log ) {
-		require_once __DIR__ . '/class-iworks-omnibus-price-log-renderer.php';
+	/**
+	 * Plugin info: version, build, flavor, license key,
+	 * multi-currency and the update (license server) URL.
+	 *
+	 * @since 4.0.0
+	 */
+	private function show_plugin_info() {
+		printf(
+			'<h3>%s</h3>',
+			esc_html__( 'Omnibus', 'omnibus' )
+		);
+		echo '<dl>';
+		printf( '<dt>%s</dt>', esc_html__( 'Version', 'omnibus' ) );
+		printf( '<dd>%s</dd>', esc_html( IWORKS_OMNIBUS_VERSION ) );
+		printf( '<dt>%s</dt>', esc_html__( 'Build', 'omnibus' ) );
+		// The dev marker is split so the build replacement
+		// (which bakes the timestamp into the constant) does not
+		// rewrite this comparison.
+		$dev_marker = 'PLUGIN' . '_BUILDTIME';
+		if ( defined( 'IWORKS_OMNIBUS_BUILDTIME' ) && $dev_marker !== IWORKS_OMNIBUS_BUILDTIME ) {
+			printf(
+				'<dd>%s</dd>',
+				esc_html( date_i18n( get_option( 'date_format' ) . ' H:i', strtotime( IWORKS_OMNIBUS_BUILDTIME ) ) )
+			);
+		} else {
+			printf(
+				'<dd>%s</dd>',
+				esc_html__( 'development checkout', 'omnibus' )
+			);
+		}
+		printf( '<dt>%s</dt>', esc_html__( 'Flavor', 'omnibus' ) );
+		printf(
+			'<dd>%s</dd>',
+			esc_html( $GLOBALS['iworks_omnibus']->is_pro() ? __( 'Pro', 'omnibus' ) : __( 'Free', 'omnibus' ) )
+		);
+		/**
+		 * License key + update URL (license gate client)
+		 */
+		if ( class_exists( 'iworks_license_gate_client' ) ) {
+			$client = iworks_license_gate_client::get_instance(
+				array(
+					'slug'       => 'omnibus',
+					'version'    => IWORKS_OMNIBUS_VERSION,
+					'update_url' => '',
+				)
+			);
+			printf( '<dt>%s</dt>', esc_html__( 'License key', 'omnibus' ) );
+			$key = $client->get_license_key();
+			printf(
+				'<dd>%s</dd>',
+				esc_html( '' !== $key ? $key : __( 'not set', 'omnibus' ) )
+			);
+			printf( '<dt>%s</dt>', esc_html__( 'Update URL', 'omnibus' ) );
+			printf(
+				'<dd>%s</dd>',
+				esc_html( $client->get_update_url() )
+			);
+		}
+		/**
+		 * Multi-currency
+		 */
+		printf( '<dt>%s</dt>', esc_html__( 'Multi-currency', 'omnibus' ) );
+		printf(
+			'<dd>%s</dd>',
+			esc_html( $this->get_multicurrency_status() )
+		);
+		echo '</dl>';
+		echo '<hr>';
+	}
+
+	/**
+	 * Human-readable multi-currency status.
+	 *
+	 * @since 4.0.0
+	 * @return string
+	 */
+	private function get_multicurrency_status() {
+		if ( ! $GLOBALS['iworks_omnibus']->is_pro() ) {
+			return __( 'Not available in the Free flavor.', 'omnibus' );
+		}
+		if ( ! class_exists( 'iworks_omnibus_multi_currency' ) ) {
+			return __( 'No multi-currency integrations shipped.', 'omnibus' );
+		}
+		$loader       = new iworks_omnibus_multi_currency();
+		$integrations = $loader->get_active_integrations();
+		if ( empty( $integrations ) ) {
+			return __( 'No multi-currency plugin detected.', 'omnibus' );
+		}
+		$names = array();
+		foreach ( $integrations as $integration ) {
+			$names[] = strtolower(
+				str_replace(
+					array( 'iworks_omnibus_multi_currency_', '_' ),
+					array( '', ' ' ),
+					get_class( $integration )
+				)
+			);
+		}
+		return sprintf(
+			/* translators: %s: list of detected multi-currency plugins */
+			__( 'Active (%s).', 'omnibus' ),
+			implode( ', ', $names )
+		);
+	}
+
+	private function show_log_table( $log ) {		require_once __DIR__ . '/class-iworks-omnibus-price-log-renderer.php';
 		$renderer = new iworks_omnibus_price_log_renderer();
 		$renderer->show_log_table( $log, false );
 	}

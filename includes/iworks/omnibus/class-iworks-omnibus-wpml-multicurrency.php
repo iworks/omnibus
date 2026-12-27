@@ -159,12 +159,47 @@ class iworks_omnibus_wpml_multicurrency {
 	}
 
 	/**
+	 * Is a license key saved and confirmed valid by the license server?
+	 *
+	 * @return bool
+	 * @since 4.0.0
+	 */
+	private function has_valid_license_key(): bool {
+		if ( ! class_exists( 'iworks_license_gate_client' ) ) {
+			return false;
+		}
+		$client = iworks_license_gate_client::get_instance(
+			array(
+				'slug' => 'omnibus',
+			)
+		);
+		if ( '' === $client->get_license_key() ) {
+			return false;
+		}
+		$status = $client->get_license_status();
+		$result = is_array( $status ) ? ( $status['result'] ?? array() ) : array();
+		return 'yes' === ( $result['valid'] ?? '' );
+	}
+
+	/**
 	 * The notice message with the Pro link.
 	 *
 	 * @return string
 	 * @since 4.0.0
 	 */
 	private function get_notice_message_html(): string {
+		/**
+		 * A license key is filled and valid: the install will become Pro
+		 * as soon as it updates. Ask for the update only.
+		 */
+		if ( $this->has_valid_license_key() ) {
+			return sprintf(
+				'%s <a href="%s" style="color:#d63638;font-weight:600;">%s</a>',
+				esc_html__( 'Update your Omnibus to the Pro version.', 'omnibus' ),
+				esc_url( admin_url( 'options-general.php?page=iworks-licenses' ) ),
+				esc_html__( 'Update to Pro →', 'omnibus' )
+			);
+		}
 		$message = sprintf(
 			esc_html(
 				/* translators: 1: number of configured currencies, 2: default currency code. */
@@ -181,7 +216,17 @@ class iworks_omnibus_wpml_multicurrency {
 			esc_url( 'https://premium.iworks.pl/product/omnibus-pro/' ),
 			esc_html__( 'Omnibus Pro →', 'omnibus' )
 		);
-		return $message . $link;
+		/**
+		 * Already have a license? Point to the local license screen:
+		 * entering the key and updating switches the install to Pro.
+		 */
+		$update_link = sprintf(
+			' %s <a href="%s">%s</a>',
+			esc_html__( 'or', 'omnibus' ),
+			esc_url( admin_url( 'options-general.php?page=iworks-licenses' ) ),
+			esc_html__( 'enter your license key and update to Pro →', 'omnibus' )
+		);
+		return $message . $link . $update_link;
 	}
 
 	/**

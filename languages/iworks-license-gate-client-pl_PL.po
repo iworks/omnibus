@@ -123,6 +123,26 @@ msgstr "Sprawdź"
 msgid "Download"
 msgstr "Pobierz"
 
+#: class-iworks-license-gate-client.php:433
+msgid "Update to Pro"
+msgstr "Aktualizuj do Pro"
+
+#: class-iworks-license-gate-client.php:268
+msgid "The Pro version was installed successfully."
+msgstr "Wersja Pro została pomyślnie zainstalowana."
+
+#: class-iworks-license-gate-client.php:270
+msgid "The update to Pro failed: the plugin could not be located."
+msgstr "Aktualizacja do wersji Pro nie powiodła się: nie można odnaleźć wtyczki."
+
+#: class-iworks-license-gate-client.php:274
+msgid "The update to Pro failed:"
+msgstr "Aktualizacja do wersji Pro nie powiodła się:"
+
+#: class-iworks-license-gate-client.php:255
+msgid "You are not allowed to do this."
+msgstr "Nie masz uprawnień do tej operacji."
+
 #: class-iworks-license-gate-client.php:432
 #: class-iworks-license-gate-client.php:834
 msgid "Save license key"

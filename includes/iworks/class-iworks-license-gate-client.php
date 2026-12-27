@@ -130,6 +130,10 @@ class iworks_license_gate_client {
 			return;
 		}
 		add_action( 'init', array( $this, 'action_init' ) );
+		add_action(
+			'admin_post_iworks-license-gate-update-to-pro',
+			array( $this, 'handle_update_to_pro' )
+		);
 	}
 
 	/**
@@ -237,6 +241,9 @@ class iworks_license_gate_client {
 	 *         'key'          => (string) Saved license key ('' = missing),
 	 *         'valid'        => (bool|null) null = not validated yet,
 	 *         'settings_url' => (string) Optional custom key-entry URL,
+	 *         'license_prompt' => (bool) Show the "enter your key" notice
+	 *                             when the key is missing (default true;
+	 *                             set false for free-flavor installs),
 	 *     )
 	 *
 	 * @since 1.0.0
@@ -266,6 +273,18 @@ class iworks_license_gate_client {
 			<h1><?php esc_html_e( 'iWorks Licenses', 'iworks-license-gate-client' ); ?> <button type="button" class="button" id="iwlg-check-all"><?php echo esc_html( _n( 'Check license', 'Check licenses', count( $rows ), 'iworks-license-gate-client' ) ); ?></button></h1>
 			<?php if ( '1' === $saved ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'License key saved.', 'iworks-license-gate-client' ); ?></p></div>
+			<?php endif; ?>
+			<?php
+			$update_result = isset( $_GET['iwlg-update'] ) ? sanitize_text_field( wp_unslash( $_GET['iwlg-update'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			if ( '' !== $update_result ) :
+				if ( 'success' === $update_result ) :
+					?>
+					<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'The Pro version was installed successfully.', 'iworks-license-gate-client' ); ?></p></div>
+				<?php elseif ( 'no-instance' === $update_result || 'no-plugin' === $update_result ) : ?>
+					<div class="notice notice-error is-dismissible"><p><?php esc_html_e( 'The update to Pro failed: the plugin could not be located.', 'iworks-license-gate-client' ); ?></p></div>
+				<?php else : ?>
+					<div class="notice notice-error is-dismissible"><p><?php esc_html_e( 'The update to Pro failed:', 'iworks-license-gate-client' ); ?> <?php echo esc_html( $update_result ); ?></p></div>
+				<?php endif; ?>
 			<?php endif; ?>
 			<?php if ( '' !== $delete ) : ?>
 				<?php
@@ -423,6 +442,17 @@ class iworks_license_gate_client {
 							?>
 							<a class="button-link" href="<?php echo esc_url( $dl_url ); ?>"
 								target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Download', 'iworks-license-gate-client' ); ?></a>
+							<?php if ( $dl_proper ) : ?>
+								|
+								<?php
+								$update_to_pro_url = wp_nonce_url(
+									admin_url( 'admin-post.php?action=iworks-license-gate-update-to-pro&slug=' . rawurlencode( $slug ) ),
+									'iworks-license-gate-update-to-pro-' . $slug
+								);
+								?>
+								<a class="button-link" style="color:#d63638;font-weight:600;"
+									href="<?php echo esc_url( $update_to_pro_url ); ?>"><?php esc_html_e( 'Update to Pro', 'iworks-license-gate-client' ); ?></a>
+							<?php endif; ?>
 						</td>
 					</tr>
 					<?php if ( $slug === $edit ) : ?>
@@ -1142,6 +1172,13 @@ class iworks_license_gate_client {
 				continue;
 			}
 			/**
+			 * The host can also mark the row locally as not needing a
+			 * license prompt (e.g. the installed flavor is free).
+			 */
+			if ( $missing && false === ( $row['license_prompt'] ?? true ) ) {
+				continue;
+			}
+			/**
 			 * The "Almost there" prompt makes no sense on development
 			 * environments: suppressed for any environment other than
 			 * production, unless IWORKS_DEV_MODE is defined and true.
@@ -1244,6 +1281,125 @@ class iworks_license_gate_client {
 	 * @param object $transient Update plugins transient.
 	 * @return object
 	 */
+	/**
+	 * The "Update to Pro" action: installs the Pro package from the
+	 * license server over the installed (free-flavor) plugin.
+	 *
+	 * Reached from the red "Update to Pro" link on the licenses page.
+	 * Requires the manage_options capability and a valid nonce. The
+	 * response is injected into the update transient when the usual
+	 * newer-version rule would block the upgrade (same version, the
+	 * Pro flavor replaces the free one in place).
+	 *
+	 * @since 4.0.0
+	 * @return void Redirects back to the licenses page.
+	 */
+	/**
+	 * The "Update to Pro" action: re-installs the plugin from the Pro
+	 * package on the license server, in place of the installed one.
+	 *
+	 * Reached from the red "Update to Pro" link on the licenses page.
+	 * Requires the manage_options capability and a valid nonce. This
+	 * is a forced reinstall (Plugin_Upgrader::run with
+	 * clear_destination): no version comparison, the Pro package
+	 * simply replaces the current installation - same version number,
+	 * same labels, Pro flavor contents.
+	 *
+	 * @since 4.0.0
+	 * @return void Redirects back to the licenses page.
+	 */
+	public function handle_update_to_pro(): void {
+		$slug = sanitize_key( $_GET['slug'] ?? '' );
+		$url  = admin_url( 'options-general.php?page=iworks-licenses' );
+		if ( ! current_user_can( 'manage_options' )
+			|| ! check_admin_referer( 'iworks-license-gate-update-to-pro-' . $slug )
+		) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'iworks-license-gate-client' ) );
+		}
+		$instance = self::$instances[ $slug ] ?? null;
+		if ( null === $instance ) {
+			wp_safe_redirect( add_query_arg( 'iwlg-update', 'no-instance', $url ) );
+			exit;
+		}
+		$plugin_file = $instance->get_plugin_file();
+		if ( null === $plugin_file ) {
+			wp_safe_redirect( add_query_arg( 'iwlg-update', 'no-plugin', $url ) );
+			exit;
+		}
+		/**
+		 * Force a fresh Pro package: re-check the license server, then
+		 * re-install in place (no version comparison involved).
+		 */
+		$instance->check_version();
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		if ( ! WP_Filesystem( array(), WP_PLUGIN_DIR ) || empty( $GLOBALS['wp_filesystem'] ) ) {
+			wp_safe_redirect( add_query_arg( 'iwlg-update', rawurlencode( __( 'Could not initialize the filesystem.', 'iworks-license-gate-client' ) ), $url ) );
+			exit;
+		}
+		$plugin_dir = dirname( WP_PLUGIN_DIR . '/' . $plugin_file );
+		if ( ! $GLOBALS['wp_filesystem']->is_writable( $plugin_dir )
+			|| ! $GLOBALS['wp_filesystem']->is_writable( dirname( $plugin_dir ) )
+		) {
+			wp_safe_redirect(
+				add_query_arg(
+					'iwlg-update',
+					rawurlencode(
+						sprintf(
+							/* translators: %s: plugin directory path */
+							__( 'The plugin directory (%s) is not writable by the web server. Fix the permissions and try again.', 'iworks-license-gate-client' ),
+							$plugin_dir
+						)
+					),
+					$url
+				)
+			);
+			exit;
+		}
+		require_once ABSPATH . 'wp-admin/includes/misc.php';
+		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		$skin     = new WP_Ajax_Upgrader_Skin();
+		$upgrader = new Plugin_Upgrader( $skin );
+		$result   = $upgrader->run(
+			array(
+				'package'           => $instance->download_url(),
+				'destination'       => WP_PLUGIN_DIR,
+				'clear_destination' => true,
+				'clear_working'     => true,
+				'hook_extra'        => array(
+					'type'   => 'plugin',
+					'action' => 'update',
+					'plugin' => $plugin_file,
+				),
+			)
+		);
+		$failures = array();
+		foreach ( $skin->get_errors()->get_error_messages() as $message ) {
+			$failures[] = $message;
+		}
+		if ( is_wp_error( $result ) || ! is_array( $result ) ) {
+			$failures[] = is_wp_error( $result )
+				? $result->get_error_message()
+				: ( is_string( $result ) ? $result : __( 'unknown upgrader result.', 'iworks-license-gate-client' ) );
+		}
+		$ok = ( is_array( $result ) || true === $result ) && empty( $failures );
+		if ( ! $ok ) {
+			if ( is_wp_error( $result ) ) {
+				$failures[] = $result->get_error_message();
+			} elseif ( is_string( $result ) ) {
+				$failures[] = $result;
+			}
+			if ( empty( $failures ) ) {
+				$failures[] = __( 'unknown upgrader result.', 'iworks-license-gate-client' );
+			}
+			wp_safe_redirect(
+				add_query_arg( 'iwlg-update', rawurlencode( implode( ' | ', array_unique( $failures ) ) ), $url )
+			);
+			exit;
+		}
+		wp_safe_redirect( add_query_arg( 'iwlg-update', 'success', $url ) );
+		exit;
+	}
+
 	public function filter_update_plugins( $transient ) {
 		if ( empty( $transient->checked ) || ! isset( $transient->response ) ) {
 			return $transient;
@@ -1351,6 +1507,16 @@ class iworks_license_gate_client {
 	 */
 	public function get_license_key(): string {
 		return (string) ( $this->get_data()['key'] ?? '' );
+	}
+
+	/**
+	 * Get the license server URL this client talks to.
+	 *
+	 * @since 4.0.0
+	 * @return string
+	 */
+	public function get_update_url(): string {
+		return (string) $this->update_url;
 	}
 
 	/**

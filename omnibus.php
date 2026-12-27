@@ -54,6 +54,10 @@ if ( ! class_exists( 'iworks_license_gate_client' ) ) {
 if ( ! defined( 'IWORKS_OMNIBUS_VERSION' ) ) {
 	define( 'IWORKS_OMNIBUS_VERSION', 'PLUGIN_VERSION' );
 }
+if ( ! defined( 'IWORKS_OMNIBUS_BUILDTIME' ) ) {
+	define( 'IWORKS_OMNIBUS_BUILDTIME', 'PLUGIN_BUILDTIME' );
+}
+// IS_PRO_BUILD
 
 $GLOBALS['iworks_omnibus'] = new iworks_omnibus();
 
@@ -76,6 +80,8 @@ if ( class_exists( 'iworks_license_gate_client' ) ) {
 				'slug'    => 'omnibus',
 				'version' => IWORKS_OMNIBUS_VERSION,
 				'key'     => $omnibus_license_gate_client->get_license_key(),
+				// Free flavor installs need no license key: no prompt.
+				'license_prompt' => $GLOBALS['iworks_omnibus']->is_pro(),
 			);
 			return $rows;
 		}

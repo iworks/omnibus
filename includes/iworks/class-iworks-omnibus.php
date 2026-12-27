@@ -142,17 +142,23 @@ class iworks_omnibus {
 	/**
 	 * Whether the Pro flavor is installed.
 	 *
-	 * The Pro-only artifacts are not shipped in the free (wporg/github)
-	 * builds, so the presence of the license gate client file is the
-	 * marker of the Pro flavor.
+	 * In releases the Pro marker is the IWORKS_OMNIBUS_IS_PRO constant,
+	 * defined by the build (only the pro flavor sets it to true), because
+	 * the license gate client file ships in every flavor. In the
+	 * development checkout the constant is not defined, so the presence
+	 * of the license gate client file is the marker of the Pro flavor.
 	 *
 	 * @since 4.0.0
 	 * @return bool
 	 */
 	public function is_pro() {
-		$is_pro = file_exists(
-			__DIR__ . '/class-iworks-license-gate-client.php'
-		);
+		if ( defined( 'IWORKS_OMNIBUS_IS_PRO' ) ) {
+			$is_pro = (bool) IWORKS_OMNIBUS_IS_PRO;
+		} else {
+			$is_pro = file_exists(
+				__DIR__ . '/class-iworks-license-gate-client.php'
+			);
+		}
 		/**
 		 * Whether the Pro flavor is installed.
 		 *
@@ -202,12 +208,14 @@ class iworks_omnibus {
 				include_once $dir . '/integration' . $v4_directory . '/class-iworks-omnibus-integration-woocommerce.php';
 				$this->objects['woocommerce'] = new iworks_omnibus_integration_woocommerce();
 				/**
-				 * Admin-bar price log modal
+				 * Admin-bar price log modal (v4 log tables only)
 				 *
 				 * @since 4.0.0
 				 */
-				include_once $dir . '/integration' . $v4_directory . '/class-iworks-omnibus-price-log-modal.php';
-				$this->objects['price-log-modal'] = new iworks_omnibus_price_log_modal();
+				if ( $this->is_migrated_v4() ) {
+					include_once $dir . '/integration' . $v4_directory . '/class-iworks-omnibus-price-log-modal.php';
+					$this->objects['price-log-modal'] = new iworks_omnibus_price_log_modal();
+				}
 			}
 		}
 		/**
@@ -563,9 +571,9 @@ class iworks_omnibus {
 				price_sale decimal(26, 8) unsigned default null,
 				price_sale_from datetime not null,
 				primary key ( omnibus_id ),
-				key ( post_id ),
-				key ( currency ),
-				key ( price_sale_from )
+				key post_id ( post_id ),
+				key currency ( currency ),
+				key price_sale_from ( price_sale_from )
 			) $charset_collate;";
 			dbDelta( $sql );
 			update_option( $option_name_db_version, $install );
@@ -590,10 +598,10 @@ class iworks_omnibus {
 				price_sale decimal(26, 8) unsigned default null,
 				price_sale_from datetime not null,
 				primary key ( omnibus_id ),
-				key ( post_id ),
-				key ( currency ),
-				key ( price_sale_from ),
-				key ( source )
+				key post_id ( post_id ),
+				key currency ( currency ),
+				key price_sale_from ( price_sale_from ),
+				key source ( source )
 			) $charset_collate;";
 			dbDelta( $sql );
 			update_option( $option_name_db_version, $install );
@@ -624,11 +632,11 @@ class iworks_omnibus {
 				excluded_at datetime default null,
 				note varchar(255) not null default '',
 				primary key ( omnibus_id ),
-				key ( post_id ),
-				key ( currency ),
-				key ( price_sale_from ),
-				key ( source ),
-				key ( excluded )
+				key post_id ( post_id ),
+				key currency ( currency ),
+				key price_sale_from ( price_sale_from ),
+				key source ( source ),
+				key excluded ( excluded )
 			) $charset_collate;";
 			dbDelta( $sql );
 			update_option( $option_name_db_version, $install );

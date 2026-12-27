@@ -32,10 +32,8 @@ class iworks_omnibus_integration_debug_bar extends iworks_omnibus_integration {
 	}
 
 	public function filter_debug_bar_panels( $panels ) {
-		if ( is_singular( 'product' ) ) {
-			include_once __DIR__ . '/class-iworks-omnibus-integration-debug-bar-panel.php';
-			$panels[] = new iworks_omnibus_integration_debug_bar_panel();
-		}
+		include_once __DIR__ . '/class-iworks-omnibus-integration-debug-bar-panel.php';
+		$panels[] = new iworks_omnibus_integration_debug_bar_panel();
 		return $panels;
 	}
 }
