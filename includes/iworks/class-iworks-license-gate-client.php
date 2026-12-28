@@ -1281,19 +1281,47 @@ class iworks_license_gate_client {
 	 * @param object $transient Update plugins transient.
 	 * @return object
 	 */
-	/**
-	 * The "Update to Pro" action: installs the Pro package from the
-	 * license server over the installed (free-flavor) plugin.
-	 *
-	 * Reached from the red "Update to Pro" link on the licenses page.
-	 * Requires the manage_options capability and a valid nonce. The
-	 * response is injected into the update transient when the usual
-	 * newer-version rule would block the upgrade (same version, the
-	 * Pro flavor replaces the free one in place).
-	 *
-	 * @since 4.0.0
-	 * @return void Redirects back to the licenses page.
-	 */
+	public function filter_update_plugins( $transient ) {
+		if ( empty( $transient->checked ) || ! isset( $transient->response ) ) {
+			return $transient;
+		}
+		$plugin_file = $this->get_plugin_file();
+		if ( null === $plugin_file ) {
+			return $transient;
+		}
+		/**
+		 * A free flavor product needs no license: updates are always
+		 * offered, even with a mismatched or missing key.
+		 */
+		$result = $this->check_version();
+		if ( is_wp_error( $result ) ) {
+			return $transient;
+		}
+		$free = 'free' === ( $result['flavor'] ?? '' ) || ! empty( $result['has_free'] );
+		/**
+		 * A valid key attached to a different site gets no update offer;
+		 * the server would refuse the package anyway. Free and paid
+		 * products with a free version are always offered: the server
+		 * serves the free package when the license check fails.
+		 */
+		if ( ! $free && 'yes' === ( $this->get_license_status()['result']['site_mismatch'] ?? '' ) ) {
+			return $transient;
+		}
+		$latest = (string) ( $result['version'] ?? '' );
+		if ( '' === $latest || ! version_compare( $latest, $this->version, '>' ) ) {
+			return $transient;
+		}
+		$transient->response[ $plugin_file ] = (object) array(
+			'slug'        => $this->slug,
+			'plugin'      => $plugin_file,
+			'new_version' => $latest,
+			'url'         => $this->update_url,
+			'package'     => $this->download_url(),
+		);
+		unset( $transient->no_update[ $plugin_file ] );
+		return $transient;
+	}
+
 	/**
 	 * The "Update to Pro" action: re-installs the plugin from the Pro
 	 * package on the license server, in place of the installed one.
@@ -1305,7 +1333,7 @@ class iworks_license_gate_client {
 	 * simply replaces the current installation - same version number,
 	 * same labels, Pro flavor contents.
 	 *
-	 * @since 4.0.0
+	 * @since 1.0.0
 	 * @return void Redirects back to the licenses page.
 	 */
 	public function handle_update_to_pro(): void {
@@ -1324,6 +1352,27 @@ class iworks_license_gate_client {
 		$plugin_file = $instance->get_plugin_file();
 		if ( null === $plugin_file ) {
 			wp_safe_redirect( add_query_arg( 'iwlg-update', 'no-plugin', $url ) );
+			exit;
+		}
+		/**
+		 * The Pro package needs an entitled site: the license check
+		 * must have succeeded on this site. Without a valid license
+		 * the server would serve (at best) the free package and the
+		 * upgrader would report success while nothing changed.
+		 */
+		$license = $instance->get_license_status();
+		if ( empty( $license['result']['valid'] ) ) {
+			$instance->check_license();
+			$license = $instance->get_license_status();
+		}
+		if ( empty( $license['result']['valid'] ) ) {
+			wp_safe_redirect(
+				add_query_arg(
+					'iwlg-update',
+					rawurlencode( __( 'This site is not registered on this license, so the Pro version cannot be installed. Attach the site to the license first.', 'iworks-license-gate-client' ) ),
+					$url
+				)
+			);
 			exit;
 		}
 		/**
@@ -1400,47 +1449,6 @@ class iworks_license_gate_client {
 		exit;
 	}
 
-	public function filter_update_plugins( $transient ) {
-		if ( empty( $transient->checked ) || ! isset( $transient->response ) ) {
-			return $transient;
-		}
-		$plugin_file = $this->get_plugin_file();
-		if ( null === $plugin_file ) {
-			return $transient;
-		}
-		/**
-		 * A free flavor product needs no license: updates are always
-		 * offered, even with a mismatched or missing key.
-		 */
-		$result = $this->check_version();
-		if ( is_wp_error( $result ) ) {
-			return $transient;
-		}
-		$free = 'free' === ( $result['flavor'] ?? '' ) || ! empty( $result['has_free'] );
-		/**
-		 * A valid key attached to a different site gets no update offer;
-		 * the server would refuse the package anyway. Free and paid
-		 * products with a free version are always offered: the server
-		 * serves the free package when the license check fails.
-		 */
-		if ( ! $free && 'yes' === ( $this->get_license_status()['result']['site_mismatch'] ?? '' ) ) {
-			return $transient;
-		}
-		$latest = (string) ( $result['version'] ?? '' );
-		if ( '' === $latest || ! version_compare( $latest, $this->version, '>' ) ) {
-			return $transient;
-		}
-		$transient->response[ $plugin_file ] = (object) array(
-			'slug'        => $this->slug,
-			'plugin'      => $plugin_file,
-			'new_version' => $latest,
-			'url'         => $this->update_url,
-			'package'     => $this->download_url(),
-		);
-		unset( $transient->no_update[ $plugin_file ] );
-		return $transient;
-	}
-
 	/**
 	 * Provide plugin information for the "View details" dialog.
 	 *
@@ -1512,7 +1520,7 @@ class iworks_license_gate_client {
 	/**
 	 * Get the license server URL this client talks to.
 	 *
-	 * @since 4.0.0
+	 * @since 1.0.0
 	 * @return string
 	 */
 	public function get_update_url(): string {
