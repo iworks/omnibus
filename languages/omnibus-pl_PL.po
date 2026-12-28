@@ -1207,6 +1207,10 @@ msgstr "Otwórz dziennik cen"
 msgid "The price log is available on the product edit screen: it opens from there with the data of the edited product."
 msgstr "Dziennik cen jest dostępny na ekranie edycji produktu: otwiera się z danymi edytowanego produktu."
 
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php
+msgid "Showing the 10 most recent entries. Older history is available in the Pro version."
+msgstr "Wyświetlamy 10 najnowszych wpisów. Starsze wpisy są dostępne w wersji pro."
+
 #: includes/iworks/omnibus/class-iworks-omnibus-wpml-multicurrency.php:190
 msgid "or"
 msgstr "albo"

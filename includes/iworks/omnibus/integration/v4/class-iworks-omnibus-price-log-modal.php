@@ -145,6 +145,9 @@ class iworks_omnibus_price_log_modal {
 				'restored'    => __( 'Excluded from the lowest price', 'omnibus' ),
 				'restore'     => __( 'restore', 'omnibus' ),
 				'excluded'    => __( 'wrong price', 'omnibus' ),
+				'more'        => __( 'Showing the 10 most recent entries. Older history is available in the Pro version.', 'omnibus' ),
+				'buy'         => __( 'Buy Omnibus Pro', 'omnibus' ),
+				'proUrl'      => 'https://premium.iworks.pl/product/omnibus-pro/',
 			),
 		);
 		printf(
@@ -160,6 +163,7 @@ class iworks_omnibus_price_log_modal {
 			#omnibus-price-log-dialog .omnibus-price-log-body th { background: #f0f0f1; }
 			#omnibus-price-log-dialog .omnibus-price-log-body tbody tr:nth-child(even) td { background: #f6f7f7; }
 			#omnibus-price-log-dialog .omnibus-price-log-body h5 { margin: 14px 0 4px; }
+			#omnibus-price-log-dialog .omnibus-price-log-more { margin-top: 12px; padding: 8px 12px; background: #f0f6fc; border-left: 4px solid #2271b1; }
 			#omnibus-price-log-dialog .omnibus-price-log-actions { margin-top: 16px; text-align: right; }
 			#omnibus-exclude-pro-dialog { border: none; border-radius: 4px; box-shadow: 0 5px 30px rgba(0,0,0,.3); padding: 24px; min-width: 380px; max-width: 90vw; }
 			#omnibus-exclude-pro-dialog::backdrop { background: rgba(0,0,0,.4); }
@@ -279,8 +283,7 @@ class iworks_omnibus_price_log_modal {
 					if (!data.groups || !data.groups.length) {
 						body.appendChild(el("p", null, config.i18n.empty));
 						return;
-					}
-					data.groups.forEach(function(group) {
+					}					data.groups.forEach(function(group) {
 						if (group.title) {
 							body.appendChild(el("h5", null, group.title));
 						}
@@ -307,6 +310,23 @@ class iworks_omnibus_price_log_modal {
 						table.appendChild(tbody);
 						body.appendChild(table);
 					});
+					/**
+					 * Free flavor: the history is limited to the 10
+					 * most recent entries per group. A polite note
+					 * points to the Pro version.
+					 *
+					 * @since 4.0.0
+					 */
+					if (!config.pro && data.truncated) {
+						var note = el("p", "omnibus-price-log-more", config.i18n.more + " ");
+						var buy = document.createElement("a");
+						buy.href = config.i18n.proUrl;
+						buy.target = "_blank";
+						buy.rel = "noopener noreferrer";
+						buy.textContent = config.i18n.buy;
+						note.appendChild(buy);
+						body.appendChild(note);
+					}
 				}
 				function loadLog() {
 					var params = new URLSearchParams({
@@ -448,6 +468,22 @@ class iworks_omnibus_price_log_modal {
 			default:
 				wp_send_json_error( array( 'message' => esc_html__( 'The selected product type is not supported.', 'omnibus' ) ) );
 		}
+		/**
+		 * The free version shows the 10 most recent entries per group:
+		 * the full history is a Pro feature. The flag lets the client
+		 * add a polite note with a link to Pro.
+		 *
+		 * @since 4.0.0
+		 */
+		$truncated = false;
+		if ( ! $is_pro ) {
+			foreach ( $groups as $key => $group ) {
+				if ( count( $group['rows'] ) > 10 ) {
+					$groups[ $key ]['rows'] = array_slice( $group['rows'], 0, 10 );
+					$truncated              = true;
+				}
+			}
+		}
 		wp_send_json_success(
 			array(
 				'days'         => apply_filters(
@@ -455,6 +491,7 @@ class iworks_omnibus_price_log_modal {
 					max( 30, intval( get_option( '_iwo_price_lowest_days', 30 ) ) )
 				),
 				'groups'       => $groups,
+				'truncated'    => $truncated,
 				'excludeNonce' => $is_pro ? wp_create_nonce( 'omnibus-exclude-log-row' ) : null,
 			)
 		);
