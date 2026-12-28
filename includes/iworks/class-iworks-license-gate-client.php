@@ -1528,6 +1528,20 @@ class iworks_license_gate_client {
 	}
 
 	/**
+	 * License server URLs of all registered client instances.
+	 *
+	 * @since 1.0.0
+	 * @return array<string, string> Slug => update URL.
+	 */
+	public static function get_registered_update_urls(): array {
+		$urls = array();
+		foreach ( self::$instances as $slug => $instance ) {
+			$urls[ $slug ] = (string) $instance->update_url;
+		}
+		return $urls;
+	}
+
+	/**
 	 * All stored client data.
 	 *
 	 * Loads the single "iwl_<slug>" option. Legacy sites that still
@@ -1605,7 +1619,13 @@ class iworks_license_gate_client {
 	 * @return void
 	 */
 	private function save_data( array $parts ): void {
-		$data       = array_merge( $this->get_data(), $parts );
+		/**
+		 * The license server URL is stored with the data as well, so
+		 * tooling (e.g. the Debug Bar panel) can show which server a
+		 * saved key belongs to.
+		 */
+		$parts['update_url'] = $this->update_url;
+		$data                = array_merge( $this->get_data(), $parts );
 		$this->data = $data;
 		update_option( $this->option_name, $data, false );
 		// Cleanup after a successful migration.
