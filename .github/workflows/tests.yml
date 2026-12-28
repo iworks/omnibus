@@ -113,11 +113,15 @@ jobs:
 
       - name: Verify release zip hygiene
         run: |
+          # The build names zips after the plugin version, e.g.
+          # omnibus.4.0.0.beta.4.zip - resolve the name instead of
+          # hardcoding it.
+          VERSION=$(bun -p "require('./package.json').version")
           for flavor in wporg github pro; do
-            test -f release/$flavor/omnibus.zip || { echo "missing release/$flavor/omnibus.zip"; exit 1; }
-            unzip -l release/$flavor/omnibus.zip > /tmp/zip-$flavor.txt
+            test -f "release/$flavor/omnibus.$VERSION.zip" || { echo "missing release/$flavor/omnibus.$VERSION.zip"; exit 1; }
+            unzip -l "release/$flavor/omnibus.$VERSION.zip" > /tmp/zip-$flavor.txt
             if grep -qE 'node_modules|\.git/|\.md$|sass/|vendor/|composer\.|phpunit|tests/' /tmp/zip-$flavor.txt; then
-              echo "release/$flavor/omnibus.zip contains forbidden files:"
+              echo "release/$flavor/omnibus.$VERSION.zip contains forbidden files:"
               grep -E 'node_modules|\.git/|\.md$|sass/|vendor/|composer\.|phpunit|tests/' /tmp/zip-$flavor.txt
               exit 1
             fi

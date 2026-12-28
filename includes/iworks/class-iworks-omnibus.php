@@ -1018,7 +1018,11 @@ class iworks_omnibus {
 	 * 1. delete entries older than the retention period configured on
 	 *    the WooCommerce settings page ("Delete Log Items" +
 	 *    "Delete After N years"; the period is never below 30 days per
-	 *    the Omnibus directive),
+	 *    the Omnibus directive). The newest row of each product and
+	 *    currency always survives, no matter how old it is: it holds
+	 *    the price currently in effect, so the product keeps an
+	 *    Omnibus baseline even when nothing changed for years, and the
+	 *    protection moves to the new row when the price changes.
 	 * 2. purge entries of posts that no longer exist - orphans the
 	 *    deleted_post cleanup cannot see (database-level deletes,
 	 *    migration leftovers, imported data).
@@ -1046,8 +1050,34 @@ class iworks_omnibus {
 		$days = (int) apply_filters( 'iworks/omnibus/log/retention_days', $days );
 		if ( $days > 0 ) {
 			$days  = max( 30, $days );
+			/**
+			 * The newest row of each product and currency (by the price
+			 * date, not the insertion id: imports and migrations can
+			 * add rows out of chronological order) always survives, no
+			 * matter how old it is: it holds the price currently in
+			 * effect, so the product keeps an Omnibus baseline even
+			 * when nothing changed for years, and the protection moves
+			 * to the new row when the price changes.
+			 *
+			 * @since 4.0.0
+			 */
 			$query = $wpdb->prepare(
-				"delete from $wpdb->iworks_omnibus where price_sale_from < %s",
+				"delete from $wpdb->iworks_omnibus
+				where price_sale_from < %s
+					and omnibus_id not in (
+						select keep_rows.omnibus_id from (
+							select t2.omnibus_id
+							from $wpdb->iworks_omnibus t2
+							join (
+								select post_id, currency, max( price_sale_from ) as max_from
+								from $wpdb->iworks_omnibus
+								group by post_id, currency
+							) as newest
+								on newest.post_id = t2.post_id
+								and newest.currency = t2.currency
+								and newest.max_from = t2.price_sale_from
+						) as keep_rows
+					)",
 				gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS )
 			);
 			$wpdb->query( $query );

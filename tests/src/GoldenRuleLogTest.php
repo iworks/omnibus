@@ -334,7 +334,27 @@ final class GoldenRuleLogTest extends TestCase {
 		$method->invoke( $this->plugin() );
 		$expected = gmdate( 'Y-m-d H:i:s', time() - 365 * DAY_IN_SECONDS );
 		$sql      = implode( "\n", $this->wpdb->queries );
-		$this->assertStringContainsString( "delete from wp_iworks_omnibus where price_sale_from < '$expected'", $sql, 'the "Delete After" years set the threshold' );
+		$this->assertStringContainsString( 'delete from wp_iworks_omnibus', $sql, 'the retention runs' );
+		$this->assertStringContainsString( "where price_sale_from < '$expected'", $sql, 'the "Delete After" years set the threshold' );
+	}
+
+	/**
+	 * The retention never deletes the newest row of a product and
+	 * currency: it holds the price currently in effect, so a product
+	 * without a price change for years keeps its Omnibus baseline.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_cron_retention_keeps_the_newest_row(): void {
+		$GLOBALS['__test_options']['_iwo_price_lowest_allow_to_delete'] = true;
+		$GLOBALS['__test_options']['_iwo_price_lowest_delete_years']    = 1;
+		$method = new ReflectionMethod( 'iworks_omnibus', 'action_cron_delete_old_prices' );
+		$this->wpdb->next_col = array();
+		$method->invoke( $this->plugin() );
+		$sql = implode( "\n", $this->wpdb->queries );
+		$this->assertStringContainsString( 'omnibus_id not in', $sql, 'the newest row is protected' );
+		$this->assertStringContainsString( 'max( price_sale_from ) as max_from', $sql, 'the protection follows the price date, not the insertion id' );
+		$this->assertStringContainsString( 'group by post_id, currency', $sql, 'the protection is per product and currency' );
 	}
 
 	/**
