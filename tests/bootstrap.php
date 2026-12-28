@@ -542,6 +542,19 @@ function wc_get_product( $post_id = false ) {
 }
 
 /**
+ * Minimal WP_Post stub: only the identity the price log deletion
+ * callback needs.
+ *
+ * @since 4.0.0
+ */
+class WP_Post {
+	public $ID;
+	public function __construct( $id ) {
+		$this->ID = (int) $id;
+	}
+}
+
+/**
  * WP_Query stub: records constructions, always returns no posts.
  */
 $GLOBALS['__test_wp_query_runs'] = 0;

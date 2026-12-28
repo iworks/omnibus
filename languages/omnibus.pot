@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-28T08:55:04+00:00\n"
+"POT-Creation-Date: 2026-12-28T09:07:57+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: omnibus\n"
@@ -69,7 +69,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: assets/templates/migration-v3/admin-page.php:39
-#: includes/iworks/class-iworks-omnibus.php:556
+#: includes/iworks/class-iworks-omnibus.php:562
 msgid "Data migration to version 3 of the database was successfully completed!"
 msgstr ""
 
@@ -188,29 +188,29 @@ msgid "Unexpected server response: %d."
 msgstr ""
 
 #. translators: %1$s: A tag begin, %2$s: the A tag close
-#: includes/iworks/class-iworks-omnibus.php:292
+#: includes/iworks/class-iworks-omnibus.php:298
 #, php-format
 msgid "If you like <strong>Omnibus</strong> please leave us a %1$s&#9733;&#9733;&#9733;&#9733;&#9733;%2$s rating. A huge thanks in advance!"
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:335
+#: includes/iworks/class-iworks-omnibus.php:341
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php:519
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php:507
 msgid "Settings"
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:410
-#: includes/iworks/class-iworks-omnibus.php:411
+#: includes/iworks/class-iworks-omnibus.php:416
+#: includes/iworks/class-iworks-omnibus.php:417
 #: includes/iworks/omnibus/migration/v4/class-iworks-omnibus-migration-wp-desk.php:82
 #: includes/iworks/omnibus/migration/v4/class-iworks-omnibus-migration-wp-desk.php:83
 msgid "Omnibus Migration"
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:535
-#: includes/iworks/class-iworks-omnibus.php:539
-#: includes/iworks/class-iworks-omnibus.php:686
-#: includes/iworks/class-iworks-omnibus.php:707
-#: includes/iworks/class-iworks-omnibus.php:902
+#: includes/iworks/class-iworks-omnibus.php:541
+#: includes/iworks/class-iworks-omnibus.php:545
+#: includes/iworks/class-iworks-omnibus.php:721
+#: includes/iworks/class-iworks-omnibus.php:742
+#: includes/iworks/class-iworks-omnibus.php:937
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:438
 #: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:168
 #: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:172
@@ -219,41 +219,41 @@ msgstr ""
 msgid "Failed Security Check"
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:560
+#: includes/iworks/class-iworks-omnibus.php:566
 #: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:198
 #: includes/iworks/omnibus/migration/v4/class-iworks-omnibus-migration-wp-desk.php:203
 msgid "Unknown Error Occurred"
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:697
+#: includes/iworks/class-iworks-omnibus.php:732
 msgid "Marking a price entry as wrong and excluding it from the lowest price calculation is available in the Pro version."
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:711
+#: includes/iworks/class-iworks-omnibus.php:746
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:443
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:447
 msgid "Wrong request data."
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:722
+#: includes/iworks/class-iworks-omnibus.php:757
 msgid "Log entry not found."
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:737
+#: includes/iworks/class-iworks-omnibus.php:772
 msgid "Database error."
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:884
+#: includes/iworks/class-iworks-omnibus.php:919
 msgid "Update the Omnibus plugin to the Pro version."
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:886
+#: includes/iworks/class-iworks-omnibus.php:921
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:149
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:516
 msgid "Buy Omnibus Pro"
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:888
+#: includes/iworks/class-iworks-omnibus.php:923
 msgid "Do not show this message again."
 msgstr ""
 

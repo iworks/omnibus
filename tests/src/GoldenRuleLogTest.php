@@ -272,4 +272,31 @@ final class GoldenRuleLogTest extends TestCase {
 		$this->assertStringContainsString( 'or o2.price_sale_from <', $sql, 'the prior-window row skips the current promotion run too' );
 		$this->assertSame( '20.00000000', $row['price_sale'], 'the lowest row must expose the effective price, never a false 0' );
 	}
+
+	/**
+	 * Permanently deleting a post removes its price log rows.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_deleted_post_removes_price_log_rows(): void {
+		$plugin = ( new ReflectionClass( 'iworks_omnibus' ) )->newInstanceWithoutConstructor();
+		$method = new ReflectionMethod( 'iworks_omnibus', 'action_deleted_post_delete_price_log' );
+		$method->invoke( $plugin, 5284, new WP_Post( 5284 ) );
+		$sql = end( $this->wpdb->queries );
+		$this->assertStringContainsString( 'delete from wp_iworks_omnibus', $sql, 'the price log table is cleaned' );
+		$this->assertStringContainsString( 'where post_id = 5284', $sql, 'the delete is scoped to the deleted post' );
+	}
+
+	/**
+	 * The deletion callback bails without a post object.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_deleted_post_callback_requires_post_object(): void {
+		$plugin = ( new ReflectionClass( 'iworks_omnibus' ) )->newInstanceWithoutConstructor();
+		$method = new ReflectionMethod( 'iworks_omnibus', 'action_deleted_post_delete_price_log' );
+		$queries_before = count( $this->wpdb->queries );
+		$method->invoke( $plugin, 5284, null );
+		$this->assertSame( $queries_before, count( $this->wpdb->queries ), 'no query runs without a post object' );
+	}
 }

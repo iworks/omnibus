@@ -139,6 +139,12 @@ class iworks_omnibus {
 		add_action( 'admin_notices', array( $this, 'action_admin_notices_update_to_pro' ) );
 		add_action( 'admin_post_iworks_omnibus_dismiss_pro_notice', array( $this, 'action_admin_post_dismiss_pro_notice' ) );
 		/**
+		 * delete price log entries when a post is permanently deleted
+		 *
+		 * @since 4.0.0
+		 */
+		add_action( 'deleted_post', array( $this, 'action_deleted_post_delete_price_log' ), 10, 2 );
+		/**
 		 * i18n
 		 *
 		 * @since 4.0.0
@@ -668,6 +674,35 @@ class iworks_omnibus {
 	 */
 	public function is_migrated_v4() {
 		return get_option( 'iworks_omnibus_data_migration_v4', false ) === 'migrated';
+	}
+
+	/**
+	 * Delete price log entries when a post is permanently deleted.
+	 *
+	 * The log rows of a deleted product have no owner anymore: without
+	 * this cleanup they would stay in the table forever, and a future
+	 * post reusing the ID would inherit a foreign price history.
+	 *
+	 * Fires only on permanent deletion, so a trashed product keeps its
+	 * history and can be published again with the Omnibus data intact.
+	 * No post-type check is needed: a row's post_id belongs to exactly
+	 * one post, and rows exist only for posts the plugin logs.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param int $post_id Post ID.
+	 * @param WP_Post|null $post Post object.
+	 */
+	public function action_deleted_post_delete_price_log( $post_id, $post = null ) {
+		if ( empty( $post_id ) || ! $post instanceof WP_Post ) {
+			return;
+		}
+		global $wpdb;
+		$query = $wpdb->prepare(
+			"delete from $wpdb->iworks_omnibus where post_id = %d",
+			$post_id
+		);
+		$wpdb->query( $query );
 	}
 
 	/**
