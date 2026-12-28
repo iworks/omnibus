@@ -115,9 +115,11 @@ jobs:
         run: |
           # The build names zips after the plugin version, e.g.
           # omnibus.4.0.0.beta.4.zip - resolve the name instead of
-          # hardcoding it.
+          # hardcoding it. The pro flavor is skipped when the Pro-only
+          # module sources are absent (they are not in the repo), so
+          # the pro zip is checked only when it was built.
           VERSION=$(bun -p "require('./package.json').version")
-          for flavor in wporg github pro; do
+          for flavor in wporg github; do
             test -f "release/$flavor/omnibus.$VERSION.zip" || { echo "missing release/$flavor/omnibus.$VERSION.zip"; exit 1; }
             unzip -l "release/$flavor/omnibus.$VERSION.zip" > /tmp/zip-$flavor.txt
             if grep -qE 'node_modules|\.git/|\.md$|sass/|vendor/|composer\.|phpunit|tests/' /tmp/zip-$flavor.txt; then
@@ -126,11 +128,19 @@ jobs:
               exit 1
             fi
           done
+          if [ -f "release/pro/omnibus.$VERSION.zip" ]; then
+            unzip -l "release/pro/omnibus.$VERSION.zip" > /tmp/zip-pro.txt
+            if grep -qE 'node_modules|\.git/|\.md$|sass/|vendor/|composer\.|phpunit|tests/' /tmp/zip-pro.txt; then
+              echo "release/pro/omnibus.$VERSION.zip contains forbidden files:"
+              grep -E 'node_modules|\.git/|\.md$|sass/|vendor/|composer\.|phpunit|tests/' /tmp/zip-pro.txt
+              exit 1
+            fi
+          fi
           # Flavor exclusions
           if grep -q multi-currency /tmp/zip-wporg.txt /tmp/zip-github.txt; then
             echo "wporg/github zips must not contain multi-currency"; exit 1
           fi
-          if grep -q 'iworks/rate' /tmp/zip-pro.txt; then
+          if [ -f /tmp/zip-pro.txt ] && grep -q 'iworks/rate' /tmp/zip-pro.txt; then
             echo "pro zip must not contain iworks/rate"; exit 1
           fi
           find release/*/omnibus -type d ! -exec test -f {}/index.php \; -print | grep . && { echo "missing index.php guard"; exit 1; } || true
