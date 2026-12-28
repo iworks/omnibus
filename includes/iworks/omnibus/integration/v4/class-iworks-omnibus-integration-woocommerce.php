@@ -80,6 +80,16 @@ class iworks_omnibus_integration_woocommerce extends iworks_omnibus_integration 
 		 */
 		add_action( 'iworks_omnibus/wc/save_price_history/action', array( $this, 'action_iworks_omnibus_wc_save_price_history' ), 10, 2 );
 		/**
+		 * Advanced settings fields. Registered on plugins_loaded, not in
+		 * admin_init: WooCommerce may save the settings before admin_init
+		 * callbacks run, and the save reads exactly these fields - with
+		 * the filter not yet registered, the save sees an empty settings
+		 * array and silently saves nothing.
+		 *
+		 * @since 4.0.0
+		 */
+		add_filter( 'iworks/omnibus/woocommerce/settings', array( $this, 'filter_settings_fields' ) );
+		/**
 		 * admin init
 		 *
 		 * @since 2.1.0
@@ -462,7 +472,6 @@ class iworks_omnibus_integration_woocommerce extends iworks_omnibus_integration 
 		add_action( 'admin_enqueue_scripts', array( $this, 'action_admin_enqueue_scripts_register' ) );
 		add_action( 'load-woocommerce_page_wc-settings', array( $this, 'enqueue_scripts' ) );
 		add_action( 'admin_head', array( $this, 'action_admin_head' ) );
-		add_filter( 'iworks/omnibus/woocommerce/settings', array( $this, 'filter_settings_fields' ) );
 	}
 
 	public function enqueue_scripts() {
