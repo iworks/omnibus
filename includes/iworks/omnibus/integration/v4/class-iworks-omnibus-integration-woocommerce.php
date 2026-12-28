@@ -1173,6 +1173,16 @@ class iworks_omnibus_integration_woocommerce extends iworks_omnibus_integration 
 		);
 		$query = $wpdb->prepare( $sql, '_iwo_%' );
 		$wpdb->query( $query );
+		/**
+		 * The initial-log seeding flag and cursor do not match the
+		 * "_iwo_" pattern above: delete them explicitly, so after a
+		 * full wipe and reinstall the initial entries are seeded
+		 * again.
+		 *
+		 * @since 4.0.0
+		 */
+		delete_option( 'iworks_omnibus_initial_log_seeded' );
+		delete_option( 'iworks_omnibus_initial_log_cursor' );
 	}
 
 	/**

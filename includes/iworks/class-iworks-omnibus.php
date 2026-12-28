@@ -56,6 +56,13 @@ class iworks_omnibus {
 	 */
 	private string $option_name_initial_log_seeded = 'iworks_omnibus_initial_log_seeded';
 
+	/**
+	 * Option name of the first activation timestamp.
+	 *
+	 * @since 4.0.0
+	 */
+	private string $option_name_activated_at = 'iworks_omnibus_activated_at';
+
 	public function __construct() {
 		/**
 		 * add database table name
@@ -128,6 +135,9 @@ class iworks_omnibus {
 		add_action( 'admin_init', array( $this, 'db_install' ) );
 		add_action( 'admin_init', array( $this, 'action_admin_init_auto_migrate' ) );
 		add_action( 'admin_init', array( $this, 'action_admin_init_seed_initial_log' ), 20 );
+		add_action( 'admin_init', array( $this, 'action_admin_init_record_activation_time' ), 5 );
+		add_action( 'admin_notices', array( $this, 'action_admin_notices_update_to_pro' ) );
+		add_action( 'admin_post_iworks_omnibus_dismiss_pro_notice', array( $this, 'action_admin_post_dismiss_pro_notice' ) );
 		/**
 		 * i18n
 		 *
@@ -813,6 +823,91 @@ class iworks_omnibus {
 	}
 
 	/**
+	 * Remember the first activation time, lazily.
+	 *
+	 * Installations activated before this option existed get their
+	 * timestamp on the first admin request: their one-month window
+	 * starts there.
+	 *
+	 * @since 4.0.0
+	 */
+	public function action_admin_init_record_activation_time() {
+		add_option( $this->option_name_activated_at, time() );
+	}
+
+	/**
+	 * Is at least one month since the first activation?
+	 *
+	 * Shared gate for the free-flavor upsell notices: a fresh install
+	 * should not be nagged right away.
+	 *
+	 * @since 4.0.0
+	 */
+	public function is_one_month_after_activation(): bool {
+		$activated_at = (int) get_option( $this->option_name_activated_at, 0 );
+		return 0 !== $activated_at && time() >= $activated_at + MONTH_IN_SECONDS;
+	}
+
+	/**
+	 * Free flavor: ask to update to the Pro version.
+	 *
+	 * Shows one month after the first activation, to users who can
+	 * install updates, until they dismiss it. Pro installations never
+	 * see it.
+	 *
+	 * @since 4.0.0
+	 */
+	public function action_admin_notices_update_to_pro() {
+		if ( $this->is_pro() ) {
+			return;
+		}
+		if ( ! current_user_can( 'update_plugins' ) ) {
+			return;
+		}
+		if ( ! $this->is_one_month_after_activation() ) {
+			return;
+		}
+		$user_id = get_current_user_id();		if ( $user_id && get_user_meta( $user_id, 'iworks_omnibus_pro_notice_dismissed', true ) ) {
+			return;
+		}
+		$dismiss_url = wp_nonce_url(
+			add_query_arg(
+				array(
+					'action' => 'iworks_omnibus_dismiss_pro_notice',
+				),
+				admin_url( 'admin-post.php' )
+			),
+			'iworks-omnibus-dismiss-pro-notice'
+		);
+		printf(
+			'<div class="notice notice-info is-dismissible omnibus-pro-upsell"><p>%1$s <a href="%2$s" target="_blank" rel="noopener noreferrer">%3$s</a> | <a href="%4$s">%5$s</a></p></div>',
+			esc_html__( 'Update the Omnibus plugin to the Pro version.', 'omnibus' ),
+			esc_url( 'https://premium.iworks.pl/product/omnibus-pro/' ),
+			esc_html__( 'Buy Omnibus Pro', 'omnibus' ),
+			esc_url( $dismiss_url ),
+			esc_html__( 'Do not show this message again.', 'omnibus' )
+		);
+	}
+
+	/**
+	 * Dismiss the "update to Pro" notice for the current user.
+	 *
+	 * Security: requires the update_plugins capability and a valid
+	 * nonce; stores a per-user flag only.
+	 *
+	 * @since 4.0.0
+	 */
+	public function action_admin_post_dismiss_pro_notice() {
+		if ( ! current_user_can( 'update_plugins' ) ) {
+			wp_die( esc_html__( 'Failed Security Check', 'omnibus' ), 403 );
+		}
+		check_admin_referer( 'iworks-omnibus-dismiss-pro-notice' );
+		update_user_meta( get_current_user_id(), 'iworks_omnibus_pro_notice_dismissed', time() );
+		wp_safe_redirect( wp_get_referer() ? wp_get_referer() : admin_url() );
+		exit;
+	}
+
+	/**
 	 * check is nessary to make log conversion to v4
 	 *
 	 * @since 4.0.0
@@ -827,6 +922,14 @@ class iworks_omnibus {
 	 * @since 4.0.0
 	 */
 	public function register_activation_hook() {
+		/**
+		 * Remember the first activation date: the free flavor shows the
+		 * "update to Pro" notice one month after activation. add_option()
+		 * keeps the original date on re-activations.
+		 *
+		 * @since 4.0.0
+		 */
+		add_option( $this->option_name_activated_at, time() );
 		delete_option( '_iwo_price_lowest_delete' );
 		$this->db_install();
 		do_action( 'iworks/omnibus/register_activation_hook' );

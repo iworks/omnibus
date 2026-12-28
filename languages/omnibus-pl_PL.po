@@ -1208,8 +1208,17 @@ msgid "The price log is available on the product edit screen: it opens from ther
 msgstr "Dziennik cen jest dostępny na ekranie edycji produktu: otwiera się z danymi edytowanego produktu."
 
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php
+#: includes/iworks/class-iworks-omnibus.php
 msgid "Showing the 10 most recent entries. Older history is available in the Pro version."
 msgstr "Wyświetlamy 10 najnowszych wpisów. Starsze wpisy są dostępne w wersji pro."
+
+#: includes/iworks/class-iworks-omnibus.php
+msgid "Update the Omnibus plugin to the Pro version."
+msgstr "Zaktualizuj wtyczkę Omnibus do wersji Pro."
+
+#: includes/iworks/class-iworks-omnibus.php
+msgid "Do not show this message again."
+msgstr "Nie pokazuj więcej tej wiadomości."
 
 #: includes/iworks/omnibus/class-iworks-omnibus-wpml-multicurrency.php:190
 msgid "or"
