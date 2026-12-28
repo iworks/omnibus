@@ -352,6 +352,107 @@ class iworks_omnibus_integration_woocommerce extends iworks_omnibus_integration 
 	}
 
 	/**
+	 * Seed the initial price log entry for one product.
+	 *
+	 * On install existing products have no log rows, so the price log is
+	 * empty and the Omnibus lowest price has no baseline. This records
+	 * one entry per product with the prices as of the last product save:
+	 * the price date is the product's "post modified" time, no matter if
+	 * the product has no promotion, an active sale or a planned sale.
+	 *
+	 * The entry is attributed to the system (user 0, source "system")
+	 * and goes through the normal logging pipeline, so the golden rule
+	 * and the multi-currency row expansion apply.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param WC_Product $product Product or variation object.
+	 */
+	private function seed_initial_log_entry( $product ) {
+		if ( ! is_a( $product, 'WC_Product' ) || 'publish' !== get_post_status( $product ) ) {
+			return;
+		}
+		$post = get_post( $product->get_id() );
+		if ( ! $post ) {
+			return;
+		}
+		$data = array(
+			'post_id'         => $product->get_id(),
+			'product_origin'  => $this->product_origin,
+			'product_type'    => $product->get_type(),
+			'price_regular'   => $product->get_regular_price( 'edit' ),
+			'price_sale'      => $product->get_sale_price( 'edit' ),
+			'price_sale_from' => $post->post_modified_gmt,
+			'currency'        => get_option( 'woocommerce_currency' ),
+			'user_id'         => 0,
+			'source'          => 'system',
+		);
+		$this->maybe_add_last_saved_prices( $data );
+	}
+
+	/**
+	 * Seed initial price log entries, in batches.
+	 *
+	 * Runs on admin_init after install: one batch per admin request
+	 * keeps the request short even on large catalogs. A cursor option
+	 * remembers the progress; when the last batch is processed the
+	 * "seeded" flag is set. Already-seeded products produce no duplicate
+	 * rows (golden rule), so an interrupted pass can simply resume.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param int    $limit  Batch size.
+	 * @param string $flavor Flavor to stamp into the "seeded" flag, so
+	 *                       replacing free by Pro re-runs the seeding.
+	 * @return bool True when the seeding is complete.
+	 */
+	public function seed_initial_log_entries( $limit = 50, $flavor = '' ): bool {
+		$cursor_option = 'iworks_omnibus_initial_log_cursor';
+		$cursor        = intval( get_option( $cursor_option, 0 ) );
+		$query         = new WP_Query(
+			array(
+				'post_type'      => 'product',
+				'post_status'    => 'publish',
+				'fields'         => 'ids',
+				'posts_per_page' => $limit,
+				'offset'         => $cursor,
+				'orderby'        => 'ID',
+				'order'          => 'ASC',
+				'no_found_rows'  => true,
+			)
+		);
+		foreach ( $query->posts as $product_id ) {
+			$product = wc_get_product( $product_id );
+			if ( ! $product ) {
+				continue;
+			}
+			switch ( $product->get_type() ) {
+				case 'simple':
+					$this->seed_initial_log_entry( $product );
+					break;
+				case 'variable':
+					foreach ( $product->get_children() as $variation_id ) {
+						$variant = wc_get_product( $variation_id );
+						if ( $variant ) {
+							$this->seed_initial_log_entry( $variant );
+						}
+					}
+					break;
+			}
+		}
+		if ( count( $query->posts ) < $limit ) {
+			if ( '' === $flavor ) {
+				$flavor = $GLOBALS['iworks_omnibus']->is_pro() ? 'pro' : 'free';
+			}
+			update_option( 'iworks_omnibus_initial_log_seeded', $flavor );
+			delete_option( $cursor_option );
+			return true;
+		}
+		update_option( $cursor_option, $cursor + $limit );
+		return false;
+	}
+
+	/**
 	 * admin init
 	 *
 	 * @since 2.1.0

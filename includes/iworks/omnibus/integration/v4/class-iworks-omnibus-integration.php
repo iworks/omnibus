@@ -81,10 +81,15 @@ abstract class iworks_omnibus_integration {
 		} else {
 			$this->delete_future_logs( $data['post_id'] );
 		}
-		if (
-			empty( $data['price_sale'] )
-			|| 'now' === $data['price_sale_from']
-		) {
+		/**
+		 * The 'now' marker from the normal save path means "the sale
+		 * starts at save time". An explicitly provided date (e.g. the
+		 * seeding pass uses the post modified time) is kept as is, also
+		 * when the product has no sale price.
+		 *
+		 * @since 4.0.0
+		 */
+		if ( 'now' === $data['price_sale_from'] ) {
 			$data['price_sale_from'] = date( $this->mysql_data_format );
 		}
 		/**

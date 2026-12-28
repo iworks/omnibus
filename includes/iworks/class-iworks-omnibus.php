@@ -49,6 +49,13 @@ class iworks_omnibus {
 	 */
 	private string $option_name_migration_wp_desc_omnibus = 'iwo_wp_desk_omnibus_status';
 
+	/**
+	 * Option name of the flag: initial price log entries were seeded.
+	 *
+	 * @since 4.0.0
+	 */
+	private string $option_name_initial_log_seeded = 'iworks_omnibus_initial_log_seeded';
+
 	public function __construct() {
 		/**
 		 * add database table name
@@ -120,6 +127,7 @@ class iworks_omnibus {
 		 */
 		add_action( 'admin_init', array( $this, 'db_install' ) );
 		add_action( 'admin_init', array( $this, 'action_admin_init_auto_migrate' ) );
+		add_action( 'admin_init', array( $this, 'action_admin_init_seed_initial_log' ), 20 );
 		/**
 		 * i18n
 		 *
@@ -770,6 +778,38 @@ class iworks_omnibus {
 				update_option( 'iworks_omnibus_data_migration_v4', 'migrated' );
 			}
 		}
+	}
+
+	/**
+	 * Seed initial price log entries after install.
+	 *
+	 * On a fresh install (or a fresh v4 migration) existing products have
+	 * no price log rows at all: the modal shows no history and the
+	 * Omnibus lowest price has no baseline. One batch of products per
+	 * admin request is recorded with the prices as of the last product
+	 * save (post modified time), attributed to the system. When the last
+	 * batch is processed, the flag option is set and the seeding never
+	 * runs again.
+	 *
+	 * The flag remembers the flavor it was seeded with: replacing the
+	 * free flavor by Pro re-runs the seeding, so the other currencies of
+	 * a multi-currency setup get their initial rows too. Already-seeded
+	 * currencies are skipped by the golden rule.
+	 *
+	 * @since 4.0.0
+	 */
+	public function action_admin_init_seed_initial_log() {
+		$flavor = $this->is_pro() ? 'pro' : 'free';
+		if ( get_option( $this->option_name_initial_log_seeded ) === $flavor ) {
+			return;
+		}
+		if ( ! $this->is_migrated_v4() ) {
+			return;
+		}
+		if ( ! isset( $this->objects['woocommerce'] ) || ! is_object( $this->objects['woocommerce'] ) ) {
+			return;
+		}
+		$this->objects['woocommerce']->seed_initial_log_entries( 50, $flavor );
 	}
 
 	/**
