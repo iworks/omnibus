@@ -359,6 +359,20 @@ abstract class iworks_omnibus_integration {
 		if ( empty( $data ) ) {
 			return new WP_Error( 'no_price', __( 'There is no price data in history.', 'omnibus' ) );
 		}
+		/**
+		 * Consumers (the product edit metabox, the {when} and
+		 * {timestamp} message placeholders) expect a unix timestamp.
+		 * The log row stores the date as a GMT MySQL string: convert
+		 * it here once, at the source.
+		 *
+		 * @since 4.0.0
+		 */
+		if ( ! empty( $data['price_sale_from'] ) ) {
+			$timestamp = strtotime( $data['price_sale_from'] );
+			if ( false !== $timestamp ) {
+				$data['timestamp'] = $timestamp;
+			}
+		}
 		return $data;
 	}
 
