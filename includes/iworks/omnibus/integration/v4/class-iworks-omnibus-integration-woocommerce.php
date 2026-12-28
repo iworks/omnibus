@@ -348,12 +348,36 @@ class iworks_omnibus_integration_woocommerce extends iworks_omnibus_integration 
 		 * Use the 'edit' context: multi-currency plugins convert prices in the
 		 * 'view' context, but the price log must keep the base currency.
 		 */
+		$price_regular = $product->get_regular_price( 'edit' );
+		$price_sale    = $product->get_sale_price( 'edit' );
+		$price_now     = $product->get_price( 'edit' );
+		/**
+		 * A promotion is in effect only when the applied price differs
+		 * from the regular price. WooCommerce's scheduled sale end
+		 * (wc_scheduled_sales) reverts only the applied price back to
+		 * the regular price: the stale sale price and the sale dates
+		 * stay in place. Without this check the log row would look
+		 * unchanged, so the return to the regular price would never be
+		 * recorded and the next promotion, even at the same price, would
+		 * be dropped by the golden rule. When no promotion is in effect,
+		 * record the row as a no-promotion row dated "now", regardless
+		 * of stale sale data.
+		 *
+		 * @since 4.0.0
+		 */
+		if ( '' === (string) $price_sale
+			|| null === $price_sale
+			|| (float) $price_now === (float) $price_regular
+		) {
+			$price_sale = null;
+			$sale_from  = 'now';
+		}
 		$data = array(
 			'post_id'         => $product->get_id(),
 			'product_origin'  => $this->product_origin,
 			'product_type'    => $product->get_type(),
-			'price_regular'   => $product->get_regular_price( 'edit' ),
-			'price_sale'      => $product->get_sale_price( 'edit' ),
+			'price_regular'   => $price_regular,
+			'price_sale'      => $price_sale,
 			'price_sale_from' => $sale_from,
 			'currency'        => get_option( 'woocommerce_currency' ),
 			'user_id'         => get_current_user_id(),

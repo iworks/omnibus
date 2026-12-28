@@ -3,7 +3,7 @@
 	"title": "Omnibus — show the lowest price",
 	"tagline": "Omnibus Directive compliance for WooCommerce: automatic price history and the lowest price from the last 30 days.",
 	"description": "Saves every price change automatically in a dedicated database table and displays the lowest price from the last 30 days on product pages, archives, the cart and via a shortcode. Multi-currency price history with WPML Multi-Currency support in the Pro version.",
-	"version": "4.0.0.beta.3",
+	"version": "4.0.0.beta.4",
 	"homepage": "https://github.com/iworks/omnibus/",
 	"keywords": [
 		"e-commerce",

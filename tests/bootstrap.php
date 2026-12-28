@@ -524,6 +524,14 @@ class FakeProduct {
 	public function get_sale_price() {
 		return $this->sale_price;
 	}
+	/**
+	 * The applied price, like WC_Product::get_price( 'edit' ).
+	 *
+	 * @since 4.0.0
+	 */
+	public function get_price() {
+		return $this->on_sale ? $this->sale_price : $this->regular_price;
+	}
 	public function is_on_sale() {
 		return $this->on_sale;
 	}

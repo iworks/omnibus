@@ -377,29 +377,101 @@ abstract class iworks_omnibus_integration {
 	}
 
 	/**
+	 * Find when the ongoing promotion started.
+	 *
+	 * Everything after the last row with a different effective price
+	 * belongs to the current promotion's run: rows priced like the
+	 * current sale price that follow it were logged while the same
+	 * promotion was running (e.g. a regular price change in the middle
+	 * of a promotion). The run starts at the earliest such row.
+	 *
+	 * With no differing row at all, the whole history is one run and
+	 * the earliest row is returned, so every same-price row is
+	 * excluded. With no promotion, the far-future date disables the
+	 * exclusion entirely.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param int $post_id Product ID.
+	 * @param string $sale_price Current sale price.
+	 * @param string|null $currency Optional currency code.
+	 * @return string MySQL datetime: the promotion start, or the far
+	 *                future when no promotion is active.
+	 */
+	private function get_current_promotion_start( $post_id, $sale_price, $currency = null ) {
+		global $wpdb;
+		if ( '' === (string) $sale_price || null === $sale_price || 0.0 === (float) $sale_price ) {
+			return '9999-12-31 23:59:59';
+		}
+		$params                = array( $post_id );
+		$currency_condition_t2 = '';
+		$currency_condition_o3 = '';
+		if ( is_string( $currency ) && '' !== $currency ) {
+			$currency_condition_t2 = ' and t2.currency = %s';
+			$currency_condition_o3 = ' and o3.currency = %s';
+			array_push( $params, $currency );
+		}
+		array_push( $params, $sale_price, $post_id );
+		if ( is_string( $currency ) && '' !== $currency ) {
+			array_push( $params, $currency );
+		}
+		array_push( $params, $sale_price );
+		$query = $wpdb->prepare(
+			"select min( t2.price_sale_from )
+			from $wpdb->iworks_omnibus t2 where
+				t2.post_id = %d
+				{$currency_condition_t2}
+				and t2.excluded = 0
+				and coalesce(nullif(t2.price_sale, 0), t2.price_regular) = %f
+				and t2.price_sale_from >= coalesce(
+					(
+						select max( o3.price_sale_from )
+						from $wpdb->iworks_omnibus o3 where
+							o3.post_id = %d
+							{$currency_condition_o3}
+							and o3.excluded = 0
+							and coalesce(nullif(o3.price_sale, 0), o3.price_regular) <> %f
+					),
+					'1000-01-01 00:00:00'
+				)",
+			$params
+		);
+		$start = $wpdb->get_var( $query );
+		return is_string( $start ) && '' !== $start ? $start : '9999-12-31 23:59:59';
+	}
+
+	/**
 	 * Fetch the lowest price row for a product.
 	 *
 	 * @since 4.0.0
 	 *
 	 * @param int $post_id Product ID.
-	 * @param string $sale_price Current sale price; rows with this price are excluded.
+	 * @param string $sale_price Current sale price; the current promotion's rows are excluded.
 	 * @param string|null $currency Optional currency code to restrict the lookup.
 	 * @return array|null Lowest price row, or null when there is no history.
 	 */
 	private function get_lowest_price_row( $post_id, $sale_price, $currency = null ) {
 		global $wpdb;
 		$number_of_days_from_last_discount = $this->get_last_date_of_saved_prices_by_id( $post_id );
-		$currency_condition                = '';
+		$now                               = date( $this->mysql_data_format );
+		$window_start                      = date( $this->mysql_data_format, strtotime( sprintf( '-%d days', $this->get_days( $number_of_days_from_last_discount ) ) ) );
+		$promotion_start                   = $this->get_current_promotion_start( $post_id, $sale_price, $currency );
+		$currency_condition_t              = '';
 		$params                            = array(
 			$post_id,
-			date( $this->mysql_data_format ),
-			date( $this->mysql_data_format, strtotime( sprintf( '-%d days', $this->get_days( $number_of_days_from_last_discount ) ) ) ),
+			$now,
 		);
 		if ( is_string( $currency ) && '' !== $currency ) {
-			$currency_condition = ' and currency = %s';
-			$params[]           = $currency;
+			$currency_condition_t = ' and t.currency = %s';
+			$params[]             = $currency;
 		}
-		$params[] = $sale_price;
+		/**
+		 * Placeholder order: the current sale price and the promotion
+		 * start appear twice - once for the rows inside the window and
+		 * once for the "last row before the window" subquery - and the
+		 * window start appears twice as well.
+		 */
+		array_push( $params, $sale_price, $promotion_start, $window_start, $window_start, $sale_price, $promotion_start );
 		/**
 		 * An empty or zero sale price means "no promotion" (legacy rows
 		 * stored 0, current rows store NULL): the applied price of such a
@@ -407,17 +479,58 @@ abstract class iworks_omnibus_integration {
 		 * effective price keeps a legacy no-promo row from surfacing as
 		 * "the product was free", and a real free promo (regular = 0)
 		 * still works.
+		 *
+		 * The ongoing promotion must not be reported as its own lowest
+		 * prior price, but an EARLIER promotion at the same price is a
+		 * real price the customer paid within the window and counts.
+		 * So instead of dropping every row matching the current sale
+		 * price, drop only the current promotion's run: rows priced like
+		 * the current sale price that came after the last row with a
+		 * different effective price. Changing the regular price in the
+		 * middle of a promotion adds such a row, but the promotion
+		 * itself did not restart - the window still counts from the
+		 * promotion start.
+		 *
+		 * @since 4.0.0
 		 */
 		$query = $wpdb->prepare(
-			"select *,
-				coalesce(nullif(price_sale, 0), price_regular) as price_effective
-			from $wpdb->iworks_omnibus where
-				post_id = %d
-				and price_sale_from <= %s
-				and price_sale_from > %s
-				{$currency_condition}
-				and excluded = 0
-				and coalesce(nullif(price_sale, 0), price_regular) <> %f
+			"select t.*,
+				coalesce(nullif(t.price_sale, 0), t.price_regular) as price_effective
+			from $wpdb->iworks_omnibus t where
+				t.post_id = %d
+				and t.price_sale_from <= %s
+				{$currency_condition_t}
+				and t.excluded = 0
+				and (
+					coalesce(nullif(t.price_sale, 0), t.price_regular) <> %f
+					or t.price_sale_from < %s
+				)
+				and (
+					t.price_sale_from > %s
+					/**
+					 * A price that started before the window but was
+					 * still in effect at the window start counts too:
+					 * the last entry from before the window (per
+					 * product and currency) is the price that was
+					 * binding during the early part of the window.
+					 * The ongoing promotion is skipped here as well,
+					 * so its pre-promotion price is what surfaces.
+					 *
+					 * @since 4.0.0
+					 */
+					or t.omnibus_id = (
+						select max( o2.omnibus_id )
+						from $wpdb->iworks_omnibus o2
+						where o2.post_id = t.post_id
+							and o2.currency = t.currency
+							and o2.price_sale_from <= %s
+							and o2.excluded = 0
+							and (
+								coalesce(nullif(o2.price_sale, 0), o2.price_regular) <> %f
+								or o2.price_sale_from < %s
+							)
+					)
+				)
 			order by price_effective asc limit 1",
 			$params
 		);

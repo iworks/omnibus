@@ -249,7 +249,27 @@ final class GoldenRuleLogTest extends TestCase {
 		);
 		$row  = $this->integration()->lowest_row( 5284, '18.00' );
 		$sql  = end( $this->wpdb->queries );
-		$this->assertStringContainsString( 'coalesce(nullif(price_sale, 0), price_regular)', $sql, 'effective price must map 0/NULL sale to the regular price' );
+		$this->assertStringContainsString( 'coalesce(nullif(t.price_sale, 0), t.price_regular)', $sql, 'effective price must map 0/NULL sale to the regular price' );
+		/**
+		 * A price in effect at the window start (its row is older than
+		 * the window) must count: the query includes the last row from
+		 * before the window, per product and currency.
+		 *
+		 * @since 4.0.0
+		 */
+		$this->assertStringContainsString( 'max( o2.omnibus_id )', $sql, 'the last row before the window must be included' );
+		$this->assertStringContainsString( 'o2.post_id = t.post_id', $sql, 'the prior-window row is per product' );
+		$this->assertStringContainsString( 'o2.currency = t.currency', $sql, 'the prior-window row is per currency' );
+		$this->assertStringContainsString( 'o2.price_sale_from <=', $sql, 'the prior-window row predates the window start' );
+		/**
+		 * The ongoing promotion's run is skipped (rows priced like the
+		 * current sale price after the last differing price), while an
+		 * earlier promotion at the same price still counts.
+		 *
+		 * @since 4.0.0
+		 */
+		$this->assertStringContainsString( 'or t.price_sale_from <', $sql, 'only the current promotion run is skipped' );
+		$this->assertStringContainsString( 'or o2.price_sale_from <', $sql, 'the prior-window row skips the current promotion run too' );
 		$this->assertSame( '20.00000000', $row['price_sale'], 'the lowest row must expose the effective price, never a false 0' );
 	}
 }
