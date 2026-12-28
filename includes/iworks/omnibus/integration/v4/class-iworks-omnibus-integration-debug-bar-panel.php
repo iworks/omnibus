@@ -42,29 +42,73 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 		);
 		echo '<div id="debug-bar-omnibus">';
 		$this->show_plugin_info();
-		if ( is_singular( 'product' ) ) {
-			$product = wc_get_product( get_the_ID() );
-			printf(
-				'<h3>%s</h3>',
-				esc_html__( 'Product info', 'omnibus' )
-			);
-			echo '<dl>';
-			printf( '<dt>%s</dt>', esc_html__( 'ID', 'omnibus' ) );
-			printf( '<dd>%s</dd>', esc_html( get_the_ID() ) );
-			printf( '<dt>%s</dt>', esc_html__( 'Type', 'omnibus' ) );
-			printf( '<dd>%s</dd>', esc_html( $product->get_type() ) );
-			printf( '<dt>%s</dt>', esc_html__( 'Title', 'omnibus' ) );
-			printf( '<dd>%s</dd>', esc_html( $product->get_title() ) );
-			printf( '<dt>%s</dt>', esc_html__( 'Currency', 'omnibus' ) );
-			printf( '<dd>%s</dd>', esc_html( $this->get_currency() ) );
-			echo '</dl>';
-			/**
-			 * Product Changes Log
-			 */
+		$post_id = is_admin() ? ( isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0 ) : get_the_ID(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( ! $post_id || 'product' !== get_post_type( $post_id ) ) {
+			$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+			if ( $screen && 'product' === $screen->post_type && in_array( $screen->base, array( 'post', 'post-new' ), true ) ) {
+				echo wp_kses_post(
+					wpautop(
+						__(
+							'Save the product first: the price log is available after the product exists.',
+							'omnibus'
+						)
+					)
+				);
+			} else {
+				echo wp_kses_post(
+					wpautop(
+						__(
+							'The price log is available on the product edit screen: it opens from there with the data of the edited product.',
+							'omnibus'
+						)
+					)
+				);
+			}
+			echo '</div>';
+			return;
+		}
+		$product = wc_get_product( $post_id );
+		if ( ! $product ) {
+			echo '</div>';
+			return;
+		}
+		printf(
+			'<h3>%s</h3>',
+			esc_html__( 'Product info', 'omnibus' )
+		);
+		echo '<dl>';
+		printf( '<dt>%s</dt>', esc_html__( 'ID', 'omnibus' ) );
+		printf( '<dd>%s</dd>', esc_html( $post_id ) );
+		printf( '<dt>%s</dt>', esc_html__( 'Type', 'omnibus' ) );
+		printf( '<dd>%s</dd>', esc_html( $product->get_type() ) );
+		printf( '<dt>%s</dt>', esc_html__( 'Title', 'omnibus' ) );
+		printf( '<dd>%s</dd>', esc_html( $product->get_title() ) );
+		printf( '<dt>%s</dt>', esc_html__( 'Currency', 'omnibus' ) );
+		printf( '<dd>%s</dd>', esc_html( $this->get_currency( $post_id ) ) );
+		echo '</dl>';
+		/**
+		 * The price log itself opens in the modal: it is rendered on
+		 * the browser side from fresh JSON data and carries the
+		 * "wrong price" actions.
+		 *
+		 * @since 4.0.0
+		 */
+		printf(
+			'<p><button type="button" class="button button-primary" data-iwo-price-log="%d">%s</button></p>',
+			esc_attr( $post_id ),
+			esc_html__( 'Open price log', 'omnibus' )
+		);
+		/**
+		 * Product Saved Prices (legacy v3 tables, before the v4
+		 * migration only)
+		 *
+		 * @since 4.0.0
+		 */
+		if ( 'migrated' !== apply_filters( 'iworks/omnibus/v3/get/migration/status', false ) ) {
 			echo '<hr>';
 			printf(
 				'<h4>%s</h4>',
-				esc_html__( 'Product changes log', 'omnibus' )
+				esc_html__( 'Product saved prices', 'omnibus' )
 			);
 			/**
 			 * product type
@@ -74,14 +118,18 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 				case 'grouped':
 				case 'simple':
 					$this->show_log_table(
-						apply_filters( 'iworks_omnibus_price_log_array', array(), get_the_ID() )
+						apply_filters( 'iworks_omnibus_prices_array', array(), $post_id )
 					);
 					break;
 				case 'variable':
-					foreach ( $product->get_available_variations() as $variation ) {
-						printf( '<h5>%s</h5>', esc_html( get_the_title( $variation['variation_id'] ) ) );
+					foreach ( $product->get_children() as $variation_id ) {
+						printf(
+							'<p>%s (id: %d)</p>',
+							esc_html( get_the_title( $variation_id ) ),
+							esc_html( $variation_id )
+						);
 						$this->show_log_table(
-							apply_filters( 'iworks_omnibus_price_log_array', array(), $variation['variation_id'] )
+							apply_filters( 'iworks_omnibus_prices_array', array(), $variation_id )
 						);
 					}
 					break;
@@ -89,49 +137,6 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 					echo wp_kses_post( wpautop( esc_html__( 'The selected product type is not supported.', 'omnibus' ) ) );
 					break;
 			}
-			/**
-			 * Product Saved Prives
-			 */
-			if ( 'migrated' !== apply_filters( 'iworks/omnibus/v3/get/migration/status', false ) ) {
-				echo '<hr>';
-				printf(
-					'<h4>%s</h4>',
-					esc_html__( 'Product saved prices', 'omnibus' )
-				);
-				/**
-				 * product type
-				 */
-				switch ( $product->get_type() ) {
-					case 'course':
-					case 'grouped':
-					case 'simple':
-						$this->show_log_table(
-							apply_filters( 'iworks_omnibus_prices_array', array(), get_the_ID() )
-						);
-						break;
-					case 'variable':
-						foreach ( $product->get_children() as $variation_id ) {
-							printf(
-								'<p>%s (id: %d)</p>',
-								esc_html( get_the_title( $variation_id ) ),
-								esc_html( $variation_id )
-							);
-							$this->show_log_table(
-								apply_filters( 'iworks_omnibus_prices_array', array(), $variation_id )
-							);
-						}
-						break;
-					default:
-						echo wp_kses_post( wpautop( esc_html__( 'The selected product type is not supported.', 'omnibus' ) ) );
-						break;
-				}
-			}
-		} else {
-			printf(
-				'<h3>%s</h3>',
-				esc_html__( 'Omnibus', 'omnibus' )
-			);
-			echo wp_kses_post( wpautop( esc_html__( 'The selected content is not supported by the Omnibus plugin.', 'omnibus' ) ) );
 		}
 		echo '</div>';
 	}
@@ -251,9 +256,9 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 	 *
 	 * @return string
 	 */
-	private function get_currency() {
+	private function get_currency( $post_id ) {
 		$base   = (string) get_option( 'woocommerce_currency' );
-		$active = apply_filters( 'iworks/omnibus/logger/v4/get/currency', '', get_the_ID() );
+		$active = apply_filters( 'iworks/omnibus/logger/v4/get/currency', '', $post_id );
 		if ( ! is_string( $active ) || '' === $active || $active === $base ) {
 			return $base;
 		}

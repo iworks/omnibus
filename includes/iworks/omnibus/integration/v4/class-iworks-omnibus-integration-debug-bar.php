@@ -32,6 +32,16 @@ class iworks_omnibus_integration_debug_bar extends iworks_omnibus_integration {
 	}
 
 	public function filter_debug_bar_panels( $panels ) {
+		/**
+		 * The panel is available in the whole wp-admin: on the product
+		 * edit screen it shows the price log of the product being
+		 * edited, on other screens the plugin info.
+		 *
+		 * @since 4.0.0
+		 */
+		if ( ! is_admin() ) {
+			return $panels;
+		}
 		include_once __DIR__ . '/class-iworks-omnibus-integration-debug-bar-panel.php';
 		$panels[] = new iworks_omnibus_integration_debug_bar_panel();
 		return $panels;

@@ -1195,6 +1195,18 @@ msgstr "Tak, przywróć"
 msgid "Omnibus lowest price"
 msgstr "Najniższa cena wg Omnibus"
 
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:49
+msgid "Save the product first: the price log is available after the product exists."
+msgstr "Najpierw zapisz produkt: dziennik cen jest dostępny po utworzeniu produktu."
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:87
+msgid "Open price log"
+msgstr "Otwórz dziennik cen"
+
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:60
+msgid "The price log is available on the product edit screen: it opens from there with the data of the edited product."
+msgstr "Dziennik cen jest dostępny na ekranie edycji produktu: otwiera się z danymi edytowanego produktu."
+
 #: includes/iworks/omnibus/class-iworks-omnibus-wpml-multicurrency.php:190
 msgid "or"
 msgstr "albo"

@@ -22,10 +22,11 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Admin-bar price-log modal.
  *
- * Production sites have no Debug Bar at all, so on product single pages
- * (frontend and wp-admin edit screen) a vivid admin-bar node opens a
- * modal with the price log. The log data comes from an AJAX endpoint as
- * JSON and is rendered on the browser side.
+ * A vivid admin-bar node on the product edit screen (wp-admin) opens
+ * a modal with the price log. The log data comes from an AJAX
+ * endpoint as JSON and is rendered on the browser side. In-page
+ * elements with [data-iwo-price-log] (e.g. the Debug Bar panel
+ * button) open the same modal.
  *
  * @since 4.0.0
  */
@@ -41,26 +42,22 @@ class iworks_omnibus_price_log_modal {
 	}
 
 	/**
-	 * Is this a product screen with the modal available? Product single
-	 * page on the frontend, product edit screen in wp-admin, for users
-	 * allowed to manage the log.
+	 * Is this a product screen with the modal available? Only the
+	 * product edit screen in wp-admin, for users allowed to manage
+	 * the log. The frontend has no admin bar node.
 	 *
 	 * @since 4.0.0
 	 */
 	private function is_product_screen() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! is_admin() || ! current_user_can( 'manage_options' ) ) {
 			return false;
 		}
-		if ( is_admin() ) {
-			$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-			return (bool) ( $screen && 'product' === $screen->post_type );
-		}
-		return is_singular( 'product' );
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		return (bool) ( $screen && 'product' === $screen->post_type && in_array( $screen->base, array( 'post', 'post-new' ), true ) );
 	}
 
 	/**
-	 * Add the admin bar node on product single pages (frontend and
-	 * wp-admin edit screen).
+	 * Add the admin bar node on the product edit screen (wp-admin).
 	 *
 	 * @since 4.0.0
 	 *
@@ -70,7 +67,7 @@ class iworks_omnibus_price_log_modal {
 		if ( ! $this->is_product_screen() ) {
 			return;
 		}
-		$post_id = get_the_ID();
+		$post_id = function_exists( 'get_current_screen' ) && null !== get_current_screen() ? ( isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0 ) : get_the_ID(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( ! $post_id ) {
 			return;
 		}
@@ -101,7 +98,7 @@ class iworks_omnibus_price_log_modal {
 		if ( ! $this->is_product_screen() ) {
 			return;
 		}
-		$post_id = get_the_ID();
+		$post_id = function_exists( 'get_current_screen' ) && null !== get_current_screen() ? ( isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0 ) : get_the_ID(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( ! $post_id ) {
 			return;
 		}
@@ -179,12 +176,27 @@ class iworks_omnibus_price_log_modal {
 			%2$s
 			<script>
 			(function() {
+				/**
+				 * Initialize after the DOM is ready: this script is
+				 * printed in the page header, before the admin bar and
+				 * the Debug Bar panel (footer) exist.
+				 *
+				 * @since 4.0.0
+				 */
+				function init() {
 				var config = %3$s;
 				var dialog = document.getElementById("omnibus-price-log-dialog");
+				if (!dialog) { return; }
 				var title = dialog.querySelector(".omnibus-price-log-title");
 				var body = dialog.querySelector(".omnibus-price-log-body");
 				var node = document.querySelector("#wpadminbar .iwo-price-log-node > .ab-item");
-				if (!node) { return; }
+				if (!node) {
+					/**
+					 * No admin-bar node (e.g. the admin bar is hidden):
+					 * in-page triggers still work via delegation below.
+					 */
+					if (!document.querySelector("[data-iwo-price-log]")) { return; }
+				}
 				function el(tag, className, text) {
 					var n = document.createElement(tag);
 					if (className) { n.className = className; }
@@ -302,8 +314,23 @@ class iworks_omnibus_price_log_modal {
 						nonce: config.nonce,
 						post_id: config.postId
 					});
+					/**
+					 * The endpoint may die with a plain-text answer
+					 * (e.g. "-1" on a stale session): never throw on
+					 * JSON parsing, always return a parsed object.
+					 *
+					 * @since 4.0.0
+					 */
 					return fetch(config.ajaxUrl, { method: "POST", body: params, credentials: "same-origin" })
-						.then(function(r) { return r.json(); });
+						.then(function(r) { return r.text(); })
+						.then(function(text) {
+							try { return JSON.parse(text); } catch (e) {
+								return { success: false, data: { message: config.i18n.error } };
+							}
+						})
+						.catch(function() {
+							return { success: false, data: { message: config.i18n.error } };
+						});
 				}
 				/**
 				 * Reload hook used by the exclusion UI: after an exclude or
@@ -311,24 +338,42 @@ class iworks_omnibus_price_log_modal {
 				 */
 				window.iworksOmnibusPriceLogReload = function() {
 					loadLog().then(function(r) {
-						if (r.success) {
+						if (r && r.success) {
 							render(r.data);
 						}
 					});
 				};
-				node.addEventListener("click", function(e) {
-					e.preventDefault();
+				function openLog() {
 					body.innerHTML = "";
 					loadLog()
 						.then(function(r) {
-							if (r.success) {
+							if (r && r.success) {
 								render(r.data);
-								dialog.showModal();
 							} else {
-								body.appendChild(el("p", null, config.i18n.error));
-								dialog.showModal();
+								var msg = r && r.data && r.data.message ? r.data.message : config.i18n.error;
+								body.appendChild(el("p", null, msg));
 							}
+							dialog.showModal();
 						});
+				}
+				if (node) {
+					node.addEventListener("click", function(e) {
+						e.preventDefault();
+						openLog();
+					});
+				}
+				/**
+				 * In-page triggers: any element with [data-iwo-price-log]
+				 * (e.g. the Debug Bar panel button) opens the modal for
+				 * this product.
+				 *
+				 * @since 4.0.0
+				 */
+				document.addEventListener("click", function(e) {
+					var trigger = e.target.closest("[data-iwo-price-log]");
+					if (!trigger) { return; }
+					e.preventDefault();
+					openLog();
 				});
 				document.getElementById("omnibus-price-log-close").addEventListener("click", function() {
 					dialog.close();
@@ -344,6 +389,12 @@ class iworks_omnibus_price_log_modal {
 					upsell.querySelector(".omnibus-exclude-pro-actions button").addEventListener("click", function() {
 						upsell.close();
 					});
+				}
+				}
+				if (document.readyState === "loading") {
+					document.addEventListener("DOMContentLoaded", init);
+				} else {
+					init();
 				}
 			})();
 			</script>',
