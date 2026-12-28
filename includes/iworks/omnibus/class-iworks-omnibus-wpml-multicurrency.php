@@ -238,16 +238,6 @@ class iworks_omnibus_wpml_multicurrency {
 	 * @since 4.0.0
 	 */
 	private function should_show_notice(): bool {
-		/**
-		 * One-month grace period after activation, same as the
-		 * "update to Pro" notice: a fresh install should not be
-		 * nagged right away.
-		 *
-		 * @since 4.0.0
-		 */
-		if ( isset( $GLOBALS['iworks_omnibus'] ) && ! $GLOBALS['iworks_omnibus']->is_one_month_after_activation() ) {
-			return false;
-		}
 		if ( ! $this->is_active() || 1 >= $this->get_currencies_count() ) {
 			return false;
 		}

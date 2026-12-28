@@ -25,6 +25,17 @@ Project maintained on GitHub at [iworks/omnibus](https://github.com/iworks/omnib
 - The Polish translation has been updated with the new strings (pending review).
 - A price log modal has been added: a vivid admin bar node on product single pages (front end and wp-admin) opens the price history, rendered client-side from a JSON endpoint.
 - The wrong price feature has been added (Pro): a mistaken price entry can be excluded from the lowest price calculation with an audit trail (who, when, why) and is reversible; the free version shows a polite notice that this ability is available in the Pro version.
+- The price log is now seeded on install: existing products get an initial entry dated with the product's last save, so the lowest price has a baseline immediately.
+- The price log modal in the free version shows the 10 most recent entries per currency; older history is available in the Pro version.
+- The free version now shows an "update to Pro" notice one month after activation.
+- The lowest price now also counts a price that was still in effect when the 30-day window started, even if its entry is older than the window.
+- An earlier, completed promotion at the same price as the current one now counts as the lowest price; only the ongoing promotion is excluded.
+- Changing the regular price in the middle of a promotion no longer changes the reported lowest price: the window counts from the promotion start.
+- The end of a scheduled promotion is now recorded: the return to the regular price gets its own log entry, so the next promotion, even at the same price, is logged too.
+- The price log is deleted when a product is permanently deleted; trashed products keep their history and can be published again with the Omnibus data intact.
+- The product edit "Date" field shows the real date of the lowest price from the log instead of the current date.
+- The Omnibus message `{when}` and `{timestamp}` placeholders are now replaced with the date of the lowest price.
+- The Advanced settings page saves correctly again.
 
 ## 3.0.5 - 2026-10-22
 - The [iWorks Rate](https://github.com/iworks/iworks-rate) module has been updated to 2.3.2.
