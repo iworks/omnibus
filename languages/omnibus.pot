@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-28T09:24:16+00:00\n"
+"POT-Creation-Date: 2026-12-28T13:12:06+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: omnibus\n"
@@ -211,7 +211,7 @@ msgstr ""
 #: includes/iworks/class-iworks-omnibus.php:736
 #: includes/iworks/class-iworks-omnibus.php:757
 #: includes/iworks/class-iworks-omnibus.php:952
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:438
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:475
 #: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:168
 #: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:172
 #: includes/iworks/omnibus/migration/v4/class-iworks-omnibus-migration-wp-desk.php:173
@@ -230,8 +230,8 @@ msgid "Marking a price entry as wrong and excluding it from the lowest price cal
 msgstr ""
 
 #: includes/iworks/class-iworks-omnibus.php:761
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:443
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:447
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:480
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:484
 msgid "Wrong request data."
 msgstr ""
 
@@ -248,8 +248,8 @@ msgid "Update the Omnibus plugin to the Pro version."
 msgstr ""
 
 #: includes/iworks/class-iworks-omnibus.php:936
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:149
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:516
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:187
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:577
 msgid "Buy Omnibus Pro"
 msgstr ""
 
@@ -416,7 +416,7 @@ msgstr ""
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:684
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:1264
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php:812
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:140
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:178
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php:113
 msgid "Date"
 msgstr ""
@@ -462,7 +462,7 @@ msgstr ""
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:51
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:180
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:80
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:136
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:174
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php:109
 msgid "ID"
 msgstr ""
@@ -481,7 +481,7 @@ msgstr ""
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:156
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:185
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:86
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:141
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:179
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php:114
 msgid "Currency"
 msgstr ""
@@ -493,8 +493,8 @@ msgstr ""
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:95
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:131
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-debug-bar-panel.php:137
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:135
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:469
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:173
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:506
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php:79
 msgid "The selected product type is not supported."
 msgstr ""
@@ -511,7 +511,7 @@ msgstr ""
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:147
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:174
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:1255
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:134
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:172
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php:95
 msgid "There is no price history recorded."
 msgstr ""
@@ -519,7 +519,7 @@ msgstr ""
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:153
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:181
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:1262
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:137
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:175
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php:110
 msgid "Regular Price"
 msgstr ""
@@ -527,13 +527,13 @@ msgstr ""
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:154
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:182
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce.php:1263
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:138
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:176
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php:111
 msgid "Sale Price"
 msgstr ""
 
 #: includes/iworks/omnibus/integration/class-iworks-omnibus-integration-debug-bar-panel.php:183
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:139
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:177
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php:112
 msgid "Days"
 msgstr ""
@@ -1221,69 +1221,69 @@ msgstr ""
 msgid "There is no saved prices for id: %d."
 msgstr ""
 
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:80
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:118
 msgid "Price log"
 msgstr ""
 
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:85
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:123
 msgid "Show the Omnibus price history of this product"
 msgstr ""
 
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:131
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:169
 msgid "Omnibus price log"
 msgstr ""
 
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:132
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:421
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:515
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:170
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:457
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:576
 msgid "Close"
 msgstr ""
 
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:133
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:171
 msgid "Failed to load the price log."
 msgstr ""
 
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:142
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:180
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php:115
 msgid "Source"
 msgstr ""
 
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:143
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:181
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php:117
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php:243
 msgid "Wrong price"
 msgstr ""
 
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:144
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:182
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php:138
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php:142
 msgid "Omnibus lowest price"
 msgstr ""
 
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:145
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:183
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php:181
 msgid "Excluded from the lowest price"
 msgstr ""
 
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:146
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:184
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php:171
 msgid "restore"
 msgstr ""
 
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:147
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:185
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php:171
 msgid "wrong price"
 msgstr ""
 
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:148
-msgid "Showing the 10 most recent entries. Older history is available in the Pro version."
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:186
+msgid "Showing the 10 most recent entries, plus the lowest prices. Older history is available in the Pro version."
 msgstr ""
 
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:510
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:571
 msgid "Wrong price is a Pro feature"
 msgstr ""
 
-#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:511
+#: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:572
 msgid "Marking a price entry as wrong and excluding it from the lowest price calculation is available in the Pro version. Your price history is safe and stays exactly as it is."
 msgstr ""
 

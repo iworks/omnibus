@@ -326,7 +326,7 @@ class iworks_omnibus_wpml_multicurrency {
 	 * @since 4.0.0
 	 */
 	private function get_plugin_file(): string {
-		return dirname( __DIR__, 2 ) . '/omnibus.php';
+		return dirname( __DIR__, 3 ) . '/omnibus.php';
 	}
 
 	/**

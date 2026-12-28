@@ -35,13 +35,14 @@ class iworks_omnibus_integration_debug_bar extends iworks_omnibus_integration {
 		/**
 		 * The panel is available in the whole wp-admin: on the product
 		 * edit screen it shows the price log of the product being
-		 * edited, on other screens the plugin info.
+		 * edited, on other screens the plugin info. On the front end
+		 * it works the same way: on a single product page it shows
+		 * that product's data (via get_the_ID()), elsewhere the
+		 * plugin info. Debug Bar itself decides whether the admin bar
+		 * is shown to the user.
 		 *
 		 * @since 4.0.0
 		 */
-		if ( ! is_admin() ) {
-			return $panels;
-		}
 		include_once __DIR__ . '/class-iworks-omnibus-integration-debug-bar-panel.php';
 		$panels[] = new iworks_omnibus_integration_debug_bar_panel();
 		return $panels;

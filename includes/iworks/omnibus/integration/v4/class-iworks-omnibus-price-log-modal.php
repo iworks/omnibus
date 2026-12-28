@@ -42,18 +42,56 @@ class iworks_omnibus_price_log_modal {
 	}
 
 	/**
-	 * Is this a product screen with the modal available? Only the
-	 * product edit screen in wp-admin, for users allowed to manage
-	 * the log. The frontend has no admin bar node.
+	 * May the current user open the price log? Administrators and
+	 * shop managers by default, changeable with a filter.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param bool $can Whether the user may open the price log.
+	 */
+	private function user_can_manage_log() {
+		/**
+		 * Who may open the price log modal (and its admin bar node).
+		 * Defaults to administrators and shop managers.
+		 *
+		 * @since 4.0.0
+		 *
+		 * @param bool $can Whether the user may open the price log.
+		 */
+		return (bool) apply_filters(
+			'iworks/omnibus/price_log/user_can_manage',
+			current_user_can( 'manage_options' ) || current_user_can( 'manage_woocommerce' )
+		);
+	}
+
+	/**
+	 * Is this a product screen with the modal available? The product
+	 * edit screen in wp-admin, or a single product on the front end,
+	 * for users allowed to manage the log.
 	 *
 	 * @since 4.0.0
 	 */
 	private function is_product_screen() {
-		if ( ! is_admin() || ! current_user_can( 'manage_options' ) ) {
+		if ( ! $this->user_can_manage_log() ) {
 			return false;
 		}
-		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		return (bool) ( $screen && 'product' === $screen->post_type && in_array( $screen->base, array( 'post', 'post-new' ), true ) );
+		if ( is_admin() ) {
+			$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+			return (bool) ( $screen && 'product' === $screen->post_type && in_array( $screen->base, array( 'post', 'post-new' ), true ) );
+		}
+		return is_singular( 'product' );
+	}
+
+	/**
+	 * May the modal (markup + script) be printed on this request? The
+	 * wp-admin product edit screen, and a front-end single product
+	 * page where the Debug Bar panel offers the "Open price log"
+	 * button. Same surface as the admin bar node.
+	 *
+	 * @since 4.0.0
+	 */
+	private function is_modal_available() {
+		return $this->is_product_screen();
 	}
 
 	/**
@@ -95,7 +133,7 @@ class iworks_omnibus_price_log_modal {
 	 * @since 4.0.0
 	 */
 	public function action_print_modal() {
-		if ( ! $this->is_product_screen() ) {
+		if ( ! $this->is_modal_available() ) {
 			return;
 		}
 		$post_id = function_exists( 'get_current_screen' ) && null !== get_current_screen() ? ( isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0 ) : get_the_ID(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -145,7 +183,7 @@ class iworks_omnibus_price_log_modal {
 				'restored'    => __( 'Excluded from the lowest price', 'omnibus' ),
 				'restore'     => __( 'restore', 'omnibus' ),
 				'excluded'    => __( 'wrong price', 'omnibus' ),
-				'more'        => __( 'Showing the 10 most recent entries. Older history is available in the Pro version.', 'omnibus' ),
+				'more'        => __( 'Showing the 10 most recent entries, plus the lowest prices. Older history is available in the Pro version.', 'omnibus' ),
 				'buy'         => __( 'Buy Omnibus Pro', 'omnibus' ),
 				'proUrl'      => 'https://premium.iworks.pl/product/omnibus-pro/',
 			),
@@ -219,7 +257,9 @@ class iworks_omnibus_price_log_modal {
 						tr.title = config.i18n.lowest;
 						lowestMark = true;
 					}
-					tr.appendChild(el("td", null, String(row.omnibus_id)));
+					tr.appendChild(el("td", null, row.price_sale_from));
+					tr.appendChild(el("td", null, String(row.days)));
+					tr.appendChild(el("td", null, row.currency || "\\u2014"));
 					function lowestStar() {
 						var star = document.createElement("strong");
 						star.style.color = "#d63638";
@@ -246,10 +286,6 @@ class iworks_omnibus_price_log_modal {
 						}
 						tr.appendChild(saleCell);
 					}
-					tr.appendChild(el("td", null, String(row.days)));
-					tr.appendChild(el("td", null, row.price_sale_from));
-					tr.appendChild(el("td", null, row.currency || "\\u2014"));
-					tr.appendChild(el("td", null, row.source || "\\u2014"));
 					var td = document.createElement("td");
 					var a = el("a", "omnibus-exclude-row", row.excluded ? config.i18n.restore : config.i18n.excluded);
 					a.href = "#";
@@ -269,7 +305,7 @@ class iworks_omnibus_price_log_modal {
 					var tr = document.createElement("tr");
 					tr.style.opacity = ".6";
 					var td = document.createElement("td");
-					td.colSpan = 8;
+					td.colSpan = 6;
 					var who = row.excluded_by_login || "";
 					var when = row.excluded_at || "";
 					td.textContent = config.i18n.restored + ": " + (row.note || "") + (who || when ? " (" + [who, when].filter(Boolean).join(", ") + ")" : "");
@@ -294,7 +330,7 @@ class iworks_omnibus_price_log_modal {
 						var table = el("table", "widefat fixed striped debug-bar-wp-query-list");
 						var thead = document.createElement("thead");
 						var hrow = document.createElement("tr");
-						[config.i18n.id, config.i18n.regular, config.i18n.sale, config.i18n.days, config.i18n.date, config.i18n.currency, config.i18n.source, config.i18n.wrong].forEach(function(label) {
+						[config.i18n.date, config.i18n.days, config.i18n.currency, config.i18n.regular, config.i18n.sale, config.i18n.wrong].forEach(function(label) {
 							var th = el("th", null, label);
 							hrow.appendChild(th);
 						});
@@ -428,13 +464,14 @@ class iworks_omnibus_price_log_modal {
 	 * AJAX handler: serve the price log data for one product as JSON;
 	 * rendering happens on the browser side.
 	 *
-	 * Security: requires the manage_options capability (403 JSON error
-	 * otherwise) and a valid `omnibus-price-log-modal` nonce.
+	 * Security: requires the manage_options or manage_woocommerce
+	 * capability (403 JSON error otherwise) and a valid
+	 * `omnibus-price-log-modal` nonce.
 	 *
 	 * @since 4.0.0
 	 */
 	public function action_wp_ajax_iworks_omnibus_get_price_log() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! $this->user_can_manage_log() ) {
 			wp_send_json_error( array( 'message' => esc_html__( 'Failed Security Check', 'omnibus' ) ), 403 );
 		}
 		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
@@ -479,7 +516,7 @@ class iworks_omnibus_price_log_modal {
 		if ( ! $is_pro ) {
 			foreach ( $groups as $key => $group ) {
 				if ( count( $group['rows'] ) > 10 ) {
-					$groups[ $key ]['rows'] = array_slice( $group['rows'], 0, 10 );
+					$groups[ $key ]['rows'] = $this->limit_free_rows( $group['rows'] );
 					$truncated              = true;
 				}
 			}
@@ -495,6 +532,30 @@ class iworks_omnibus_price_log_modal {
 				'excludeNonce' => $is_pro ? wp_create_nonce( 'omnibus-exclude-log-row' ) : null,
 			)
 		);
+	}
+
+	/**
+	 * The free flavor shows the 10 most recent entries per group -
+	 * plus the Omnibus lowest-price rows, which are the whole point
+	 * of the log: they are always shown, even when they are older
+	 * than the limit.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param array[] $rows Log rows, newest first.
+	 * @return array[] Limited rows.
+	 */
+	public function limit_free_rows( array $rows ) {
+		$kept     = array_slice( $rows, 0, 10 );
+		$kept_ids = wp_list_pluck( $kept, 'omnibus_id' );
+		foreach ( $rows as $row ) {
+			if ( empty( $row['lowest'] ) || in_array( $row['omnibus_id'], $kept_ids, true ) ) {
+				continue;
+			}
+			$kept[]     = $row;
+			$kept_ids[] = $row['omnibus_id'];
+		}
+		return $kept;
 	}
 
 	/**

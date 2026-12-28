@@ -108,6 +108,19 @@ function get_option( $name, $default = false ) {
 	return array_key_exists( $name, $GLOBALS['__test_options'] ) ? $GLOBALS['__test_options'][ $name ] : $default;
 }
 
+/**
+ * Plucks a field from a list of arrays/objects (core helper).
+ *
+ * @since 4.0.0
+ */
+function wp_list_pluck( $list, $field ) {
+	$values = array();
+	foreach ( $list as $item ) {
+		$values[] = is_object( $item ) ? $item->$field : $item[ $field ];
+	}
+	return $values;
+}
+
 function update_option( $name, $value ) {
 	$GLOBALS['__test_options'][ $name ] = $value;
 	return true;
@@ -236,6 +249,9 @@ require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class
 // Free-flavor WPML multicurrency detection (no dependencies beyond the
 // stubs above).
 require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/class-iworks-omnibus-wpml-multicurrency.php';
+
+// The price log modal: the free-flavor row limit is tested directly.
+require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php';
 
 /**
  * Meta recording stubs: add/update/get post meta are recorded in a global

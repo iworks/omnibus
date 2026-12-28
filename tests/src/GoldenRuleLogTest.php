@@ -374,4 +374,49 @@ final class GoldenRuleLogTest extends TestCase {
 		$this->assertStringContainsString( 'left join wp_posts p on p.ID = t.post_id', $sql, 'orphans are found by a posts-table join' );
 		$this->assertStringContainsString( 'limit 500', $sql, 'the orphan scan is bounded' );
 	}
+
+	/**
+	 * The free-flavor limit keeps the 10 most recent rows and always
+	 * appends the Omnibus lowest-price rows, even when they fall
+	 * outside the limit.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_limit_free_rows_keeps_lowest_price_rows(): void {
+		$method = new ReflectionMethod( 'iworks_omnibus_price_log_modal', 'limit_free_rows' );
+		$rows   = array();
+		for ( $i = 1; $i <= 13; $i++ ) {
+			$rows[] = array( 'omnibus_id' => $i, 'price_regular' => 100, 'lowest' => false );
+		}
+		// the oldest rows (12, 13) hold the per-currency lowest price
+		$rows[11]['lowest'] = true;
+		$rows[12]['lowest'] = true;
+		$kept = $method->invoke( new iworks_omnibus_price_log_modal(), $rows );
+		$ids  = wp_list_pluck( $kept, 'omnibus_id' );
+		$this->assertCount( 12, $kept, '10 recent rows + 2 lowest rows are kept' );
+		$this->assertNotContains( 11, $ids, 'row 11 (not recent, not lowest) is dropped' );
+		$this->assertContains( 12, $ids, 'the lowest row outside the limit survives' );
+		$this->assertContains( 13, $ids, 'the lowest row outside the limit survives' );
+		$this->assertSame( array( 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 ), array_slice( $ids, 0, 10 ), 'the 10 most recent rows come first' );
+	}
+
+	/**
+	 * A lowest-price row already inside the limit is not duplicated.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_limit_free_rows_does_not_duplicate(): void {
+		$method = new ReflectionMethod( 'iworks_omnibus_price_log_modal', 'limit_free_rows' );
+		$rows   = array();
+		for ( $i = 1; $i <= 12; $i++ ) {
+			$rows[] = array( 'omnibus_id' => $i, 'lowest' => ( 3 === $i ) );
+		}
+		$kept = $method->invoke( new iworks_omnibus_price_log_modal(), $rows );
+		$this->assertCount( 10, $kept, 'the lowest row is inside the limit, so nothing is appended' );
+		$ids    = wp_list_pluck( $kept, 'omnibus_id' );
+		$counts = array_count_values( $ids );
+		foreach ( $counts as $count ) {
+			$this->assertSame( 1, $count, 'no duplicate ids' );
+		}
+	}
 }
