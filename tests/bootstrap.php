@@ -178,6 +178,7 @@ class FakeWpdb {
 	public $prefix        = 'wp_';
 	public $postmeta      = 'wp_postmeta';
 	public $options       = 'wp_options';
+	public $posts         = 'wp_posts';
 	public $iworks_omnibus = 'wp_iworks_omnibus';
 
 	public function prepare( $query, ...$args ) {
@@ -552,6 +553,32 @@ class WP_Post {
 	public function __construct( $id ) {
 		$this->ID = (int) $id;
 	}
+}
+
+/**
+ * Cron stubs: record scheduling calls instead of touching cron state.
+ *
+ * @since 4.0.0
+ */
+$GLOBALS['__test_cron_events'] = array();
+
+function wp_next_scheduled( $hook ) {
+	return $GLOBALS['__test_cron_events'][ $hook ] ?? false;
+}
+
+function wp_schedule_event( $timestamp, $recurrence, $hook ) {
+	$GLOBALS['__test_cron_events'][ $hook ] = $timestamp;
+	return true;
+}
+
+function wp_unschedule_event( $timestamp, $hook, $args = array() ) {
+	unset( $GLOBALS['__test_cron_events'][ $hook ] );
+	return true;
+}
+
+function wp_clear_scheduled_hook( $hook, $args = array() ) {
+	unset( $GLOBALS['__test_cron_events'][ $hook ] );
+	return true;
 }
 
 /**

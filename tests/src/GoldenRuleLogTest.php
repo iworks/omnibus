@@ -299,4 +299,59 @@ final class GoldenRuleLogTest extends TestCase {
 		$method->invoke( $plugin, 5284, null );
 		$this->assertSame( $queries_before, count( $this->wpdb->queries ), 'no query runs without a post object' );
 	}
+
+	/** Anonymous subclass exposing the cron callback. */
+	private function plugin() {
+		return ( new ReflectionClass( 'iworks_omnibus' ) )->newInstanceWithoutConstructor();
+	}
+
+	/**
+	 * The weekly maintenance deletes nothing when "Delete Log Items" is
+	 * disabled.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_cron_retention_disabled_deletes_nothing(): void {
+		$GLOBALS['__test_options']['_iwo_price_lowest_allow_to_delete'] = false;
+		$method = new ReflectionMethod( 'iworks_omnibus', 'action_cron_delete_old_prices' );
+		$method->invoke( $this->plugin() );
+		foreach ( $this->wpdb->queries as $sql ) {
+			$this->assertStringNotContainsString( 'delete from wp_iworks_omnibus where price_sale_from', $sql, 'no retention delete when disabled' );
+		}
+	}
+
+	/**
+	 * The retention threshold is clamped to the directive's 30-day
+	 * minimum.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_cron_retention_clamps_to_30_days(): void {
+		$GLOBALS['__test_options']['_iwo_price_lowest_allow_to_delete'] = true;
+		$GLOBALS['__test_options']['_iwo_price_lowest_delete_years']    = 1;
+		$method = new ReflectionMethod( 'iworks_omnibus', 'action_cron_delete_old_prices' );
+		$this->wpdb->next_col = array();
+		$method->invoke( $this->plugin() );
+		$expected = gmdate( 'Y-m-d H:i:s', time() - 365 * DAY_IN_SECONDS );
+		$sql      = implode( "\n", $this->wpdb->queries );
+		$this->assertStringContainsString( "delete from wp_iworks_omnibus where price_sale_from < '$expected'", $sql, 'the "Delete After" years set the threshold' );
+	}
+
+	/**
+	 * Orphaned entries (posts missing from wp_posts) are deleted, and
+	 * only them.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_cron_purges_orphaned_entries(): void {
+		$GLOBALS['__test_options']['_iwo_price_lowest_allow_to_delete'] = true;
+		$GLOBALS['__test_options']['_iwo_price_lowest_delete_years']    = 0;
+		$this->wpdb->next_col = array( '999901', '999902' );
+		$method = new ReflectionMethod( 'iworks_omnibus', 'action_cron_delete_old_prices' );
+		$method->invoke( $this->plugin() );
+		$sql = implode( "\n", $this->wpdb->queries );
+		$this->assertStringContainsString( 'delete from wp_iworks_omnibus where post_id in ( 999901, 999902 )', $sql, 'only the missing products\' rows are deleted' );
+		$this->assertStringContainsString( 'left join wp_posts p on p.ID = t.post_id', $sql, 'orphans are found by a posts-table join' );
+		$this->assertStringContainsString( 'limit 500', $sql, 'the orphan scan is bounded' );
+	}
 }

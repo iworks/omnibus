@@ -221,6 +221,7 @@ Project maintained on github at [iworks/omnibus](PLUGIN_GITHUB_WEBSITE).
 * Changing the regular price in the middle of a promotion no longer changes the reported lowest price: the window counts from the promotion start.
 * The end of a scheduled promotion is now recorded: the return to the regular price gets its own log entry, so the next promotion, even at the same price, is logged too.
 * The price log is deleted when a product is permanently deleted; trashed products keep their history and can be published again with the Omnibus data intact.
+* A weekly maintenance task removes entries of the configured retention period ("Delete Log Items") and clears orphaned entries of products that no longer exist.
 * The product edit "Date" field shows the real date of the lowest price from the log instead of the current date.
 * The Omnibus message `{when}` and `{timestamp}` placeholders are now replaced with the date of the lowest price.
 * The Advanced settings page saves correctly again.

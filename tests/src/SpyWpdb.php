@@ -99,4 +99,12 @@ class SpyWpdb extends FakeWpdb {
 				return "'" . addslashes( (string) $value ) . "'";
 		}
 	}
+
+	/** Configurable result for the next get_col() call. */
+	public $next_col = array();
+
+	public function get_col( $query = null ) {
+		$this->queries[] = (string) $query;
+		return $this->next_col;
+	}
 }

@@ -63,6 +63,13 @@ class iworks_omnibus {
 	 */
 	private string $option_name_activated_at = 'iworks_omnibus_activated_at';
 
+	/**
+	 * Cron hook name: weekly price log maintenance.
+	 *
+	 * @since 4.0.0
+	 */
+	const CRON_HOOK = 'iworks_omnibus_delete_old_prices';
+
 	public function __construct() {
 		/**
 		 * add database table name
@@ -144,6 +151,14 @@ class iworks_omnibus {
 		 * @since 4.0.0
 		 */
 		add_action( 'deleted_post', array( $this, 'action_deleted_post_delete_price_log' ), 10, 2 );
+		/**
+		 * weekly price log maintenance: retention cleanup and orphaned
+		 * entries without products
+		 *
+		 * @since 4.0.0
+		 */
+		add_action( self::CRON_HOOK, array( $this, 'action_cron_delete_old_prices' ) );
+		add_action( 'admin_init', array( $this, 'action_admin_init_schedule_maintenance' ), 30 );
 		/**
 		 * i18n
 		 *
@@ -967,7 +982,105 @@ class iworks_omnibus {
 		add_option( $this->option_name_activated_at, time() );
 		delete_option( '_iwo_price_lowest_delete' );
 		$this->db_install();
+		$this->schedule_maintenance();
 		do_action( 'iworks/omnibus/register_activation_hook' );
+	}
+
+	/**
+	 * Schedule the weekly price log maintenance.
+	 *
+	 * @since 4.0.0
+	 */
+	private function schedule_maintenance() {
+		if ( false !== wp_next_scheduled( self::CRON_HOOK ) ) {
+			return;
+		}
+		wp_schedule_event( time() + HOUR_IN_SECONDS, 'weekly', self::CRON_HOOK );
+	}
+
+	/**
+	 * Re-schedule the weekly price log maintenance if the event is
+	 * missing: installs updated to 4.0.0 without re-activation, or a
+	 * cron entry cleared by a cache flush.
+	 *
+	 * @since 4.0.0
+	 */
+	public function action_admin_init_schedule_maintenance() {
+		$this->schedule_maintenance();
+	}
+
+	/**
+	 * Weekly price log maintenance.
+	 *
+	 * Two jobs, both running without a logged-in user (no capability
+	 * checks; the stored settings are the only authority):
+	 *
+	 * 1. delete entries older than the retention period configured on
+	 *    the WooCommerce settings page ("Delete Log Items" +
+	 *    "Delete After N years"; the period is never below 30 days per
+	 *    the Omnibus directive),
+	 * 2. purge entries of posts that no longer exist - orphans the
+	 *    deleted_post cleanup cannot see (database-level deletes,
+	 *    migration leftovers, imported data).
+	 *
+	 * @since 4.0.0
+	 */
+	public function action_cron_delete_old_prices() {
+		global $wpdb;
+		/**
+		 * Retention: only when "Delete Log Items" is enabled. The
+		 * "Delete After" years are clamped to the directive's 30-day
+		 * minimum.
+		 *
+		 * @since 4.0.0
+		 *
+		 * @param int $days Retention in days; 0 disables the cleanup.
+		 */
+		$days = 0;
+		if ( get_option( '_iwo_price_lowest_allow_to_delete' ) ) {
+			$years = (int) get_option( '_iwo_price_lowest_delete_years', 2 );
+			if ( $years > 0 ) {
+				$days = max( 30, $years * 365 );
+			}
+		}
+		$days = (int) apply_filters( 'iworks/omnibus/log/retention_days', $days );
+		if ( $days > 0 ) {
+			$days  = max( 30, $days );
+			$query = $wpdb->prepare(
+				"delete from $wpdb->iworks_omnibus where price_sale_from < %s",
+				gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS )
+			);
+			$wpdb->query( $query );
+		}
+		/**
+		 * Orphaned entries: post IDs missing from the posts table.
+		 * Posts of any status count as existing, so a trashed product
+		 * keeps its history.
+		 *
+		 * @since 4.0.0
+		 */
+		$batch_size = (int) apply_filters( 'iworks/omnibus/log/orphan_batch_size', 500 );
+		$orphans    = $wpdb->get_col(
+			$wpdb->prepare(
+				"select distinct t.post_id
+				from $wpdb->iworks_omnibus t
+				left join $wpdb->posts p on p.ID = t.post_id
+				where p.ID is null
+				limit %d",
+				$batch_size
+			)
+		);
+		if ( empty( $orphans ) ) {
+			return;
+		}
+		$orphans = array_map( 'intval', $orphans );
+		$wpdb->query(
+			sprintf(
+				'delete from %s where post_id in ( %s )',
+				$wpdb->iworks_omnibus,
+				implode( ', ', $orphans )
+			)
+		);
 	}
 
 	/**
@@ -977,6 +1090,16 @@ class iworks_omnibus {
 	 */
 	public function register_deactivation_hook() {
 		do_action( 'iworks/omnibus/register_deactivation_hook' );
+		/**
+		 * No maintenance while the plugin is inactive; the schedule is
+		 * re-created lazily on the next activation or admin request.
+		 *
+		 * @since 4.0.0
+		 */
+		$timestamp = wp_next_scheduled( self::CRON_HOOK );
+		if ( false !== $timestamp ) {
+			wp_unschedule_event( $timestamp, self::CRON_HOOK );
+		}
 	}
 
 	/**
