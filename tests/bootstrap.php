@@ -57,6 +57,9 @@ function esc_url( $url ) {
 }
 
 function add_action( ...$args ) {
+	if ( isset( $args[0], $args[1] ) && 'init' === $args[0] && is_array( $args[1] ) && isset( $args[1][1] ) ) {
+		$GLOBALS['__test_actions'][] = array( $args[0], array( $args[1][1] ) );
+	}
 	return true;
 }
 
@@ -250,6 +253,10 @@ require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class
 // stubs above).
 require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/class-iworks-omnibus-wpml-multicurrency.php';
 
+// The post-type base class: the update-or-delete meta helper is tested
+// directly.
+require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/post-types/class-iworks-omnibus-post-type.php';
+
 // The price log modal: the free-flavor row limit is tested directly.
 require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php';
 
@@ -281,16 +288,17 @@ function get_post_meta( $post_id, $key = '', $single = false ) {
 }
 
 function add_post_meta( $post_id, $key, $value, $unique = false ) {
-	$GLOBALS['__test_meta'][] = array( $post_id, $key, $value );
+	$GLOBALS['__test_meta'][] = array( $post_id, $key, $value, 'add_post_meta' );
 	return true;
 }
 
 function update_post_meta( $post_id, $key, $value, $prev = '' ) {
-	$GLOBALS['__test_meta'][] = array( $post_id, $key, $value );
+	$GLOBALS['__test_meta'][] = array( $post_id, $key, $value, 'update_post_meta' );
 	return true;
 }
 
 function delete_post_meta( $post_id, $key ) {
+	$GLOBALS['__test_meta'][] = array( $post_id, $key, 'deleted', 'delete_post_meta' );
 	return true;
 }
 
