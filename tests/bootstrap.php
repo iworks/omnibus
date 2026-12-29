@@ -134,7 +134,7 @@ function wp_list_pluck( $list, $field ) {
 
 function update_option( $name, $value ) {
 	$GLOBALS['__test_options'][ $name ] = $value;
-	return true;
+	return empty( $GLOBALS['__test_update_option_fails'] );
 }
 
 function delete_option( $name ) {
@@ -278,6 +278,10 @@ require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class
 // The v4 logger bridge: the log-array filter is tested directly.
 require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/class-iworks-omnibus-logger-v4.php';
 
+// The abstract migration base: paths and the status helper are tested
+// directly.
+require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/class-iworks-omnibus-migration.php';
+
 /**
  * Meta recording stubs: add/update/get post meta are recorded in a global
  * array so tests can assert what would be stored.
@@ -330,6 +334,10 @@ function get_current_user_id() {
 
 function sanitize_text_field( $value ) {
 	return trim( preg_replace( '/[\r\n\t ]+/', ' ', (string) $value ) );
+}
+
+function sanitize_file_name( $name ) {
+	return preg_replace( '/[^A-Za-z0-9_\-.]/', '', (string) $name );
 }
 
 function get_userdata( $user_id ) {
