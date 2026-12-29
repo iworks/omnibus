@@ -275,6 +275,9 @@ require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class
 // The v4 commons integration: the shutdown cleanup is tested directly.
 require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-commons.php';
 
+// The v4 logger bridge: the log-array filter is tested directly.
+require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/class-iworks-omnibus-logger-v4.php';
+
 /**
  * Meta recording stubs: add/update/get post meta are recorded in a global
  * array so tests can assert what would be stored.
