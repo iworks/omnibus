@@ -22,6 +22,7 @@
  */
 
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -311,7 +312,8 @@ final class GoldenRuleLogTest extends TestCase {
 	 *
 	 * @since 4.0.0
 	 */
-	public function test_cron_retention_disabled_deletes_nothing(): void {
+	#[TestDox('WP-Cron retention disabled deletes nothing')]
+	public function test_WP_Cron_retention_disabled_deletes_nothing(): void {
 		$GLOBALS['__test_options']['_iwo_price_lowest_allow_to_delete'] = false;
 		$method = new ReflectionMethod( 'iworks_omnibus', 'action_cron_delete_old_prices' );
 		$method->invoke( $this->plugin() );
@@ -326,7 +328,8 @@ final class GoldenRuleLogTest extends TestCase {
 	 *
 	 * @since 4.0.0
 	 */
-	public function test_cron_retention_clamps_to_30_days(): void {
+	#[TestDox('WP-Cron retention clamps to 30 days')]
+	public function test_WP_Cron_retention_clamps_to_30_days(): void {
 		$GLOBALS['__test_options']['_iwo_price_lowest_allow_to_delete'] = true;
 		$GLOBALS['__test_options']['_iwo_price_lowest_delete_years']    = 1;
 		$method = new ReflectionMethod( 'iworks_omnibus', 'action_cron_delete_old_prices' );
@@ -345,7 +348,8 @@ final class GoldenRuleLogTest extends TestCase {
 	 *
 	 * @since 4.0.0
 	 */
-	public function test_cron_retention_keeps_the_newest_row(): void {
+	#[TestDox('WP-Cron retention keeps the newest row')]
+	public function test_WP_Cron_retention_keeps_the_newest_row(): void {
 		$GLOBALS['__test_options']['_iwo_price_lowest_allow_to_delete'] = true;
 		$GLOBALS['__test_options']['_iwo_price_lowest_delete_years']    = 1;
 		$method = new ReflectionMethod( 'iworks_omnibus', 'action_cron_delete_old_prices' );
@@ -363,7 +367,8 @@ final class GoldenRuleLogTest extends TestCase {
 	 *
 	 * @since 4.0.0
 	 */
-	public function test_cron_purges_orphaned_entries(): void {
+	#[TestDox('WP-Cron purges orphaned entries')]
+	public function test_WP_Cron_purges_orphaned_entries(): void {
 		$GLOBALS['__test_options']['_iwo_price_lowest_allow_to_delete'] = true;
 		$GLOBALS['__test_options']['_iwo_price_lowest_delete_years']    = 0;
 		$this->wpdb->next_col = array( '999901', '999902' );

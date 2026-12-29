@@ -10,6 +10,7 @@
  */
 
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 
 final class SaleStartAndSourceTest extends TestCase {
@@ -52,7 +53,8 @@ final class SaleStartAndSourceTest extends TestCase {
 	}
 
 	#[RunInSeparateProcess]
-	public function test_source_is_cron(): void {
+	#[TestDox('Source is WP-Cron')]
+	public function test_source_is_WP_Cron(): void {
 		$GLOBALS['__test_is_cron'] = true;
 		$this->assertSame( 'cron', $this->invoke( $this->integration(), 'detect_source' ) );
 	}

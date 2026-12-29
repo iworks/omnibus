@@ -164,8 +164,31 @@ function wp_verify_nonce( $nonce, $action = -1 ) {
 	return isset( $GLOBALS['__test_nonces'][ $action ] ) && $GLOBALS['__test_nonces'][ $action ] === $nonce ? 1 : false;
 }
 
+function wp_create_nonce( $action = -1 ) {
+	$GLOBALS['__test_nonces'][ $action ] = 'nonce-' . $action;
+	return $GLOBALS['__test_nonces'][ $action ];
+}
+
+class WP_Admin_Bar {
+
+	/** @var array[] Recorded nodes. */
+	public $nodes = array();
+
+	public function add_node( $args ) {
+		$this->nodes[ $args['id'] ] = $args;
+	}
+
+	public function get_node( $id ) {
+		return $this->nodes[ $id ] ?? null;
+	}
+}
+
 function check_ajax_referer( $action = -1, $query_arg = false, $die = true ) {
-	return (bool) wp_verify_nonce( $_REQUEST[ $query_arg ?: '_wpnonce' ] ?? '', $action );
+	$valid = (bool) wp_verify_nonce( $_REQUEST[ $query_arg ?: '_wpnonce' ] ?? '', $action );
+	if ( ! $valid && $die ) {
+		throw new RuntimeException( 'wp_die: -1' );
+	}
+	return $valid;
 }
 
 /**
