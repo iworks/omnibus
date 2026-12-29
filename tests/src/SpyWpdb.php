@@ -21,6 +21,9 @@ class SpyWpdb extends FakeWpdb {
 	/** Configurable result for the next get_results() call. */
 	public $next_results = array();
 
+	/** Configurable insert_id reported after a query(). */
+	public $insert_id = 0;
+
 	public function get_charset_collate() {
 		return 'DEFAULT CHARACTER SET utf8mb4';
 	}

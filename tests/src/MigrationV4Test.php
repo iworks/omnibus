@@ -1,0 +1,357 @@
+<?php
+
+use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+
+/**
+ * Tests for the v4 data migration: the status caching, the admin page,
+ * the auto-complete notice and the migration batch branches. The AJAX
+ * success path is not reachable from the CLI (filter_input), only its
+ * rejection paths are covered here.
+ *
+ * @since 4.0.0
+ */
+class MigrationV4Test extends TestCase {
+
+	private $wpdb;
+
+	private $migration;
+
+	protected function setUp(): void {
+		$this->wpdb           = new SpyWpdb();
+		$GLOBALS['wpdb']      = $this->wpdb;
+		$GLOBALS['__test_options'] = array();
+		$GLOBALS['__test_meta_map'] = array();
+		$GLOBALS['__test_templates'] = array();
+		$GLOBALS['__test_management_pages'] = array();
+		$GLOBALS['__test_scripts_registered'] = array();
+		$GLOBALS['__test_scripts_enqueued'] = array();
+		$GLOBALS['__test_styles_registered'] = array();
+		$GLOBALS['__test_styles_enqueued'] = array();
+		$GLOBALS['__test_deleted_posts'] = array();
+		$GLOBALS['__test_post_types'] = array();
+		$GLOBALS['__test_caps'] = array();
+		$GLOBALS['__test_wp_query_next_posts'] = array();
+		$GLOBALS['__test_wp_counts'] = array();
+		$this->wpdb->insert_id = 0;
+		$this->wpdb->next_row  = null;
+		unset( $GLOBALS['__test_filters'], $GLOBALS['__test_screen'] );
+		$this->migration = $this->make_migration();
+	}
+
+	private function make_migration() {
+		$ref = new ReflectionClass( 'iworks_omnibus_migration_v4' );
+		return $ref->newInstanceWithoutConstructor();
+	}
+
+	private function invoke( string $method, ...$args ) {
+		$m = new ReflectionMethod( $this->migration, $method );
+		return $m->invoke( $this->migration, ...$args );
+	}
+
+	/**
+	 * A log item post as the WP_Query stub returns it.
+	 *
+	 * @since 4.0.0
+	 */
+	private function make_log_item( $id, $parent, $date = '2026-12-01 10:00:00' ) {
+		return (object) array(
+			'ID'          => $id,
+			'post_parent' => $parent,
+			'post_date'   => $date,
+		);
+	}
+
+	/**
+	 * The constructor wires the plugin action, the AJAX handler and
+	 * the status filter.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_constructor_wires_hooks(): void {
+		$migration = new iworks_omnibus_migration_v4();
+		$added     = $GLOBALS['__test_added_actions'] ?? array();
+		$this->assertArrayHasKey( 'wp_ajax_iworks_omnibus_migrate_v4', $added, 'the AJAX handler is registered' );
+		$this->assertArrayHasKey( 'iworks/omnibus/action/migration/v4/plugins_loaded', $added, 'the plugins-loaded action is registered' );
+		$this->assertArrayHasKey( 'iworks/omnibus/v4/get/migration/status', $GLOBALS['__test_filters'] ?? array(), 'the status filter is registered' );
+	}
+
+	/**
+	 * The status filter prefers the in-memory cache, then the option,
+	 * then passes the incoming status through.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_get_migration_status_cache_option_passthrough(): void {
+		$this->assertSame( 'pending', $this->migration->get_migration_status( 'pending' ), 'no option: passthrough' );
+		$GLOBALS['__test_options']['iworks_omnibus_data_migration_v4'] = 'migrated';
+		$this->assertSame( 'migrated', $this->migration->get_migration_status( 'pending' ), 'the option wins' );
+		$GLOBALS['__test_options']['iworks_omnibus_data_migration_v4'] = 'started';
+		$this->assertSame( 'migrated', $this->migration->get_migration_status( 'pending' ), 'the cached migrated status wins' );
+	}
+
+	/**
+	 * action_plugins_loaded() registers the notice and the menu hooks.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_action_plugins_loaded_registers_hooks(): void {
+		$this->migration->action_plugins_loaded();
+		$this->assertArrayHasKey( 'admin_notices', $GLOBALS['__test_added_actions'] ?? array() );
+		$this->assertArrayHasKey( 'admin_menu', $GLOBALS['__test_added_actions'] ?? array() );
+	}
+
+	/**
+	 * The migration admin page is registered under manage_options with
+	 * a load hook for its script.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_admin_page_registered(): void {
+		$this->migration->action_admin_menu_add_migration_page();
+		$this->assertArrayHasKey( 'omnibus-migration-v4', $GLOBALS['__test_management_pages'], 'the page is added' );
+	}
+
+	/**
+	 * The migration admin page loads its script and style.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_admin_page_loads_assets(): void {
+		$this->migration->action_load_omnibus_migration_admin_page();
+		$this->assertArrayHasKey( 'action_load_omnibus_migration_admin_page', $GLOBALS['__test_scripts_registered'] );
+		$this->assertContains( 'action_load_omnibus_migration_admin_page', $GLOBALS['__test_scripts_enqueued'] );
+		$this->assertArrayHasKey( 'action_load_omnibus_migration_admin_page', $GLOBALS['__test_styles_registered'] );
+		$this->assertContains( 'action_load_omnibus_migration_admin_page', $GLOBALS['__test_styles_enqueued'] );
+	}
+
+	/**
+	 * The migration page template receives the count and the status.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_admin_page_template_args(): void {
+		$GLOBALS['__test_wp_counts']['iw_omnibus_price_log'] = array( 'publish' => 4, 'trash' => 1 );
+		$GLOBALS['__test_options']['iworks_omnibus_data_migration_v4'] = 'started';
+		$this->migration->callback_omnibus_migration();
+		$this->assertCount( 1, $GLOBALS['__test_templates'], 'the admin page template is loaded' );
+		$args = $GLOBALS['__test_templates'][0][1];
+		$this->assertSame( 5, $args['count'], 'all post statuses count' );
+		$this->assertSame( 'started', $args['status'] );
+	}
+
+	/**
+	 * With nothing left to migrate the notice auto-completes the
+	 * migration and loads no template.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_notice_auto_completes_at_zero(): void {
+		$GLOBALS['__test_wp_counts']['iw_omnibus_price_log'] = array( 'publish' => 0 );
+		$this->migration->action_admin_notices_show_migration_message();
+		$this->assertSame( 'migrated', get_option( 'iworks_omnibus_data_migration_v4' ), 'auto-migrated' );
+		$this->assertCount( 0, $GLOBALS['__test_templates'], 'no message' );
+	}
+
+	/**
+	 * With fields left, only the dashboard sees the message.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_notice_dashboard_only(): void {
+		$GLOBALS['__test_wp_counts']['iw_omnibus_price_log'] = array( 'publish' => 3 );
+		$GLOBALS['__test_screen'] = (object) array( 'base' => 'edit' );
+		$this->migration->action_admin_notices_show_migration_message();
+		$this->assertCount( 0, $GLOBALS['__test_templates'], 'no message off the dashboard' );
+		$GLOBALS['__test_screen'] = (object) array( 'base' => 'dashboard' );
+		$this->migration->action_admin_notices_show_migration_message();
+		$this->assertCount( 1, $GLOBALS['__test_templates'], 'the dashboard gets the message' );
+	}
+
+	/**
+	 * The AJAX handler rejects a user without manage_options with a
+	 * 403 JSON error.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_ajax_rejects_without_capability(): void {
+		$GLOBALS['__test_caps']['manage_options'] = false;
+		try {
+			$this->migration->action_wp_ajax_iworks_omnibus_migrate();
+			$this->fail( 'expected the 403 JSON error' );
+		} catch ( SendJsonException $e ) {
+			$this->assertFalse( $e->success );
+			$this->assertSame( 403, $e->status_code );
+		}
+	}
+
+	/**
+	 * The AJAX handler rejects an invalid nonce (the nonce always
+	 * fails on the CLI: filter_input cannot be fed).
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_ajax_rejects_invalid_nonce(): void {
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		try {
+			$this->migration->action_wp_ajax_iworks_omnibus_migrate();
+			$this->fail( 'expected the nonce JSON error' );
+		} catch ( SendJsonException $e ) {
+			$this->assertFalse( $e->success );
+			$this->assertSame( 200, $e->status_code, 'the nonce error has no custom status' );
+		}
+	}
+
+	/**
+	 * The batch deletes a log item whose parent post no longer has a
+	 * type (missing product).
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_batch_deletes_item_with_missing_parent(): void {
+		$GLOBALS['__test_wp_query_next_posts'] = array( array( $this->make_log_item( 9001, 5515 ) ) );
+		$this->invoke( 'batch' );
+		$this->assertSame( array( 9001 ), $GLOBALS['__test_deleted_posts'], 'the orphan log item is deleted' );
+		$this->assertSame( array(), $this->wpdb->inserts );
+	}
+
+	/**
+	 * The batch deletes a log item with no prices at all.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_batch_deletes_item_without_prices(): void {
+		$GLOBALS['__test_post_types'][5515]   = 'product';
+		$GLOBALS['__test_wp_query_next_posts'] = array( array( $this->make_log_item( 9002, 5515 ) ) );
+		$this->invoke( 'batch' );
+		$this->assertSame( array( 9002 ), $GLOBALS['__test_deleted_posts'], 'the empty log item is deleted' );
+	}
+
+	/**
+	 * The batch falls back to the "price" meta when "price_regular" is
+	 * missing, and inserts the row without the sale price, keeping the
+	 * LearnPress origin mapping.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_batch_inserts_regular_only_row(): void {
+		$GLOBALS['__test_post_types'][5515] = 'lp_course';
+		$GLOBALS['__test_meta_map'][9003] = array(
+			'price' => array( '75.50' ),
+		);
+		$GLOBALS['__test_wp_query_next_posts'] = array( array( $this->make_log_item( 9003, 5515 ) ) );
+		$this->wpdb->insert_id = 1;
+		$this->invoke( 'batch' );
+		$this->assertSame( array( 9003 ), $GLOBALS['__test_deleted_posts'], 'the item is deleted after a successful insert' );
+		$insert = '';
+		foreach ( $this->wpdb->queries as $query ) {
+			if ( str_contains( $query, 'insert into' ) ) {
+				$insert = $query;
+			}
+		}
+		$this->assertStringContainsString( 'learnpress', $insert, 'the lp_course type maps to learnpress' );
+		$this->assertStringContainsString( '75.5', $insert, 'the fallback price meta is used' );
+		$this->assertStringNotContainsString( 'price_sale,', $insert, 'no sale price column (price_sale_from is fine)' );
+	}
+
+	/**
+	 * The batch deletes an already imported row (same prices in the
+	 * table) instead of duplicating it.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_batch_skips_already_imported_row(): void {
+		$GLOBALS['__test_post_types'][5515] = 'product';
+		$GLOBALS['__test_meta_map'][9004] = array(
+			'price_regular' => array( '100' ),
+			'price_sale'    => array( '80' ),
+		);
+		$GLOBALS['__test_wp_query_next_posts'] = array( array( $this->make_log_item( 9004, 5515 ) ) );
+		$this->wpdb->next_row = array(
+			'post_id'       => '5515',
+			'price_regular' => '100.00',
+			'price_sale'    => '80.00',
+		);
+		$this->invoke( 'batch' );
+		$this->assertSame( array( 9004 ), $GLOBALS['__test_deleted_posts'], 'the duplicate is deleted, not imported' );
+		$this->assertSame( array(), $this->wpdb->inserts, 'nothing inserted' );
+	}
+
+	/**
+	 * The batch inserts a row with both prices for a WooCommerce
+	 * product, defaulting the currency and the user.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_batch_inserts_row_with_both_prices(): void {
+		$GLOBALS['__test_post_types'][5515] = 'product_variation';
+		$GLOBALS['__test_meta_map'][9005] = array(
+			'price_regular' => array( '120' ),
+			'price_sale'    => array( '99.99' ),
+		);
+		$GLOBALS['__test_wp_query_next_posts'] = array( array( $this->make_log_item( 9005, 5515 ) ) );
+		$this->wpdb->insert_id = 777;
+		$this->invoke( 'batch' );
+		$this->assertSame( array( 9005 ), $GLOBALS['__test_deleted_posts'], 'the item is deleted after the insert' );
+		$sql = implode( "\n", $this->wpdb->queries );
+		$this->assertStringContainsString( 'woocommerce', $sql, 'the variation maps to woocommerce' );
+		$this->assertStringContainsString( '99.99', $sql, 'the sale price is stored' );
+		$this->assertStringContainsString( "'USD'", $sql, 'the store currency is the default' );
+		$this->assertStringContainsString( ', 1,', $sql, 'the current user is the default' );
+	}
+
+	/**
+	 * The batch keeps the log item when the insert did not happen
+	 * (no insert_id reported).
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_batch_keeps_item_when_insert_fails(): void {
+		$GLOBALS['__test_post_types'][5515] = 'product';
+		$GLOBALS['__test_meta_map'][9006] = array(
+			'price_regular' => array( '50' ),
+		);
+		$GLOBALS['__test_wp_query_next_posts'] = array( array( $this->make_log_item( 9006, 5515 ) ) );
+		$this->wpdb->insert_id = 0;
+		$this->invoke( 'batch' );
+		$this->assertSame( array(), $GLOBALS['__test_deleted_posts'], 'the item stays when the insert failed' );
+		$sql = implode( "\n", $this->wpdb->queries );
+		$this->assertStringContainsString( 'insert into wp_iworks_omnibus', $sql, 'the insert was attempted' );
+	}
+
+	/**
+	 * The batch inserts a sale-only row: the regular price column is
+	 * dropped and the sale price is used instead.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_batch_inserts_sale_only_row(): void {
+		$GLOBALS['__test_post_types'][5515] = 'product';
+		$GLOBALS['__test_meta_map'][9007] = array(
+			'price_sale' => array( '49.99' ),
+		);
+		$GLOBALS['__test_wp_query_next_posts'] = array( array( $this->make_log_item( 9007, 5515 ) ) );
+		$this->wpdb->insert_id = 1;
+		$this->invoke( 'batch' );
+		$this->assertSame( array( 9007 ), $GLOBALS['__test_deleted_posts'], 'the item is deleted after the insert' );
+		$insert = '';
+		foreach ( $this->wpdb->queries as $query ) {
+			if ( str_contains( $query, 'insert into' ) ) {
+				$insert = $query;
+			}
+		}
+		$this->assertStringContainsString( '49.99', $insert, 'the sale price is stored' );
+		$this->assertStringNotContainsString( 'price_regular,', $insert, 'no regular price column' );
+	}
+
+	/**
+	 * Limitation: the AJAX success path (continue/done JSON) and the
+	 * "delete older than 40 days" batch branch read
+	 * filter_input( INPUT_POST ), which is always empty on the CLI.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_ajax_success_path_unreachable_from_cli(): void {
+		$this->markTestSkipped( 'filter_input( INPUT_POST ) cannot be fed from the CLI SAPI; the rejection paths are covered above' );
+	}
+}

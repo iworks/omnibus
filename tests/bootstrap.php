@@ -64,6 +64,7 @@ function add_action( ...$args ) {
 	if ( isset( $args[0], $args[1] ) && 'init' === $args[0] && is_array( $args[1] ) && isset( $args[1][1] ) ) {
 		$GLOBALS['__test_actions'][] = array( $args[0], array( $args[1][1] ) );
 	}
+	$GLOBALS['__test_added_actions'][ $args[0] ?? '' ][] = $args[1] ?? null;
 	return true;
 }
 
@@ -281,6 +282,10 @@ require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/class-iworks-omnibus
 // The abstract migration base: paths and the status helper are tested
 // directly.
 require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/class-iworks-omnibus-migration.php';
+
+// The v4 data migration: status, admin page and the batch are tested
+// directly (the AJAX success path is not reachable from the CLI).
+require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php';
 
 /**
  * Meta recording stubs: add/update/get post meta are recorded in a global
@@ -740,6 +745,21 @@ function wp_register_script( $handle, $src, $deps = array(), $ver = false, $in_f
 function wp_enqueue_script( $handle ) {
 	$GLOBALS['__test_scripts_enqueued'][] = $handle;
 	return true;
+}
+
+function wp_register_style( $handle, $src, $deps = array(), $ver = false ) {
+	$GLOBALS['__test_styles_registered'][ $handle ] = $src;
+	return true;
+}
+
+function wp_enqueue_style( $handle ) {
+	$GLOBALS['__test_styles_enqueued'][] = $handle;
+	return true;
+}
+
+function wp_delete_post( $post_id, $force_delete = false ) {
+	$GLOBALS['__test_deleted_posts'][] = (int) $post_id;
+	return $post_id;
 }
 
 function get_user_meta( $user_id, $key = '', $single = false ) {
