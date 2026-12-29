@@ -23,6 +23,33 @@ class MainClassMigrationTest extends TestCase {
 
 	private $plugin;
 
+	/**
+	 * The activation hook calls db_install(), which requires the
+	 * wp-admin upgrade.php (dbDelta). This repository carries a
+	 * gitignored test-only stub; on a fresh checkout (CI) the test
+	 * writes it on demand.
+	 *
+	 * @since 4.0.0
+	 */
+	public static function setUpBeforeClass(): void {
+		$file = ABSPATH . 'wp-admin/includes/upgrade.php';
+		if ( ! is_file( $file ) ) {
+			mkdir( dirname( $file ), 0777, true );
+			file_put_contents(
+				$file,
+				'<?php
+defined( "ABSPATH" ) || exit;
+if ( ! function_exists( "dbDelta" ) ) {
+	function dbDelta( $sql ) {
+		$GLOBALS["__test_dbdelta"][] = $sql;
+		return array();
+	}
+}
+'
+			);
+		}
+	}
+
 	protected function setUp(): void {
 		$GLOBALS['wpdb']           = new SpyWpdb();
 		$GLOBALS['__test_options'] = array();
