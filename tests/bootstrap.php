@@ -257,6 +257,10 @@ require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/class-iworks-omnibus
 // directly.
 require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/post-types/class-iworks-omnibus-post-type.php';
 
+// The v3 price log post type: log reads and the insert decision are
+// tested directly.
+require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/post-types/class-iworks-omnibus-post-type-price-log.php';
+
 // The price log modal: the free-flavor row limit is tested directly.
 require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php';
 
@@ -274,6 +278,10 @@ $GLOBALS['__test_meta'] = array();
 $GLOBALS['__test_meta_map'] = array();
 
 function get_post_meta( $post_id, $key = '', $single = false ) {
+	if ( '' === $key ) {
+		// all meta of the post, as WP core returns it
+		return $GLOBALS['__test_meta_map'][ (int) $post_id ] ?? array();
+	}
 	if ( ! empty( $GLOBALS['__test_meta_map'] ) && array_key_exists( (string) $key, $GLOBALS['__test_meta_map'][ (int) $post_id ] ?? array() ) ) {
 		$values = $GLOBALS['__test_meta_map'][ (int) $post_id ][ $key ];
 		if ( $single ) {
@@ -455,6 +463,9 @@ class WP_Error {
 		$this->code    = $code;
 		$this->message = $message;
 	}
+	public function get_error_code() {
+		return $this->code;
+	}
 }
 
 function is_wp_error( $thing ) {
@@ -606,7 +617,8 @@ function wp_clear_scheduled_hook( $hook, $args = array() ) {
 }
 
 /**
- * WP_Query stub: records constructions, always returns no posts.
+ * WP_Query stub: records constructions, returns queued posts when set
+ * (Price_LogTest) or no posts otherwise.
  */
 $GLOBALS['__test_wp_query_runs'] = 0;
 
@@ -614,6 +626,10 @@ class WP_Query {
 	public $posts = array();
 	public function __construct( $args = array() ) {
 		$GLOBALS['__test_wp_query_runs']++;
+		$GLOBALS['__test_wp_query_last_args'] = $args;
+		if ( ! empty( $GLOBALS['__test_wp_query_next_posts'] ) ) {
+			$this->posts = array_shift( $GLOBALS['__test_wp_query_next_posts'] );
+		}
 	}
 }
 
@@ -645,6 +661,26 @@ function get_current_screen() {
 
 function get_file_data( $file, $default_headers, $context = '' ) {
 	return $GLOBALS['__test_file_data'] ?? array();
+}
+
+/**
+ * Post insertion stub: records postarr, returns a generated ID.
+ *
+ * @since 4.0.0
+ */
+$GLOBALS['__test_next_post_id'] = 100000;
+
+function wp_insert_post( $postarr, $wp_error = false ) {
+	$GLOBALS['__test_posts'][] = $postarr;
+	return $GLOBALS['__test_next_post_id']++;
+}
+
+function get_the_title( $post_id ) {
+	return $GLOBALS['__test_titles'][ (int) $post_id ] ?? 'Test product';
+}
+
+function wp_get_post_parent_id( $post_id ) {
+	return $GLOBALS['__test_post_parents'][ (int) $post_id ] ?? 0;
 }
 
 /**
