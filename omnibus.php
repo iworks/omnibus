@@ -82,6 +82,8 @@ if ( class_exists( 'iworks_license_gate_client' ) ) {
 				'key'     => $omnibus_license_gate_client->get_license_key(),
 				// Free flavor installs need no license key: no prompt.
 				'license_prompt' => $GLOBALS['iworks_omnibus']->is_pro(),
+				// The Pro flavor is already installed: no "Update to Pro".
+				'is_pro' => $GLOBALS['iworks_omnibus']->is_pro(),
 			);
 			return $rows;
 		}

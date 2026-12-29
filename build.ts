@@ -57,6 +57,7 @@ const baseReleaseExcludes = [
 	/^phpunit\.xml\.dist$/,
 	/^\.phpunit\.cache\//,
 	/^\.phpunit\.result\.cache$/,
+	/^coverage\//,
 	/^Gruntfile\.js$/,
 	/^webpack\.config\.js$/,
 	/^postcss\.config\.js$/,

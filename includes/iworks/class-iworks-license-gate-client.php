@@ -244,6 +244,9 @@ class iworks_license_gate_client {
 	 *         'license_prompt' => (bool) Show the "enter your key" notice
 	 *                             when the key is missing (default true;
 	 *                             set false for free-flavor installs),
+	 *         'is_pro'        => (bool) True when the Pro flavor of this
+	 *                             plugin is already installed; hides the
+	 *                             "Update to Pro" action (default false),
 	 *     )
 	 *
 	 * @since 1.0.0
@@ -442,7 +445,7 @@ class iworks_license_gate_client {
 							?>
 							<a class="button-link" href="<?php echo esc_url( $dl_url ); ?>"
 								target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Download', 'iworks-license-gate-client' ); ?></a>
-							<?php if ( $dl_proper ) : ?>
+							<?php if ( $dl_proper && empty( $row['is_pro'] ) ) : ?>
 								|
 								<?php
 								$update_to_pro_url = wp_nonce_url(

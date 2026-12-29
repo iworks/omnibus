@@ -9,4 +9,9 @@
 			<directory>tests/src</directory>
 		</testsuite>
 	</testsuites>
+	<source>
+		<include>
+			<directory>includes</directory>
+		</include>
+	</source>
 </phpunit>
