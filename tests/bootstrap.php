@@ -87,6 +87,10 @@ function add_filter( $tag, $callback, $priority = 10, $accepted_args = 1 ) {
 	return true;
 }
 
+function remove_action( $hook_name, $callback, $priority = 10, $accepted_args = 1 ) {
+	return true;
+}
+
 function apply_filters( $tag, $value, ...$args ) {
 	foreach ( $GLOBALS['__test_filters'][ $tag ] ?? array() as $hook ) {
 		$value = call_user_func_array( $hook['callback'], array_merge( array( $value ), $args ) );
@@ -267,6 +271,9 @@ require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/post-types/class-iwo
 
 // The price log modal: the free-flavor row limit is tested directly.
 require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php';
+
+// The v4 commons integration: the shutdown cleanup is tested directly.
+require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-commons.php';
 
 /**
  * Meta recording stubs: add/update/get post meta are recorded in a global
