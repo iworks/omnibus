@@ -273,6 +273,8 @@ if ( ! class_exists( 'LP_Abstract_Settings_Page' ) ) {
 if ( 'v4' === getenv( 'OMNIBUS_TEST_VARIANT' ) ) {
 	require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration.php';
 	require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce.php';
+	require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-learnpress.php';
+	require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-learnpress-settings.php';
 } else {
 	require_once dirname( __DIR__ ) . '/includes/iworks/class-iworks-omnibus.php';
 	require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/class-iworks-omnibus-integration.php';
@@ -913,4 +915,17 @@ function in_the_loop() {
 }
 function learn_press_is_course() {
 	return ! empty( $GLOBALS['__test_cond']['learn_press_is_course'] );
+}
+
+function learn_press_get_currency() {
+	return $GLOBALS['__test_lp_currency'] ?? 'PLN';
+}
+
+/**
+ * metadata_exists() honors the same meta map as get_post_meta().
+ *
+ * @since 4.0.0
+ */
+function metadata_exists( $type, $post_id, $key ) {
+	return array_key_exists( (string) $key, $GLOBALS['__test_meta_map'][ (int) $post_id ] ?? array() );
 }

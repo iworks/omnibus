@@ -254,7 +254,7 @@ class iworks_omnibus_integration_learnpress extends iworks_omnibus_integration {
 				esc_html__( 'The lowest price in %d days.', 'omnibus' ),
 				$this->get_days()
 			),
-			is_array( $price_lowest ) && isset( $price_lowest['price'] ) ? $price_lowest['price'] : esc_html__( 'no data available', 'omnibus' ),
+			is_array( $price_lowest ) && isset( $price_lowest['price_sale'] ) ? $price_lowest['price_sale'] : esc_html__( 'no data available', 'omnibus' ),
 			array(
 				'type_input'        => 'text',
 				'custom_attributes' => array(
