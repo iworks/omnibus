@@ -60,3 +60,6 @@ vendor
 *.md
 !README.md
 !CHANGELOG.md
+
+# Test-only wp-admin stub (dbDelta)
+/wp-admin/

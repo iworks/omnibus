@@ -58,6 +58,7 @@ const baseReleaseExcludes = [
 	/^\.phpunit\.cache\//,
 	/^\.phpunit\.result\.cache$/,
 	/^coverage\//,
+	/^wp-admin\//,
 	/^Gruntfile\.js$/,
 	/^webpack\.config\.js$/,
 	/^postcss\.config\.js$/,

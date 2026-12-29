@@ -18,6 +18,13 @@ class SpyWpdb extends FakeWpdb {
 	/** Configurable result for the next get_var() call. */
 	public $next_var = null;
 
+	/** Configurable result for the next get_results() call. */
+	public $next_results = array();
+
+	public function get_charset_collate() {
+		return 'DEFAULT CHARACTER SET utf8mb4';
+	}
+
 	/** @var array[] */
 	public array $updates = array();
 
@@ -82,7 +89,8 @@ class SpyWpdb extends FakeWpdb {
 	}
 
 	public function get_results( $query = null, $output = 'OBJECT' ) {
-		return array();
+		$this->queries[] = (string) $query;
+		return $this->next_results;
 	}
 
 	private function format_value( $value, string $placeholder ): string {

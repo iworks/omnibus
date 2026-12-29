@@ -11,6 +11,10 @@ define( 'ABSPATH', dirname( __DIR__ ) . '/' );
 
 define( 'DAY_IN_SECONDS', 86400 );
 
+define( 'HOUR_IN_SECONDS', 3600 );
+
+define( 'MONTH_IN_SECONDS', 30 * DAY_IN_SECONDS );
+
 // wpdb fetch-mode constants.
 define( 'OBJECT', 'OBJECT' );
 define( 'ARRAY_A', 'ARRAY_A' );
@@ -681,6 +685,86 @@ function get_the_title( $post_id ) {
 
 function wp_get_post_parent_id( $post_id ) {
 	return $GLOBALS['__test_post_parents'][ (int) $post_id ] ?? 0;
+}
+
+/**
+ * Misc stubs for the main plugin class tests.
+ *
+ * @since 4.0.0
+ */
+function load_plugin_textdomain( $domain, $deprecated = false, $plugin_rel_path = false ) {
+	$GLOBALS['__test_textdomain_loaded'][] = array( $domain, $plugin_rel_path );
+	return true;
+}
+
+function plugin_dir_url( $file ) {
+	return 'http://example.org/wp-content/plugins/test/';
+}
+
+function plugins_url( $path = '', $plugin = '' ) {
+	return 'http://example.org/wp-content/plugins/test/' . ltrim( $path, '/' );
+}
+
+function load_template( $_template_file, $require_once = true, $args = array() ) {
+	$GLOBALS['__test_templates'][] = array( $_template_file, $args );
+}
+
+function add_management_page( $page_title, $menu_title, $capability, $menu_slug, $callback = '' ) {
+	$GLOBALS['__test_management_pages'][ $menu_slug ] = $callback;
+	return 'tools_page_' . $menu_slug;
+}
+
+function wp_register_script( $handle, $src, $deps = array(), $ver = false, $in_footer = false ) {
+	$GLOBALS['__test_scripts_registered'][ $handle ] = $src;
+	return true;
+}
+
+function wp_enqueue_script( $handle ) {
+	$GLOBALS['__test_scripts_enqueued'][] = $handle;
+	return true;
+}
+
+function get_user_meta( $user_id, $key = '', $single = false ) {
+	return $GLOBALS['__test_user_meta'][ $user_id ][ $key ] ?? '';
+}
+
+function update_user_meta( $user_id, $meta_key, $meta_value, $prev = '' ) {
+	$GLOBALS['__test_user_meta'][ $user_id ][ $meta_key ] = $meta_value;
+	return true;
+}
+
+function wp_nonce_url( $url, $action = -1, $name = '_wpnonce' ) {
+	return add_query_arg( array( $name => 'testnonce' ), $url );
+}
+
+function wp_get_referer() {
+	return $GLOBALS['__test_referer'] ?? false;
+}
+
+function wp_safe_redirect( $url, $status = 302 ) {
+	$GLOBALS['__test_redirect'] = $url;
+	return true;
+}
+
+function check_admin_referer( $action = -1, $query_arg = '_wpnonce' ) {
+	return true;
+}
+
+function wp_die( $message = '', $title = '', $args = array() ) {
+	throw new RuntimeException( 'wp_die: ' . $message );
+}
+
+function maybe_unserialize( $value ) {
+	return is_string( $value ) ? @unserialize( $value, array( 'allowed_classes' => false ) ) : $value;
+}
+
+function delete_metadata_by_mid( $meta_type, $meta_id ) {
+	$GLOBALS['__test_deleted_meta_ids'][] = $meta_id;
+	return true;
+}
+
+function plugin_basename( $file ) {
+	return basename( dirname( $file ) ) . '/' . basename( $file );
 }
 
 /**
