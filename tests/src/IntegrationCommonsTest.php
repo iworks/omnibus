@@ -80,7 +80,7 @@ class IntegrationCommonsTest extends TestCase {
 	 * @since 4.0.0
 	 */
 	#[RunInSeparateProcess]
-	public function test_no_deletes_during_ajax(): void {
+	public function test_no_deletes_during_AJAX(): void {
 		$GLOBALS['__test_doing_actions'] = array();
 		add_filter(
 			'iworks/omnibus/action/delete_older_records/configuration',

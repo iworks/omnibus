@@ -229,7 +229,7 @@ class MainClassTest extends TestCase {
 	 *
 	 * @since 4.0.0
 	 */
-	public function test_wp_desk_check_bails_on_known_status(): void {
+	public function test_WP_Desk_check_bails_on_known_status(): void {
 		$plugin = $this->make_plugin();
 		$GLOBALS['__test_options']['iwo_wp_desk_omnibus_status'] = 'done';
 		$plugin->action_shutdown_check_wp_desk_omnibus();

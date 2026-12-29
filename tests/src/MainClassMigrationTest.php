@@ -234,12 +234,12 @@ if ( ! function_exists( "dbDelta" ) ) {
 	 * which is always empty on CLI - the success path is therefore
 	 * reached through a started status set directly. Only the
 	 * "continue" JSON shape is asserted here; the rejection paths are
-	 * covered by AjaxSecurityTest.
+	 * covered by AJAXSecurityTest.
 	 *
 	 * @since 4.0.0
 	 */
-	public function test_migration_v3_ajax_continue(): void {
-		$this->markTestSkipped( 'filter_input( INPUT_POST ) cannot be fed from the CLI SAPI; the rejection paths are covered by AjaxSecurityTest' );
+	public function test_migration_v3_AJAX_continue(): void {
+		$this->markTestSkipped( 'filter_input( INPUT_POST ) cannot be fed from the CLI SAPI; the rejection paths are covered by AJAXSecurityTest' );
 	}
 
 	/**
@@ -247,7 +247,7 @@ if ( ! function_exists( "dbDelta" ) ) {
 	 *
 	 * @since 4.0.0
 	 */
-	public function test_constructor_loads_wpml_detector_in_free(): void {
+	public function test_constructor_loads_WPML_detector_in_free(): void {
 		// the constructor with the Pro constant defined skips the
 		// detector; simulate the free flavor via the filter instead.
 		$ref    = new ReflectionClass( 'iworks_omnibus' );

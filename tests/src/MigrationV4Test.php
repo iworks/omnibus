@@ -174,7 +174,7 @@ class MigrationV4Test extends TestCase {
 	 *
 	 * @since 4.0.0
 	 */
-	public function test_ajax_rejects_without_capability(): void {
+	public function test_AJAX_rejects_without_capability(): void {
 		$GLOBALS['__test_caps']['manage_options'] = false;
 		try {
 			$this->migration->action_wp_ajax_iworks_omnibus_migrate();
@@ -191,7 +191,7 @@ class MigrationV4Test extends TestCase {
 	 *
 	 * @since 4.0.0
 	 */
-	public function test_ajax_rejects_invalid_nonce(): void {
+	public function test_AJAX_rejects_invalid_nonce(): void {
 		$GLOBALS['__test_caps']['manage_options'] = true;
 		try {
 			$this->migration->action_wp_ajax_iworks_omnibus_migrate();
@@ -351,7 +351,7 @@ class MigrationV4Test extends TestCase {
 	 *
 	 * @since 4.0.0
 	 */
-	public function test_ajax_success_path_unreachable_from_cli(): void {
+	public function test_AJAX_success_path_unreachable_from_cli(): void {
 		$this->markTestSkipped( 'filter_input( INPUT_POST ) cannot be fed from the CLI SAPI; the rejection paths are covered above' );
 	}
 }

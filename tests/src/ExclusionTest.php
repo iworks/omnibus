@@ -83,7 +83,7 @@ final class ExclusionTest extends TestCase {
 
 	/** AJAX: capability check first. */
 	#[RunInSeparateProcess]
-	public function test_ajax_requires_manage_options(): void {
+	public function test_AJAX_requires_manage_options(): void {
 		try {
 			$this->main()->action_wp_ajax_iworks_omnibus_exclude_log_row();
 			$this->fail( 'expected wp_send_json_error' );
@@ -95,7 +95,7 @@ final class ExclusionTest extends TestCase {
 
 	/** AJAX: nonce check. */
 	#[RunInSeparateProcess]
-	public function test_ajax_requires_nonce(): void {
+	public function test_AJAX_requires_nonce(): void {
 		$GLOBALS['__test_caps']['manage_options'] = true;
 		$this->post( array( 'omnibus_id' => 7, 'excluded' => 1 ) );
 		try {
@@ -108,7 +108,7 @@ final class ExclusionTest extends TestCase {
 
 	/** AJAX: wrong data rejected. */
 	#[RunInSeparateProcess]
-	public function test_ajax_rejects_wrong_data(): void {
+	public function test_AJAX_rejects_wrong_data(): void {
 		$GLOBALS['__test_caps']['manage_options'] = true;
 		$GLOBALS['__test_nonces']['omnibus-exclude-log-row'] = 'good';
 		$_REQUEST['nonce'] = 'good';
@@ -123,7 +123,7 @@ final class ExclusionTest extends TestCase {
 
 	/** AJAX: nonexistent row rejected. */
 	#[RunInSeparateProcess]
-	public function test_ajax_rejects_missing_row(): void {
+	public function test_AJAX_rejects_missing_row(): void {
 		$GLOBALS['__test_caps']['manage_options'] = true;
 		$GLOBALS['__test_nonces']['omnibus-exclude-log-row'] = 'good';
 		$_POST['nonce'] = 'good';
@@ -141,7 +141,7 @@ final class ExclusionTest extends TestCase {
 
 	/** AJAX: happy path flags the row with the audit trail. */
 	#[RunInSeparateProcess]
-	public function test_ajax_excludes_row_with_audit_trail(): void {
+	public function test_AJAX_excludes_row_with_audit_trail(): void {
 		$GLOBALS['__test_caps']['manage_options'] = true;
 		$GLOBALS['__test_nonces']['omnibus-exclude-log-row'] = 'good';
 		$_POST['nonce'] = 'good';

@@ -8,9 +8,11 @@
  * default currency only.
  */
 
+use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 
-final class WpmlMulticurrencyTest extends TestCase {
+#[TestDox('WPML Multilingual & Multicurrency for WooCommerce')]
+final class WPMLMulticurrencyTest extends TestCase {
 
 	protected function setUp(): void {
 		$GLOBALS['__test_options']   = array();
@@ -34,7 +36,7 @@ final class WpmlMulticurrencyTest extends TestCase {
 	}
 
 	/** Make the detector believe WPML multicurrency is active. */
-	private function activateWpml( int $currencies = 3, string $client = '' ): void {
+	private function activateWPML( int $currencies = 3, string $client = '' ): void {
 		if ( ! defined( 'WCML_VERSION' ) ) {
 			define( 'WCML_VERSION', '5.0' );
 		}
@@ -73,37 +75,37 @@ final class WpmlMulticurrencyTest extends TestCase {
 		};
 	}
 
-	public function test_inactive_without_wpml(): void {
+	public function test_inactive_without_WPML(): void {
 		$this->assertFalse( $this->detector()->is_active() );
 	}
 
-	public function test_active_with_wpml_multicurrency(): void {
-		$this->activateWpml();
+	public function test_active_with_WPML_multicurrency(): void {
+		$this->activateWPML();
 		$this->assertTrue( $this->detector()->is_active() );
 	}
 
 	public function test_currencies_count_and_default(): void {
-		$this->activateWpml( 3 );
+		$this->activateWPML( 3 );
 		update_option( 'woocommerce_currency', 'PLN' );
 		$this->assertSame( 3, $this->detector()->get_currencies_count() );
 		$this->assertSame( 'PLN', $this->detector()->get_default_currency() );
 	}
 
 	public function test_client_currency_falls_back_to_default(): void {
-		$this->activateWpml( 3 );
+		$this->activateWPML( 3 );
 		update_option( 'woocommerce_currency', 'PLN' );
 		$this->assertSame( 'PLN', $this->detector()->get_client_currency() );
 	}
 
 	/** Admin notice gating. */
-	public function test_admin_notice_hidden_when_wpml_inactive(): void {
+	public function test_admin_notice_hidden_when_WPML_inactive(): void {
 		ob_start();
 		$this->detector()->action_admin_notices();
 		$this->assertSame( '', ob_get_clean() );
 	}
 
 	public function test_admin_notice_hidden_with_single_currency(): void {
-		$this->activateWpml( 1 );
+		$this->activateWPML( 1 );
 		$GLOBALS['__test_screen'] = (object) array( 'base' => 'dashboard', 'id' => 'dashboard' );
 		ob_start();
 		$this->detector()->action_admin_notices();
@@ -111,7 +113,7 @@ final class WpmlMulticurrencyTest extends TestCase {
 	}
 
 	public function test_admin_notice_shown_on_dashboard(): void {
-		$this->activateWpml( 3 );
+		$this->activateWPML( 3 );
 		update_option( 'woocommerce_currency', 'PLN' );
 		$GLOBALS['__test_screen'] = (object) array( 'base' => 'dashboard', 'id' => 'dashboard' );
 		$html                     = $this->renderNotice();
@@ -122,7 +124,7 @@ final class WpmlMulticurrencyTest extends TestCase {
 	}
 
 	public function test_admin_notice_shown_on_woocommerce_screen(): void {
-		$this->activateWpml( 3 );
+		$this->activateWPML( 3 );
 		update_option( 'woocommerce_currency', 'PLN' );
 		$GLOBALS['__test_screen'] = (object) array( 'base' => 'woocommerce_page_wc-settings', 'id' => 'woocommerce_page_wc-settings' );
 		$html                     = $this->renderNotice();
@@ -130,7 +132,7 @@ final class WpmlMulticurrencyTest extends TestCase {
 	}
 
 	public function test_admin_notice_shown_on_product_screen(): void {
-		$this->activateWpml( 3 );
+		$this->activateWPML( 3 );
 		update_option( 'woocommerce_currency', 'PLN' );
 		$GLOBALS['__test_screen'] = (object) array(
 			'base'      => 'edit',
@@ -141,7 +143,7 @@ final class WpmlMulticurrencyTest extends TestCase {
 	}
 
 	public function test_admin_notice_hidden_on_product_edit_screen(): void {
-		$this->activateWpml( 3 );
+		$this->activateWPML( 3 );
 		update_option( 'woocommerce_currency', 'PLN' );
 		$GLOBALS['__test_screen'] = (object) array(
 			'base'      => 'post',
@@ -152,7 +154,7 @@ final class WpmlMulticurrencyTest extends TestCase {
 	}
 
 	public function test_pricing_notice_shown_before_wcml_custom_prices_block(): void {
-		$this->activateWpml( 3 );
+		$this->activateWPML( 3 );
 		update_option( 'woocommerce_currency', 'PLN' );
 		$GLOBALS['__test_screen'] = (object) array(
 			'base'      => 'post',
@@ -166,7 +168,7 @@ final class WpmlMulticurrencyTest extends TestCase {
 		$this->assertStringContainsString( 'premium.iworks.pl/product/omnibus-pro/', $html );
 	}
 
-	public function test_pricing_notice_hidden_when_wpml_inactive(): void {
+	public function test_pricing_notice_hidden_when_WPML_inactive(): void {
 		$GLOBALS['__test_screen'] = (object) array(
 			'base'      => 'post',
 			'id'        => 'product',
@@ -178,7 +180,7 @@ final class WpmlMulticurrencyTest extends TestCase {
 	}
 
 	public function test_pricing_notice_hidden_outside_product_screen(): void {
-		$this->activateWpml( 3 );
+		$this->activateWPML( 3 );
 		update_option( 'woocommerce_currency', 'PLN' );
 		$GLOBALS['__test_screen'] = (object) array(
 			'base'      => 'edit',
@@ -191,7 +193,7 @@ final class WpmlMulticurrencyTest extends TestCase {
 	}
 
 	public function test_admin_notice_shown_on_shop_order_screen(): void {
-		$this->activateWpml( 3 );
+		$this->activateWPML( 3 );
 		update_option( 'woocommerce_currency', 'PLN' );
 		$GLOBALS['__test_screen'] = (object) array(
 			'base'      => 'edit',
@@ -202,7 +204,7 @@ final class WpmlMulticurrencyTest extends TestCase {
 	}
 
 	public function test_admin_notice_shown_on_wc_page_slug(): void {
-		$this->activateWpml( 3 );
+		$this->activateWPML( 3 );
 		update_option( 'woocommerce_currency', 'PLN' );
 		$GLOBALS['__test_screen'] = (object) array(
 			'base' => 'toplevel_page_wc-admin',
@@ -212,7 +214,7 @@ final class WpmlMulticurrencyTest extends TestCase {
 	}
 
 	public function test_admin_notice_hidden_on_other_screens(): void {
-		$this->activateWpml( 3 );
+		$this->activateWPML( 3 );
 		update_option( 'woocommerce_currency', 'PLN' );
 		$GLOBALS['__test_screen'] = (object) array( 'base' => 'users', 'id' => 'users' );
 		$this->assertSame( '', $this->renderNotice() );
@@ -220,19 +222,19 @@ final class WpmlMulticurrencyTest extends TestCase {
 
 	/** Frontend message switch. */
 	public function test_message_kept_for_default_currency(): void {
-		$this->activateWpml( 3, 'PLN' );
+		$this->activateWPML( 3, 'PLN' );
 		update_option( 'woocommerce_currency', 'PLN' );
 		$this->assertSame( '<p>original</p>', $this->detector()->filter_message_html( '<p>original</p>', 1 ) );
 	}
 
 	public function test_message_kept_when_single_currency(): void {
-		$this->activateWpml( 1, 'EUR' );
+		$this->activateWPML( 1, 'EUR' );
 		update_option( 'woocommerce_currency', 'PLN' );
 		$this->assertSame( '<p>original</p>', $this->detector()->filter_message_html( '<p>original</p>', 1 ) );
 	}
 
 	public function test_message_replaced_for_other_currency(): void {
-		$this->activateWpml( 3, 'EUR' );
+		$this->activateWPML( 3, 'EUR' );
 		update_option( 'woocommerce_currency', 'PLN' );
 		$html = $this->detector()->filter_message_html( '<span class="iworks-omnibus">Poprzednia najniższa cena: 10 zł</span>', 1 );
 		$this->assertStringNotContainsString( '10 zł', $html, 'no price data may leak for a non-default currency' );

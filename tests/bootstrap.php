@@ -287,6 +287,9 @@ require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/class-iworks-omnibus
 // directly (the AJAX success path is not reachable from the CLI).
 require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php';
 
+// PHPUnit extension: "S <test> (reason)" for skipped tests.
+require_once __DIR__ . '/src/SkippedMarkerExtension.php';
+
 /**
  * Meta recording stubs: add/update/get post meta are recorded in a global
  * array so tests can assert what would be stored.
@@ -325,7 +328,7 @@ function add_post_meta( $post_id, $key, $value, $unique = false ) {
 
 function update_post_meta( $post_id, $key, $value, $prev = '' ) {
 	$GLOBALS['__test_meta'][] = array( $post_id, $key, $value, 'update_post_meta' );
-	return true;
+	return empty( $GLOBALS['__test_update_post_meta_fails'] );
 }
 
 function delete_post_meta( $post_id, $key ) {
@@ -361,7 +364,7 @@ function current_time( $type, $gmt = false ) {
 }
 
 function get_post_status( $post_id = 0 ) {
-	return 'publish';
+	return $GLOBALS['__test_post_status'] ?? 'publish';
 }
 
 /**
@@ -455,14 +458,29 @@ function admin_url( $path = '' ) {
 	return 'http://example.org/wp-admin/' . $path;
 }
 
-function add_query_arg( $args, $url = '' ) {
+function add_query_arg( ...$args ) {
+	if ( count( $args ) >= 3 ) {
+		// add_query_arg( $key, $value, $url )
+		$query = $args[0] . '=' . rawurlencode( (string) $args[1] );
+		$base  = (string) $args[2];
+		return $base . ( str_contains( $base, '?' ) ? '&' : '?' ) . $query;
+	}
+	$url  = $args[1] ?? '';
+	$args = $args[0];
 	if ( is_array( $args ) ) {
 		$query = http_build_query( $args );
 	} else {
-		$query = (string) $args;
+		// add_query_arg( $key, $value ) form: the second arg is the value
+		$query = $args . '=' . rawurlencode( (string) $url );
+		$url   = '';
 	}
 	$base = '' === $url ? ( $_SERVER['REQUEST_URI'] ?? '' ) : $url;
 	return $base . ( str_contains( $base, '?' ) ? '&' : '?' ) . $query;
+}
+
+function remove_query_arg( $key, $url = false ) {
+	$url = false === $url ? ( $_SERVER['REQUEST_URI'] ?? '' ) : $url;
+	return is_array( $key ) ? str_replace( array_map( fn( $k ) => $k . '=', $key ), '', $url ) : str_replace( $key . '=', '', $url );
 }
 
 /**
@@ -553,7 +571,10 @@ function date_i18n( $format, $timestamp = null ) {
  * properties; wc_get_product() serves products from the test registry and
  * returns null for unknown ids (like core for missing posts).
  */
-class FakeProduct {
+class WC_Product {
+}
+
+class FakeProduct extends WC_Product {
 	public $id;
 	public $regular_price = '';
 	public $sale_price    = '';
@@ -612,6 +633,7 @@ function wc_get_product( $post_id = false ) {
  */
 class WP_Post {
 	public $ID;
+	public $post_modified_gmt = '';
 	public function __construct( $id ) {
 		$this->ID = (int) $id;
 	}
@@ -760,6 +782,34 @@ function wp_enqueue_style( $handle ) {
 function wp_delete_post( $post_id, $force_delete = false ) {
 	$GLOBALS['__test_deleted_posts'][] = (int) $post_id;
 	return $post_id;
+}
+
+function is_singular( $post_type = '' ) {
+	if ( empty( $GLOBALS['__test_cond']['is_single'] ) ) {
+		return false;
+	}
+	return '' === $post_type || 'product' === $post_type;
+}
+
+function absint( $value ) {
+	return abs( intval( $value ) );
+}
+
+function get_woocommerce_currency_symbol( $currency = '' ) {
+	return '$';
+}
+
+function woocommerce_wp_text_input( $args ) {
+	$GLOBALS['__test_wc_fields'][] = $args;
+}
+
+function woocommerce_wp_checkbox( $args ) {
+	$GLOBALS['__test_wc_fields'][] = $args;
+}
+
+function get_post( $post = null ) {
+	$post_id = is_object( $post ) ? $post->ID : (int) $post;
+	return $GLOBALS['__test_posts'][ $post_id ] ?? null;
 }
 
 function get_user_meta( $user_id, $key = '', $single = false ) {

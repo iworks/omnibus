@@ -15,7 +15,7 @@
 
 use PHPUnit\Framework\TestCase;
 
-final class AjaxSecurityTest extends TestCase {
+final class AJAXSecurityTest extends TestCase {
 
 	protected function setUp(): void {
 		$GLOBALS['__test_caps']      = array();
@@ -82,7 +82,7 @@ final class AjaxSecurityTest extends TestCase {
 		$this->assertMigrationNotExecuted();
 	}
 
-	public function test_wp_desk_migration_refuses_user_without_capability(): void {
+	public function test_WP_Desk_migration_refuses_user_without_capability(): void {
 		require_once dirname( __DIR__, 2 ) . '/includes/iworks/omnibus/migration/v4/class-iworks-omnibus-migration-wp-desk.php';
 		$handler = new iworks_omnibus_migration_wp_desk();
 		$e       = $this->call( array( $handler, 'action_wp_ajax_iworks_omnibus_migrate' ) );
@@ -91,7 +91,7 @@ final class AjaxSecurityTest extends TestCase {
 		$this->assertMigrationNotExecuted();
 	}
 
-	public function test_wp_desk_migration_refuses_invalid_nonce(): void {
+	public function test_WP_Desk_migration_refuses_invalid_nonce(): void {
 		require_once dirname( __DIR__, 2 ) . '/includes/iworks/omnibus/migration/v4/class-iworks-omnibus-migration-wp-desk.php';
 		$GLOBALS['__test_caps']['manage_options'] = true;
 		$handler                                  = new iworks_omnibus_migration_wp_desk();

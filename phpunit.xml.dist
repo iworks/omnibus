@@ -14,4 +14,7 @@
 			<directory>includes</directory>
 		</include>
 	</source>
+	<extensions>
+		<bootstrap class="Skipped_Marker_Extension"/>
+	</extensions>
 </phpunit>

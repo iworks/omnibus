@@ -58,7 +58,7 @@ final class SaleStartAndSourceTest extends TestCase {
 	}
 
 	#[RunInSeparateProcess]
-	public function test_source_is_ajax(): void {
+	public function test_source_is_AJAX(): void {
 		$GLOBALS['__test_is_ajax'] = true;
 		$this->assertSame( 'ajax', $this->invoke( $this->integration(), 'detect_source' ) );
 	}
