@@ -296,6 +296,10 @@ require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/post-types/class-iwo
 // The price log modal: the free-flavor row limit is tested directly.
 require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php';
 
+// The price log renderer: the table layout, lowest-price marking and
+// the exclusion dialog are tested directly.
+require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-renderer.php';
+
 // The v4 commons integration: the shutdown cleanup is tested directly.
 require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-commons.php';
 

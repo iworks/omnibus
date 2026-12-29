@@ -31,6 +31,9 @@ class iworks_omnibus_price_log_renderer {
 
 	private $days = 30;
 
+	/** Whether the exclusion dialog markup was already printed. */
+	private $dialog_printed = false;
+
 	public function __construct() {
 		$this->days = apply_filters(
 			'iworks_omnibus_days',
@@ -160,8 +163,8 @@ class iworks_omnibus_price_log_renderer {
 			}
 			printf( '<td%s>%d</td>', $cell_style, $one['days'] );
 			printf( '<td%s>%s</td>', $cell_style, esc_html( $one['price_sale_from'] ) );
-			printf( '<td%s>%s</td>', $cell_style, esc_html( $one['currency'] ?? '&mdash;' ) );
-			printf( '<td%s>%s</td>', $cell_style, esc_html( $one['source'] ?? '&mdash;' ) );
+			printf( '<td%s>%s</td>', $cell_style, esc_html( $one['currency'] ?? '—' ) );
+			printf( '<td%s>%s</td>', $cell_style, esc_html( $one['source'] ?? '—' ) );
 			if ( $with_actions ) {
 				printf(
 					'<td%5$s><a href="#" class="omnibus-exclude-row" data-id="%1$d" data-excluded="%2$d" data-nonce="%3$s">%4$s</a></td>',
@@ -239,7 +242,16 @@ class iworks_omnibus_price_log_renderer {
 	 * @since 4.0.0
 	 */
 	public function print_exclusion_dialog() {
-		$i18n = array(
+		// The dialog and its script print once per page render: the
+		// elements have fixed IDs and the script binds
+		// document-level listeners, so repeating them (a variable
+		// product renders one table per variation) would stack
+		// handlers.
+		if ( $this->dialog_printed ) {
+			return;
+		}
+		$this->dialog_printed = true;
+		$i18n                 = array(
 			'title'           => __( 'Wrong price', 'omnibus' ),
 			'info'            => __( 'Why is this price wrong? The entry stays in the history, but it will be skipped by the lowest price.', 'omnibus' ),
 			'note'            => __( 'Note (optional)', 'omnibus' ),
