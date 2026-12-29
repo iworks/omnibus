@@ -287,6 +287,11 @@ require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/class-iworks-omnibus
 // directly (the AJAX success path is not reachable from the CLI).
 require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php';
 
+// The WP Desk Omnibus data migration: status, admin page and the batch
+// are tested directly (the AJAX success path is not reachable from the
+// CLI).
+require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/migration/v4/class-iworks-omnibus-migration-wp-desk.php';
+
 // PHPUnit extension: "S <test> (reason)" for skipped tests.
 require_once __DIR__ . '/src/SkippedMarkerExtension.php';
 

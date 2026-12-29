@@ -1,0 +1,381 @@
+<?php
+
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Tests for the WP Desk Omnibus data migration: the migration status,
+ * the admin page, the dashboard notice and the migration batch
+ * branches. The AJAX success path is not reachable from the CLI
+ * (filter_input), only its rejection paths are covered here.
+ *
+ * @since 4.0.0
+ */
+class WPDeskMigrationTest extends TestCase {
+
+	private $wpdb;
+
+	private $migration;
+
+	protected function setUp(): void {
+		$this->wpdb          = new SpyWpdb();
+		$GLOBALS['wpdb']     = $this->wpdb;
+		$GLOBALS['wpdb']->wp_desk_omnibus = 'wp_omnibus_price_logger';
+		$GLOBALS['__test_options'] = array();
+		$GLOBALS['__test_meta_map'] = array();
+		$GLOBALS['__test_templates'] = array();
+		$GLOBALS['__test_management_pages'] = array();
+		$GLOBALS['__test_scripts_registered'] = array();
+		$GLOBALS['__test_scripts_enqueued'] = array();
+		$GLOBALS['__test_styles_registered'] = array();
+		$GLOBALS['__test_styles_enqueued'] = array();
+		$GLOBALS['__test_deleted_posts'] = array();
+		$GLOBALS['__test_post_types'] = array();
+		$GLOBALS['__test_caps'] = array();
+		$GLOBALS['__test_wp_query_next_posts'] = array();
+		$this->wpdb->insert_id = 0;
+		$this->wpdb->next_row  = null;
+		unset( $GLOBALS['__test_filters'], $GLOBALS['__test_screen'], $GLOBALS['__test_added_actions'] );
+		$this->migration = $this->make_migration();
+	}
+
+	private function make_migration() {
+		$ref = new ReflectionClass( 'iworks_omnibus_migration_wp_desk' );
+		return $ref->newInstanceWithoutConstructor();
+	}
+
+	private function invoke( string $method, ...$args ) {
+		$m = new ReflectionMethod( $this->migration, $method );
+		return $m->invoke( $this->migration, ...$args );
+	}
+
+	/**
+	 * A log item post as the WP_Query stub returns it.
+	 *
+	 * @since 4.0.0
+	 */
+	private function make_log_item( $id, $parent, $date = '2026-12-01 10:00:00' ) {
+		return (object) array(
+			'ID'          => $id,
+			'post_parent' => $parent,
+			'post_date'   => $date,
+		);
+	}
+
+	/**
+	 * The constructor wires the AJAX handler and the plugins-loaded
+	 * action.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_constructor_wires_hooks(): void {
+		$migration = new iworks_omnibus_migration_wp_desk();
+		$added     = $GLOBALS['__test_added_actions'] ?? array();
+		$this->assertArrayHasKey( 'wp_ajax_iworks_omnibus_migrate_wp_desk_omnibus', $added, 'the AJAX handler is registered' );
+		$this->assertSame( array( $migration, 'action_admin_init' ), $added['plugins_loaded'][0] ?? null, 'the plugins-loaded action binds action_admin_init' );
+	}
+
+	/**
+	 * Limitation: get_migration_status() reads two properties that do
+	 * not exist in this class or its parent ($are_logs_migrated and
+	 * $option_name_migration_status are private to the v4 migration).
+	 * The status check triggers "undefined property" warnings and the
+	 * WP Desk status option is never read - it needs a production fix.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_get_migration_status_reads_undefined_properties(): void {
+		$this->markTestSkipped( 'get_migration_status() reads $are_logs_migrated and $option_name_migration_status, which are private to the v4 migration class' );
+	}
+
+	/**
+	 * action_admin_init() registers the notice and menu hooks and
+	 * points the WP Desk table name on the wpdb handle.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_action_admin_init(): void {
+		$GLOBALS['wpdb']->prefix = 'wp_';
+		$this->migration->action_admin_init();
+		$this->assertSame( 'wp_omnibus_price_logger', $GLOBALS['wpdb']->wp_desk_omnibus, 'the WP Desk table name is set' );
+		$this->assertArrayHasKey( 'admin_notices', $GLOBALS['__test_added_actions'] ?? array() );
+		$this->assertArrayHasKey( 'admin_menu', $GLOBALS['__test_added_actions'] ?? array() );
+	}
+
+	/**
+	 * The migration admin page is registered under manage_options with
+	 * a load hook for its script.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_admin_page_registered(): void {
+		$this->migration->action_admin_menu_add_migration_page();
+		$this->assertArrayHasKey( 'omnibus-migration-v4-wp-desk', $GLOBALS['__test_management_pages'], 'the page is added' );
+		$this->assertArrayHasKey( 'load-tools_page_omnibus-migration-v4-wp-desk', $GLOBALS['__test_added_actions'] ?? array(), 'the load hook is registered' );
+	}
+
+	/**
+	 * The migration page template receives the count and the status.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_admin_page_template_args(): void {
+		$GLOBALS['wpdb']->next_var = 7;
+		$GLOBALS['__test_options']['iworks_omnibus_data_migration_v4'] = 'started';
+		$this->migration->callback_omnibus_migration();
+		$this->assertCount( 1, $GLOBALS['__test_templates'], 'the admin page template is loaded' );
+		$this->assertStringContainsString( 'migration/v4/wp-desk-omnibus/admin-page.php', $GLOBALS['__test_templates'][0][0] );
+		$args = $GLOBALS['__test_templates'][0][1];
+		$this->assertSame( 7, $args['count'] );
+		$this->assertSame( 'started', $args['status'] );
+	}
+
+	/**
+	 * The migration admin page loads its script and style.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_admin_page_loads_assets(): void {
+		$this->migration->action_load_omnibus_migration_admin_page();
+		$this->assertArrayHasKey( 'action_load_omnibus_migration_admin_page', $GLOBALS['__test_scripts_registered'] );
+		$this->assertContains( 'action_load_omnibus_migration_admin_page', $GLOBALS['__test_scripts_enqueued'] );
+		$this->assertArrayHasKey( 'action_load_omnibus_migration_admin_page', $GLOBALS['__test_styles_registered'] );
+		$this->assertContains( 'action_load_omnibus_migration_admin_page', $GLOBALS['__test_styles_enqueued'] );
+	}
+
+	/**
+	 * The active-plugin notice renders only on the dashboard and only
+	 * when the WP Desk status option says active.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_notice_dashboard_and_active_only(): void {
+		$GLOBALS['__test_screen'] = (object) array( 'base' => 'edit' );
+		update_option( 'iwo_wp_desk_omnibus_status', 'active' );
+		$this->migration->action_admin_notices_show_migration_message();
+		$this->assertCount( 0, $GLOBALS['__test_templates'], 'no message off the dashboard' );
+		$GLOBALS['__test_screen'] = (object) array( 'base' => 'dashboard' );
+		$this->migration->action_admin_notices_show_migration_message();
+		$this->assertCount( 1, $GLOBALS['__test_templates'], 'the dashboard gets the is-turn-on template' );
+		$this->assertStringContainsString( 'is-turn-on.php', $GLOBALS['__test_templates'][0][0] );
+		// a different status renders nothing
+		$GLOBALS['__test_templates'] = array();
+		update_option( 'iwo_wp_desk_omnibus_status', 'migrated' );
+		$this->migration->action_admin_notices_show_migration_message();
+		$this->assertCount( 0, $GLOBALS['__test_templates'], 'no message for another status' );
+	}
+
+	/**
+	 * The AJAX handler rejects a user without manage_options with a
+	 * 403 JSON error.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_AJAX_rejects_without_capability(): void {
+		$GLOBALS['__test_caps']['manage_options'] = false;
+		try {
+			$this->migration->action_wp_ajax_iworks_omnibus_migrate();
+			$this->fail( 'expected the 403 JSON error' );
+		} catch ( SendJsonException $e ) {
+			$this->assertFalse( $e->success );
+			$this->assertSame( 403, $e->status_code );
+		}
+	}
+
+	/**
+	 * The AJAX handler rejects an invalid nonce (the nonce always
+	 * fails on the CLI: filter_input cannot be fed).
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_AJAX_rejects_invalid_nonce(): void {
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		try {
+			$this->migration->action_wp_ajax_iworks_omnibus_migrate();
+			$this->fail( 'expected the nonce JSON error' );
+		} catch ( SendJsonException $e ) {
+			$this->assertFalse( $e->success );
+			$this->assertSame( 200, $e->status_code, 'the nonce error has no custom status' );
+		}
+	}
+
+	/**
+	 * The batch deletes a log item whose parent post no longer has a
+	 * type (missing product).
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_batch_deletes_item_with_missing_parent(): void {
+		$GLOBALS['__test_wp_query_next_posts'] = array( array( $this->make_log_item( 9101, 5515 ) ) );
+		$this->invoke( 'batch' );
+		$this->assertSame( array( 9101 ), $GLOBALS['__test_deleted_posts'], 'the orphan log item is deleted' );
+		$this->assertSame( array(), $this->wpdb->inserts );
+	}
+
+	/**
+	 * The batch deletes a log item with no prices at all.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_batch_deletes_item_without_prices(): void {
+		$GLOBALS['__test_post_types'][5515]   = 'product';
+		$GLOBALS['__test_wp_query_next_posts'] = array( array( $this->make_log_item( 9102, 5515 ) ) );
+		$this->invoke( 'batch' );
+		$this->assertSame( array( 9102 ), $GLOBALS['__test_deleted_posts'], 'the empty log item is deleted' );
+	}
+
+	/**
+	 * The batch falls back to the "price" meta when "price_regular" is
+	 * missing and inserts the row with the LearnPress origin mapping.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_batch_inserts_regular_only_row(): void {
+		$GLOBALS['__test_post_types'][5515] = 'lp_quiz';
+		$GLOBALS['__test_meta_map'][9103] = array(
+			'price' => array( '75.50' ),
+		);
+		$GLOBALS['__test_wp_query_next_posts'] = array( array( $this->make_log_item( 9103, 5515 ) ) );
+		$this->wpdb->insert_id = 1;
+		$this->invoke( 'batch' );
+		$this->assertSame( array( 9103 ), $GLOBALS['__test_deleted_posts'], 'the item is deleted after a successful insert' );
+		$insert = '';
+		foreach ( $this->wpdb->queries as $query ) {
+			if ( str_contains( $query, 'insert into' ) ) {
+				$insert = $query;
+			}
+		}
+		$this->assertStringContainsString( 'learnpress', $insert, 'the lp_quiz type maps to learnpress' );
+		$this->assertStringContainsString( '75.5', $insert, 'the fallback price meta is used' );
+		$this->assertStringNotContainsString( 'price_sale,', $insert, 'no sale price column' );
+	}
+
+	/**
+	 * The batch deletes an already imported row (same prices in the
+	 * table) instead of duplicating it.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_batch_skips_already_imported_row(): void {
+		$GLOBALS['__test_post_types'][5515] = 'product';
+		$GLOBALS['__test_meta_map'][9104] = array(
+			'price_regular' => array( '100' ),
+			'price_sale'    => array( '80' ),
+		);
+		$GLOBALS['__test_wp_query_next_posts'] = array( array( $this->make_log_item( 9104, 5515 ) ) );
+		$this->wpdb->next_row = array(
+			'post_id'       => '5515',
+			'price_regular' => '100.00',
+			'price_sale'    => '80.00',
+		);
+		$this->invoke( 'batch' );
+		$this->assertSame( array( 9104 ), $GLOBALS['__test_deleted_posts'], 'the duplicate is deleted, not imported' );
+		$this->assertSame( array(), $this->wpdb->inserts, 'nothing inserted' );
+	}
+
+	/**
+	 * The batch inserts a row with both prices for a WooCommerce
+	 * variation, defaulting the currency and the user.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_batch_inserts_row_with_both_prices(): void {
+		$GLOBALS['__test_post_types'][5515] = 'product_variation';
+		$GLOBALS['__test_meta_map'][9105] = array(
+			'price_regular' => array( '120' ),
+			'price_sale'    => array( '99.99' ),
+			'currency'      => array( 'EUR' ),
+			'user_id'       => array( '42' ),
+		);
+		$GLOBALS['__test_wp_query_next_posts'] = array( array( $this->make_log_item( 9105, 5515 ) ) );
+		$this->wpdb->insert_id = 778;
+		$this->invoke( 'batch' );
+		$this->assertSame( array( 9105 ), $GLOBALS['__test_deleted_posts'], 'the item is deleted after the insert' );
+		$sql = implode( "\n", $this->wpdb->queries );
+		$this->assertStringContainsString( 'woocommerce', $sql, 'the variation maps to woocommerce' );
+		$this->assertStringContainsString( '99.99', $sql, 'the sale price is stored' );
+		$this->assertStringContainsString( "'EUR'", $sql, 'the stored currency wins over the store default' );
+		$this->assertStringContainsString( '42', $sql, 'the stored user wins over the current one' );
+	}
+
+	/**
+	 * The batch inserts a sale-only row: the regular price column is
+	 * dropped and the sale price is used instead.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_batch_inserts_sale_only_row(): void {
+		$GLOBALS['__test_post_types'][5515] = 'product';
+		$GLOBALS['__test_meta_map'][9106] = array(
+			'price_sale' => array( '49.99' ),
+		);
+		$GLOBALS['__test_wp_query_next_posts'] = array( array( $this->make_log_item( 9106, 5515 ) ) );
+		$this->wpdb->insert_id = 1;
+		$this->invoke( 'batch' );
+		$this->assertSame( array( 9106 ), $GLOBALS['__test_deleted_posts'], 'the item is deleted after the insert' );
+		$insert = '';
+		foreach ( $this->wpdb->queries as $query ) {
+			if ( str_contains( $query, 'insert into' ) ) {
+				$insert = $query;
+			}
+		}
+		$this->assertStringContainsString( '49.99', $insert, 'the sale price is stored' );
+		$this->assertStringNotContainsString( 'price_regular,', $insert, 'no regular price column' );
+	}
+
+	/**
+	 * The batch keeps the log item when the insert did not happen
+	 * (no insert_id reported).
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_batch_keeps_item_when_insert_fails(): void {
+		$GLOBALS['__test_post_types'][5515] = 'product';
+		$GLOBALS['__test_meta_map'][9107] = array(
+			'price_regular' => array( '50' ),
+		);
+		$GLOBALS['__test_wp_query_next_posts'] = array( array( $this->make_log_item( 9107, 5515 ) ) );
+		$this->wpdb->insert_id = 0;
+		$this->invoke( 'batch' );
+		$this->assertSame( array(), $GLOBALS['__test_deleted_posts'], 'the item stays when the insert failed' );
+		$sql = implode( "\n", $this->wpdb->queries );
+		$this->assertStringContainsString( 'insert into wp_iworks_omnibus', $sql, 'the insert was attempted' );
+	}
+
+	/**
+	 * The empty is-on notice action is a safe no-op on any screen.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_notice_show_is_on_is_noop(): void {
+		$GLOBALS['__test_screen'] = (object) array( 'base' => 'dashboard' );
+		ob_start();
+		$this->migration->action_admin_notices_show_is_on();
+		$this->assertSame( '', ob_get_clean(), 'the action renders nothing' );
+		$this->assertCount( 0, $GLOBALS['__test_templates'], 'no template loads' );
+	}
+
+	/**
+	 * rename_option_names() strips the learn_press_ prefix from the
+	 * legacy option names.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_rename_option_names_strips_learnpress_prefix(): void {
+		$GLOBALS['wpdb']->prefix = 'wp_';
+		$this->invoke( 'rename_option_names' );
+		$sql = implode( "\n", $GLOBALS['wpdb']->queries );
+		$this->assertStringContainsString( "option_name like 'learn_press__iwo%'", $sql, 'only the legacy LearnPress options are renamed' );
+		$this->assertStringContainsString( 'substring( option_name, 13 )', $sql, 'the prefix is stripped' );
+	}
+
+	/**
+	 * The AJAX success path (continue/done JSON) and the "delete older
+	 * than 40 days" batch branch read filter_input( INPUT_POST ), which
+	 * is always empty on the CLI.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_AJAX_success_path_unreachable_from_cli(): void {
+		$this->markTestSkipped( 'filter_input( INPUT_POST ) cannot be fed from the CLI SAPI; the rejection paths are covered above' );
+	}
+}

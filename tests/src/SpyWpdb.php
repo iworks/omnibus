@@ -6,6 +6,9 @@
 
 class SpyWpdb extends FakeWpdb {
 
+	/** The WP Desk price logger table name, set by the migration. */
+	public $wp_desk_omnibus = '';
+
 	/** @var array[] */
 	public array $inserts = array();
 
