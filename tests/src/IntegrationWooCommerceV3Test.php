@@ -849,7 +849,9 @@ class IntegrationWooCommerceV3Test extends TestCase {
 		$GLOBALS['post_id'] = 5515;
 		$GLOBALS['__test_products'][5515] = $this->make_product( 5515 );
 
+		ob_start();
 		$integration->action_woocommerce_product_options_pricing();
+		ob_end_clean();
 		$this->assertCount( 3, $GLOBALS['__test_wc_fields'], 'price, date and checkbox' );
 		$price_field = $GLOBALS['__test_wc_fields'][0];
 		$this->assertSame( '_iwo_price_lowest_price', $price_field['id'], 'the price field id' );
@@ -862,7 +864,9 @@ class IntegrationWooCommerceV3Test extends TestCase {
 
 		$GLOBALS['__test_wc_fields'] = array();
 		$GLOBALS['__test_meta_map'][5515]['_iwo_price_lowest'] = array();
+		ob_start();
 		$integration->action_woocommerce_product_options_pricing();
+		ob_end_clean();
 		$price_field = $GLOBALS['__test_wc_fields'][0];
 		$this->assertSame( 'no data', $price_field['value'], 'an empty history answers "no data"' );
 		$date_field = $GLOBALS['__test_wc_fields'][1];
@@ -874,7 +878,9 @@ class IntegrationWooCommerceV3Test extends TestCase {
 		$GLOBALS['__test_meta_map'][5516]['_iwo_price_lowest'] = array(
 			array( 'price' => '60.00', 'timestamp' => time() - DAY_IN_SECONDS ),
 		);
+		ob_start();
 		$integration->action_woocommerce_variation_options_pricing( 2, array(), $variation );
+		ob_end_clean();
 		$this->assertCount( 3, $GLOBALS['__test_wc_fields'], 'the variation fields' );
 		$price_field = $GLOBALS['__test_wc_fields'][0];
 		$this->assertSame( 'form-row form-row-first', $price_field['wrapper_class'], 'the variation wrapper class' );
