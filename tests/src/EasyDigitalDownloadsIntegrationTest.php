@@ -327,7 +327,9 @@ class EasyDigitalDownloadsIntegrationTest extends TestCase {
 		$GLOBALS['__test_cond']['is_single']       = true;
 		$GLOBALS['__test_cond']['is_singular_type'] = 'download';
 		$GLOBALS['__test_options']['edd_settings'] = array( '_iwo_price_lowest_edd_download' => '1' );
+		ob_start();
 		$this->assertNull( $this->invoke( $integration, 'run', 'view' ), 'the view context echoes and returns nothing' );
+		$this->assertStringContainsString( 'Previous lowest price was', ob_get_clean(), 'the view context prints the message' );
 		$this->assertStringContainsString( 'Previous lowest price was', (string) $this->invoke( $integration, 'run', 'return' ), 'the return context hands the message back' );
 	}
 
