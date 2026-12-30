@@ -471,6 +471,22 @@ if ( ! class_exists( 'Debug_Bar_Panel' ) ) {
 		}
 	}
 }
+if ( ! class_exists( 'WP_Screen' ) ) {
+	/**
+	 * Admin screen marker for is_a() checks in the integrations.
+	 *
+	 * @since 4.0.0
+	 */
+	class WP_Screen {
+		public $id    = '';
+		public $post_type = '';
+		public function __construct( $id = '', $post_type = '' ) {
+			$this->id        = $id;
+			$this->post_type = $post_type;
+		}
+	}
+}
+
 if ( ! class_exists( 'WC_Settings_Page' ) ) {
 	class WC_Settings_Page {
 		protected $id = '';
@@ -873,6 +889,10 @@ class FakeProduct extends WC_Product {
 	public function get_regular_price() {
 		return $this->regular_price;
 	}
+	/** WC_Product::is_type(). */
+	public function is_type( $type ) {
+		return $this->type === $type;
+	}
 	public function get_sale_price() {
 		return $this->sale_price;
 	}
@@ -890,7 +910,55 @@ class FakeProduct extends WC_Product {
 }
 
 function wc_get_product( $post_id = false ) {
+	if ( is_object( $post_id ) ) {
+		$post_id = $post_id->ID ?? 0;
+	}
 	return $GLOBALS['__test_products'][ (int) $post_id ] ?? null;
+}
+
+/**
+ * Prices including tax are not simulated; the product price passes
+ * through (the v3 integration stores it as informational data).
+ *
+ * @since 4.0.0
+ */
+function wc_get_price_including_tax( $product, $args = array() ) {
+	return $product->get_price();
+}
+
+/**
+ * Modified date stub: configurable per test.
+ *
+ * @since 4.0.0
+ */
+function get_the_modified_date( $format = 'U', $post = null ) {
+	return $GLOBALS['__test_modified_date'] ?? time();
+}
+
+/**
+ * Debug dump used by the v3 price-history meta box.
+ *
+ * @since 4.0.0
+ */
+function d( ...$args ) {
+	$GLOBALS['__test_debug_dumps'][] = $args;
+}
+
+/**
+ * Meta box registry for the integrations.
+ *
+ * @since 4.0.0
+ */
+function add_meta_box( $id, $title, $callback, $screen = null, $context = 'advanced', $priority = 'default', $args = null ) {
+	$GLOBALS['__test_meta_boxes'][ $id ] = compact( 'title', 'callback', 'screen', 'context', 'priority' );
+}
+
+/**
+ * Variable product marker for get_products_ids().
+ *
+ * @since 4.0.0
+ */
+class WC_Product_Variable extends WC_Product {
 }
 
 /**
@@ -1175,6 +1243,10 @@ function learn_press_get_currency() {
  *
  * @since 4.0.0
  */
+function wc_clean( $value ) {
+	return $value;
+}
+
 function metadata_exists( $type, $post_id, $key ) {
 	return array_key_exists( (string) $key, $GLOBALS['__test_meta_map'][ (int) $post_id ] ?? array() );
 }

@@ -28,6 +28,16 @@ if ( class_exists( 'iworks_omnibus_integration' ) ) {
 abstract class iworks_omnibus_integration {
 
 	/**
+	 * POST input readers (overridable in tests: filter_input() cannot
+	 * read superglobals from the CLI SAPI).
+	 *
+	 * @since 4.0.0
+	 */
+	protected function get_post_var( $name ) {
+		return filter_input( INPUT_POST, $name );
+	}
+
+	/**
 	 * Plugin version
 	 *
 	 * @since 3.0.0

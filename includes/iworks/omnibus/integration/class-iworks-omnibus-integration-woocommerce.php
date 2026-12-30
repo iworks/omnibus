@@ -1131,7 +1131,7 @@ class iworks_omnibus_integration_woocommerce extends iworks_omnibus_integration 
 		/**
 		 * any other
 		 */
-		$this->update_post_meta_short( $id, filter_input( INPUT_POST, $meta_key ) );
+		$this->update_post_meta_short( $id, $this->get_post_var( $meta_key ) );
 	}
 
 	/**
