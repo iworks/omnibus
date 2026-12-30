@@ -157,6 +157,163 @@ if ( ! function_exists( 'esc_url_raw' ) ) {
 }
 
 /**
+ * The iWorks Licenses screen stub: the page registration is recorded
+ * so tests can assert the admin menu wiring.
+ *
+ * @since 4.0.0
+ */
+if ( ! function_exists( 'add_options_page' ) ) {
+	function add_options_page( $page_title, $menu_title, $capability, $menu_slug, $callback ) {
+		$GLOBALS['__test_options_pages'][] = array(
+			'page_title' => $page_title,
+			'menu_title' => $menu_title,
+			'capability' => $capability,
+			'menu_slug'  => $menu_slug,
+			'callback'   => $callback,
+		);
+	}
+}
+
+if ( ! function_exists( 'wp_nonce_field' ) ) {
+	function wp_nonce_field( $action = -1, $name = '_wpnonce', $referer = true, $echo = true ) {
+		$field = '<input type="hidden" name="' . $name . '" value="testnonce-' . $action . '" />';
+		if ( $echo ) {
+			echo $field;
+		}
+		return $field;
+	}
+}
+
+if ( ! function_exists( 'submit_button' ) ) {
+	function submit_button( $text = null, $type = 'primary', $name = 'submit', $wrap = true, $other = '' ) {
+		echo '<button type="submit">' . esc_html( (string) $text ) . '</button>';
+	}
+}
+
+if ( ! function_exists( 'home_url' ) ) {
+	function home_url( $path = '' ) {
+		return 'https://example.org' . $path;
+	}
+}
+
+if ( ! function_exists( 'wp_parse_url' ) ) {
+	function wp_parse_url( $url, $component = -1 ) {
+		return parse_url( (string) $url, $component );
+	}
+}
+
+/**
+ * HTTP API stubs: every request is recorded in __test_remote_requests
+ * and the canned __test_remote_response (code + body) is returned.
+ *
+ * @since 4.0.0
+ */
+$GLOBALS['__test_remote_requests'] = array();
+$GLOBALS['__test_remote_response'] = array(
+	'code' => 200,
+	'body' => '{}',
+);
+
+function __test_remote( $method, $url, $args ) {
+	$GLOBALS['__test_remote_requests'][] = array(
+		'method' => $method,
+		'url'    => $url,
+		'args'   => $args,
+	);
+	if ( isset( $GLOBALS['__test_remote_fail'] ) ) {
+		return $GLOBALS['__test_remote_fail'];
+	}
+	return array(
+		'response' => array( 'code' => $GLOBALS['__test_remote_response']['code'] ),
+		'body'     => $GLOBALS['__test_remote_response']['body'],
+	);
+}
+
+if ( ! function_exists( 'wp_remote_get' ) ) {
+	function wp_remote_get( $url, $args = array() ) {
+		return __test_remote( 'GET', $url, $args );
+	}
+}
+
+if ( ! function_exists( 'wp_remote_post' ) ) {
+	function wp_remote_post( $url, $args = array() ) {
+		return __test_remote( 'POST', $url, $args );
+	}
+}
+
+if ( ! function_exists( 'wp_remote_retrieve_response_code' ) ) {
+	function wp_remote_retrieve_response_code( $response ) {
+		return $response['response']['code'] ?? 0;
+	}
+}
+
+if ( ! function_exists( 'wp_remote_retrieve_body' ) ) {
+	function wp_remote_retrieve_body( $response ) {
+		return $response['body'] ?? '';
+	}
+}
+
+if ( ! function_exists( 'wp_get_environment_type' ) ) {
+	function wp_get_environment_type() {
+		return $GLOBALS['__test_environment'] ?? 'production';
+	}
+}
+
+/**
+ * The installed-plugins list for get_plugins(); the client only
+ * requires the core file when the function is missing, so defining it
+ * here keeps the test self-contained.
+ *
+ * @since 4.0.0
+ */
+if ( ! function_exists( 'get_plugins' ) ) {
+	function get_plugins() {
+		return $GLOBALS['__test_plugins_list'] ?? array();
+	}
+}
+
+/**
+ * Filesystem + upgrader stubs for the "Update to Pro" path: tests
+ * configure the upgrader result and skin errors via globals.
+ *
+ * @since 4.0.0
+ */
+if ( ! function_exists( 'WP_Filesystem' ) ) {
+	function WP_Filesystem( $args = array(), $context = false, $allow_relaxed_file_ownership = false ) {
+		$GLOBALS['wp_filesystem'] = new class() {
+			public function is_writable( $path ) {
+				return $GLOBALS['__test_wp_filesystem_writable'] ?? true;
+			}
+		};
+		return ( $GLOBALS['__test_wp_filesystem_ok'] ?? true );
+	}
+}
+
+if ( ! class_exists( 'WP_Ajax_Upgrader_Skin' ) ) {
+	class WP_Ajax_Upgrader_Skin {
+		public $errors;
+		public function __construct() {
+			$this->errors = new WP_Error();
+		}
+		public function get_errors() {
+			return $this->errors;
+		}
+	}
+}
+
+if ( ! class_exists( 'Plugin_Upgrader' ) ) {
+	class Plugin_Upgrader {
+		public $skin;
+		public function __construct( $skin = null ) {
+			$this->skin = $skin;
+		}
+		public function run( $args ) {
+			return $GLOBALS['__test_upgrader_result'] ?? true;
+		}
+	}
+}
+
+/**
  * Configurable options store: tests pre-seed options, get_option() reads
  * from the store and falls back to the caller's default. update_option()
  * records writes so tests can assert side effects.
@@ -186,6 +343,7 @@ function update_option( $name, $value ) {
 }
 
 function delete_option( $name ) {
+	$GLOBALS['__test_deleted_options'][] = $name;
 	unset( $GLOBALS['__test_options'][ $name ] );
 	return true;
 }
@@ -604,12 +762,22 @@ function wp_parse_args( $args, $defaults = array() ) {	if ( is_object( $args ) )
 class WP_Error {
 	public $code;
 	public $message;
+	private $messages = array();
 	public function __construct( $code = '', $message = '' ) {
 		$this->code    = $code;
 		$this->message = $message;
+		if ( '' !== (string) $message ) {
+			$this->messages[] = $message;
+		}
 	}
 	public function get_error_code() {
 		return $this->code;
+	}
+	public function get_error_message() {
+		return $this->message;
+	}
+	public function get_error_messages() {
+		return $this->messages;
 	}
 }
 

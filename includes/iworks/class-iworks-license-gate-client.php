@@ -1628,7 +1628,7 @@ class iworks_license_gate_client {
 	 */
 	private function mask_secrets( string $message ): string {
 		return preg_replace(
-			'/(\bkey=)([A-Za-z0-9]{4})[A-Za-z0-9]*([A-Za-z0-9]{4})/',
+			'/(\bkey=)([A-Za-z0-9-]{4})[A-Za-z0-9-]*([A-Za-z0-9-]{4})/',
 			'$1$2…$3',
 			$message
 		);

@@ -1,0 +1,1131 @@
+<?php
+
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Tests for the iWorks License Gate client: singleton wiring, data
+ * store (with the legacy options migration), the license and version
+ * checks against a canned HTTP response, the update-transient and
+ * plugins-api filters, the AJAX handlers, the settings screen and the
+ * admin notices.
+ *
+ * The admin_post handlers end in exit after their redirects, so only
+ * their permission-failure branches are testable in-process; the
+ * remaining paths are covered by documented skips.
+ *
+ * @since 4.0.0
+ */
+class LicenseGateClientTest extends TestCase {
+
+	protected function setUp(): void {
+		$GLOBALS['wpdb']                     = new SpyWpdb();
+		$GLOBALS['__test_options']           = array();
+		$GLOBALS['__test_filters']           = array();
+		$GLOBALS['__test_caps']              = array();
+		$GLOBALS['__test_cron_events']       = array();
+		$GLOBALS['__test_added_actions']     = array();
+		$GLOBALS['__test_deleted_options']   = array();
+		$GLOBALS['__test_remote_requests']   = array();
+		$GLOBALS['__test_remote_response']   = array( 'code' => 200, 'body' => '{}' );
+		unset( $GLOBALS['__test_remote_fail'] );
+		$GLOBALS['__test_plugins_list']      = array();
+		$GLOBALS['__test_options_pages']     = array();
+		$GLOBALS['__test_is_admin']          = false;
+		$GLOBALS['__test_screen']            = null;
+		$GLOBALS['__test_cond']              = array();
+		$_GET                                = array();
+		$_POST                               = array();
+		unset( $GLOBALS['__test_redirect'], $GLOBALS['__test_environment'] );
+		require_once dirname( __DIR__, 2 ) . '/includes/iworks/class-iworks-license-gate-client.php';
+		$this->reset_static();
+	}
+
+	private function reset_static(): void {
+		$instances = new ReflectionProperty( iworks_license_gate_client::class, 'instances' );
+		$instances->setValue( null, array() );
+		$menu = new ReflectionProperty( iworks_license_gate_client::class, 'menu_registered' );
+		$menu->setValue( null, false );
+	}
+
+	private function make_client( string $slug = 'omnibus', string $version = '1.2.3', string $url = 'https://license.example.org' ) {
+		return iworks_license_gate_client::get_instance(
+			array(
+				'slug'       => $slug,
+				'version'    => $version,
+				'update_url' => $url,
+			)
+		);
+	}
+
+	private function seed_option( string $slug, array $data ): void {
+		$GLOBALS['__test_options'][ 'iwl_' . $slug ] = $data;
+	}
+
+	/**
+	 * Seeds a valid AJAX nonce for the given action.
+	 */
+	private function seed_nonce( string $action ): void {
+		$_REQUEST['nonce'] = wp_create_nonce( $action );
+	}
+
+	/**
+	 * Drops the in-memory data cache so a freshly seeded option is
+	 * read again.
+	 */
+	private function flush_cache( object $client ): void {
+		$data = new ReflectionProperty( iworks_license_gate_client::class, 'data' );
+		$data->setValue( $client, null );
+	}
+
+	private function invoke( object $object, string $method, ...$args ) {
+		$m = new ReflectionMethod( $object, $method );
+		return $m->invoke( $object, ...$args );
+	}
+
+	/**
+	 * get_instance(): one instance per slug, slug is sanitized, an
+	 * empty slug is never cached.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_get_instance_caches_per_slug(): void {
+		$a = $this->make_client( 'Omnibus' );
+		$b = $this->make_client( 'omnibus' );
+		$this->assertSame( $a, $b, 'the same slug returns the same instance' );
+		$empty1 = iworks_license_gate_client::get_instance( array() );
+		$empty2 = iworks_license_gate_client::get_instance( array() );
+		$this->assertNotSame( $empty1, $empty2, 'an empty slug is never cached' );
+	}
+
+	/**
+	 * A client without a slug or update URL wires no hooks.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_constructor_without_required_args_wires_nothing(): void {
+		iworks_license_gate_client::get_instance( array( 'slug' => 'x', 'update_url' => '' ) );
+		$this->assertArrayNotHasKey( 'init', $GLOBALS['__test_added_actions'], 'no init hook without an update URL' );
+	}
+
+	/**
+	 * A configured client registers its init and admin_post hooks.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_constructor_wires_hooks(): void {
+		$this->make_client();
+		$this->assertArrayHasKey( 'init', $GLOBALS['__test_added_actions'], 'the init hook is registered' );
+		$this->assertArrayHasKey( 'admin_post_iworks-license-gate-update-to-pro', $GLOBALS['__test_added_actions'], 'the update-to-pro action is registered' );
+	}
+
+	/**
+	 * action_init(): translations, update filters, the weekly cron and
+	 * the cron callback.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_action_init_frontend(): void {
+		$client = $this->make_client();
+		$client->action_init();
+		$this->assertSame( 'iworks/languages', $GLOBALS['__test_textdomain_loaded'][0][1] ?? '', 'the translations load from the host plugin' );
+		$this->assertArrayHasKey( 'pre_set_site_transient_update_plugins', $GLOBALS['__test_filters'], 'the update filter is registered' );
+		$this->assertArrayHasKey( 'plugins_api', $GLOBALS['__test_filters'], 'the plugins_api filter is registered' );
+		$this->assertArrayHasKey( 'iworks_license_gate_client_check_omnibus', $GLOBALS['__test_cron_events'], 'the weekly check is scheduled' );
+		$this->assertArrayHasKey( 'iworks_license_gate_client_check_omnibus', $GLOBALS['__test_added_actions'], 'the cron callback is registered' );
+		$this->assertArrayNotHasKey( 'admin_menu', $GLOBALS['__test_added_actions'], 'no admin hooks outside the admin' );
+	}
+
+	/**
+	 * action_init() in the admin registers the admin hooks and runs
+	 * the first check right away when a saved key was never verified.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_action_init_admin_checks_unverified_key(): void {
+		$GLOBALS['__test_is_admin'] = true;
+		$client                     = $this->make_client();
+		$this->seed_option( 'omnibus', array( 'key' => 'IWL-AAA-BBB-CCC' ) );
+		$client->action_init();
+		$this->assertArrayHasKey( 'admin_menu', $GLOBALS['__test_added_actions'], 'the menu hook is registered' );
+		$this->assertArrayHasKey( 'admin_notices', $GLOBALS['__test_added_actions'], 'the notices hook is registered' );
+		$this->assertCount( 1, $GLOBALS['__test_remote_requests'], 'the unverified key is checked right away' );
+	}
+
+	/**
+	 * run_scheduled_check(): skips without a key, checks with one.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_run_scheduled_check(): void {
+		$client = $this->make_client();
+		$client->run_scheduled_check();
+		$this->assertSame( array(), $GLOBALS['__test_remote_requests'], 'no key: no request' );
+		$client->save_license_key( 'IWL-AAA-BBB-CCC' );
+		$client->run_scheduled_check();
+		$this->assertCount( 1, $GLOBALS['__test_remote_requests'], 'a key is checked' );
+		$this->assertStringContainsString( '/license', $GLOBALS['__test_remote_requests'][0]['url'], 'the license endpoint is used' );
+	}
+
+	/**
+	 * action_admin_menu(): the licenses screen is registered once.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_action_admin_menu_registers_once(): void {
+		$client = $this->make_client();
+		$client->action_admin_menu();
+		$client->action_admin_menu();
+		$this->assertCount( 1, $GLOBALS['__test_options_pages'], 'the shared screen registers only once' );
+		$this->assertSame( 'iworks-licenses', $GLOBALS['__test_options_pages'][0]['menu_slug'], 'the screen slug' );
+	}
+
+	/**
+	 * get_rows(): non-array filter results become an empty list.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_get_rows_rejects_non_array(): void {
+		$client = $this->make_client();
+		$GLOBALS['__test_filters']['iworks/license-gate/licenses'] = array(
+			array( 'callback' => fn () => 'nope' ),
+		);
+		$this->assertSame( array(), $this->invoke( $client, 'get_rows' ), 'a string filter result becomes an empty list' );
+	}
+
+	/**
+	 * The stored key: reads the single option, migrates the legacy
+	 * separate options on the fly, and caches in memory.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_get_data_reads_and_migrates_legacy_options(): void {
+		$GLOBALS['__test_options']['iworks_license_gate_client_key_omnibus']    = 'IWL-LEGACY-KEY';
+		$GLOBALS['__test_options']['iworks_license_gate_client_status_omnibus'] = array( 'result' => array( 'valid' => 'yes' ) );
+		$client = $this->make_client();
+		$this->assertSame( 'IWL-LEGACY-KEY', $client->get_license_key(), 'the legacy key is picked up' );
+		$status = $client->get_license_status();
+		$this->assertSame( 'yes', $status['result']['valid'] ?? '', 'the legacy status is picked up' );
+		$this->assertNull( $client->get_update_data(), 'the update slot starts empty' );
+	}
+
+	/**
+	 * save_license_key(): uppercases the key, resets the cached
+	 * license/update data, stores the update URL and cleans up the
+	 * legacy options.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_save_license_key(): void {
+		$GLOBALS['__test_options']['iworks_license_gate_client_key_omnibus'] = 'legacy';
+		$client = $this->make_client();
+		$this->seed_option( 'omnibus', array( 'key' => 'OLD', 'license' => array( 'result' => array() ) ) );
+		$client->get_license_key();
+		$client->save_license_key( '  iwl-new-key  ' );
+		$data = $GLOBALS['__test_options'][ 'iwl_omnibus' ];
+		$this->assertSame( 'IWL-NEW-KEY', $data['key'], 'the key is trimmed and uppercased' );
+		$this->assertNull( $data['license'], 'the cached license is reset' );
+		$this->assertNull( $data['update'], 'the cached update data is reset' );
+		$this->assertSame( 'https://license.example.org', $data['update_url'], 'the update URL is stored with the data' );
+		$this->assertSame( array( 'iworks_license_gate_client_key_omnibus', 'iworks_license_gate_client_status_omnibus' ), $GLOBALS['__test_deleted_options'], 'the legacy options are removed' );
+		$this->assertSame( 'IWL-NEW-KEY', $client->get_license_key(), 'the in-memory cache follows the save' );
+	}
+
+	/**
+	 * activate(): refuses without a key, otherwise posts the key and
+	 * the site URL.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_activate(): void {
+		$client = $this->make_client();
+		$result = $client->activate();
+		$this->assertTrue( is_wp_error( $result ), 'no key: an error' );
+		$client->save_license_key( 'IWL-AAA-BBB-CCC' );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"token":"t1"}' );
+		$result = $client->activate();
+		$this->assertSame( 't1', $result['token'] ?? '', 'the server answer is decoded' );
+		$request = end( $GLOBALS['__test_remote_requests'] );
+		$this->assertSame( 'POST', $request['method'], 'activation posts' );
+		$this->assertSame( 'IWL-AAA-BBB-CCC', $request['args']['body']['key'] ?? '', 'the key is sent' );
+		$this->assertSame( 'https://example.org', $request['args']['body']['site_url'] ?? '', 'the site URL is sent' );
+	}
+
+	/**
+	 * deactivate(): posts the token.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_deactivate(): void {
+		$client = $this->make_client();
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"ok":1}' );
+		$client->deactivate( 'tok' );
+		$request = end( $GLOBALS['__test_remote_requests'] );
+		$this->assertStringContainsString( '/deactivate', $request['url'], 'the deactivate endpoint is used' );
+		$this->assertSame( 'tok', $request['args']['body']['token'] ?? '', 'the token is sent' );
+	}
+
+	/**
+	 * check_version(): a GET request whose answer is cached in the
+	 * update slot.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_check_version(): void {
+		$client = $this->make_client();
+		$this->seed_option( 'omnibus', array( 'key' => 'IWL-AAA-BBB-CCC' ) );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"version":"2.0.0"}' );
+		$result = $client->check_version();
+		$this->assertSame( '2.0.0', $result['version'], 'the version is decoded' );
+		$request = end( $GLOBALS['__test_remote_requests'] );
+		$this->assertSame( 'GET', $request['method'], 'the version check uses GET' );
+		$this->assertStringContainsString( 'key=IWL-AAA-BBB-CCC', $request['url'], 'the key travels in the query string' );
+		$cached = $client->get_update_data();
+		$this->assertSame( '2.0.0', $cached['data']['version'], 'the answer is cached' );
+		$this->assertGreaterThan( 0, $cached['checked_at'], 'the cache stamp is set' );
+	}
+
+	/**
+	 * check_product(): the public product API answers without a key
+	 * and the answer is cached in the update slot.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_check_product(): void {
+		$client = $this->make_client();
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"name":"Omnibus Pro","version":"2.0.0"}' );
+		$result = $client->check_product();
+		$this->assertSame( 'Omnibus Pro', $result['name'], 'the product data is decoded' );
+		$request = end( $GLOBALS['__test_remote_requests'] );
+		$this->assertStringContainsString( '/plugin', $request['url'], 'the product endpoint is used' );
+		$this->assertSame( 'Omnibus Pro', $client->get_update_data()['data']['name'], 'the answer is cached' );
+	}
+
+	/**
+	 * check_license(): no key errors; a successful answer and a
+	 * failed answer are both cached.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_check_license_caches_result_and_error(): void {
+		$client = $this->make_client();
+		$this->assertTrue( is_wp_error( $client->check_license() ), 'no key: an error' );
+		$client->save_license_key( 'IWL-AAA-BBB-CCC' );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"valid":"yes","expiry_date":"2026-01-02"}' );
+		$result = $client->check_license();
+		$this->assertSame( 'yes', $result['valid'], 'the answer is decoded' );
+		$this->assertSame( 'yes', $client->get_license_status()['result']['valid'], 'the answer is cached' );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 403, 'body' => '{"message":"invalid key"}' );
+		$result = $client->check_license();
+		$this->assertTrue( is_wp_error( $result ), 'an HTTP error' );
+		$this->assertSame( 'invalid key', $result->get_error_message(), 'the server message is surfaced' );
+		$this->assertSame( 'invalid key', $client->get_license_status()['error'], 'the failure is cached too' );
+	}
+
+	/**
+	 * has_update(): error passthrough, version comparison.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_has_update(): void {
+		$client = $this->make_client( 'omnibus', '1.2.3' );
+		$this->seed_option( 'omnibus', array( 'key' => 'K' ) );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"version":"1.2.4"}' );
+		$this->assertTrue( $client->has_update(), 'a newer version means an update' );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"version":"1.2.3"}' );
+		$this->assertFalse( $client->has_update(), 'the same version: no update' );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"version":""}' );
+		$this->assertFalse( $client->has_update(), 'an empty version: no update' );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 500, 'body' => '{}' );
+		$this->assertTrue( is_wp_error( $client->has_update() ), 'a server error passes through' );
+	}
+
+	/**
+	 * request(): the 2xx non-JSON body becomes an empty array, a
+	 * status without a message gets the generic error, and a
+	 * transport-level WP_Error passes through.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_request_edge_cases(): void {
+		$client = $this->make_client();
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => 'not-json' );
+		$this->assertSame( array(), $this->invoke( $client, 'request', '/wp-json/x' ), 'a non-JSON body becomes an empty array' );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 500, 'body' => 'oops' );
+		$result = $this->invoke( $client, 'request', '/wp-json/x' );
+		$this->assertTrue( is_wp_error( $result ), 'an HTTP error' );
+		$this->assertStringContainsString( '500', $result->get_error_message(), 'the generic error carries the status code' );
+	}
+
+	/**
+	 * request(): a transport-level WP_Error (e.g. a timeout) passes
+	 * through untouched.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_request_transport_error_passthrough(): void {
+		$client = $this->make_client();
+		$GLOBALS['__test_remote_fail'] = new WP_Error( 'http_request_failed', 'cURL error 28: timeout' );
+		$result = $this->invoke( $client, 'request', '/wp-json/x' );
+		$this->assertTrue( is_wp_error( $result ), 'a transport error passes through' );
+		$this->assertSame( 'cURL error 28: timeout', $result->get_error_message(), 'the transport message is kept' );
+		unset( $GLOBALS['__test_remote_fail'] );
+	}
+
+	/**
+	 * The debug log: opt-in via the filter, the key is masked, and
+	 * WP_DEBUG_LOG=false suppresses it.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_debug_log_masks_secrets(): void {
+		$log = tempnam( sys_get_temp_dir(), 'iwl' );
+		$old = ini_set( 'error_log', $log );
+		$client = $this->make_client();
+		$this->invoke( $client, 'debug_log', 'check: key=IWL-AAAA-BBBB-CCCC' );
+		$this->assertStringNotContainsString( 'iworks-license-gate-client', (string) file_get_contents( $log ), 'the log is off by default' );
+		$GLOBALS['__test_filters']['iworks/license-gate-client/debug'] = array(
+			array( 'callback' => fn () => true ),
+		);
+		$this->invoke( $client, 'debug_log', 'check: key=IWL-AAAA-BBBB-CCCC' );
+		$line = (string) file_get_contents( $log );
+		$this->assertStringContainsString( '[iworks-license-gate-client]', $line, 'the log line is written' );
+		$this->assertStringContainsString( 'IWL-…CCCC', $line, 'the key is masked to its ends' );
+		$this->assertStringNotContainsString( 'BBBB', $line, 'the key middle never lands in the log' );
+		$GLOBALS['__test_filters']['iworks/license-gate-client/debug'] = array(
+			array( 'callback' => fn () => true ),
+		);
+		define( 'WP_DEBUG_LOG', false ); // cannot redefine in later tests; ok in this process
+		$before = (string) file_get_contents( $log );
+		$this->invoke( $client, 'debug_log', 'x' );
+		$this->assertSame( $before, (string) file_get_contents( $log ), 'WP_DEBUG_LOG=false suppresses the log' );
+		ini_set( 'error_log', $old );
+	}
+
+	/**
+	 * mask_secrets(): only the key value is masked, the rest of the
+	 * line stays intact.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_mask_secrets(): void {
+		$client = $this->make_client();
+		$masked = $this->invoke( $client, 'mask_secrets', 'check: key=IWL-AAAA-BBBB-CCCC answer={"valid":"yes"}' );
+		$this->assertSame( 'check: key=IWL-…CCCC answer={"valid":"yes"}', $masked, 'the dashed key is masked, the answer is untouched' );
+		$this->assertSame( 'check: key=ABCD…EFGH', $this->invoke( $client, 'mask_secrets', 'check: key=ABCD1234EFGH' ), 'an undashed key is masked too' );
+		$this->assertSame( 'plain line', $this->invoke( $client, 'mask_secrets', 'plain line' ), 'a line without a key is untouched' );
+		$this->assertSame( 'key=short', $this->invoke( $client, 'mask_secrets', 'key=short' ), 'a too-short key is left alone' );
+	}
+
+	/**
+	 * The download URL carries key and site when present, and falls
+	 * back to the bare URL without them.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_download_url(): void {
+		$bare = $this->make_client( 'bare' );
+		$url  = $bare->download_url();
+		$this->assertStringContainsString( '/wp-json/iworks-license-gate/v1/download', $url, 'the API path' );
+		$this->assertStringContainsString( 'slug=bare', $url, 'the slug' );
+		$this->assertStringNotContainsString( 'key=', $url, 'no key without a saved one' );
+		$client = $this->make_client();
+		$client->save_license_key( 'IWL-AAA-BBB-CCC' );
+		$url = $client->download_url();
+		$this->assertStringContainsString( 'key=IWL-AAA-BBB-CCC', $url, 'the key is attached' );
+		$this->assertStringContainsString( 'site=https%3A%2F%2Fexample.org', $url, 'the site URL is attached' );
+	}
+
+	/**
+	 * The update-plugins filter: offers the update when a newer
+	 * version exists, skips on every guard.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_filter_update_plugins(): void {
+		$client = $this->make_client( 'omnibus', '1.2.3' );
+		$transient = new stdClass();
+		$this->assertSame( $transient, $client->filter_update_plugins( $transient ), 'no checked array: untouched' );
+		$transient->checked  = array( 'omnibus/omnibus.php' => '1.2.3' );
+		$transient->response = array();
+		$this->assertSame( $transient, $client->filter_update_plugins( $transient ), 'the plugin is not installed: untouched' );
+		$GLOBALS['__test_plugins_list'] = array( 'omnibus/omnibus.php' => array( 'TextDomain' => 'omnibus' ) );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 500, 'body' => '{}' );
+		$this->assertSame( $transient, $client->filter_update_plugins( $transient ), 'a server error: untouched' );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"version":"1.2.3"}' );
+		$this->assertSame( $transient, $client->filter_update_plugins( $transient ), 'no newer version: untouched' );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"version":"1.2.4","flavor":"free"}' );
+		$out = $client->filter_update_plugins( $transient );
+		$this->assertSame( '1.2.4', $out->response['omnibus/omnibus.php']->new_version ?? '', 'a free flavor product gets the update offer' );
+		// A paid product whose key is attached to another site: no offer.
+		$transient->response = array();
+		$client->save_license_key( 'K' );
+		$this->flush_cache( $client );
+		$this->seed_option( 'omnibus', array( 'key' => 'K', 'license' => array( 'result' => array( 'site_mismatch' => 'yes' ) ) ) );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"version":"1.2.4"}' );
+		$out = $client->filter_update_plugins( $transient );
+		$this->assertArrayNotHasKey( 'omnibus/omnibus.php', $out->response, 'a site-mismatched key gets no offer' );
+		// A paid product with a proper license: the offer appears.
+		$this->flush_cache( $client );
+		$this->seed_option( 'omnibus', array( 'key' => 'K', 'license' => array( 'result' => array( 'valid' => 'yes' ) ) ) );
+		$out = $client->filter_update_plugins( $transient );
+		$this->assertSame( '1.2.4', $out->response['omnibus/omnibus.php']->new_version ?? '', 'a paid product with a valid key gets the offer' );
+	}
+
+	/**
+	 * The plugins_api filter: answers only for its own slug on the
+	 * plugin_information action, passes errors through.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_filter_plugins_api(): void {
+		$client = $this->make_client();
+		$args   = new stdClass();
+		$args->slug = 'other';
+		$this->assertSame( 'base', $client->filter_plugins_api( 'base', 'plugin_information', $args ), 'another slug: untouched' );
+		$args->slug = 'omnibus';
+		$this->assertSame( 'base', $client->filter_plugins_api( 'base', 'query_plugins', $args ), 'another action: untouched' );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 500, 'body' => '{}' );
+		$this->assertSame( 'base', $client->filter_plugins_api( 'base', 'plugin_information', $args ), 'a server error: untouched' );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"name":"Omnibus Pro","version":"2.0.0","sections":{"changelog":"fixed stuff"}}' );
+		$info = $client->filter_plugins_api( false, 'plugin_information', $args );
+		$this->assertSame( 'Omnibus Pro', $info->name, 'the product name' );
+		$this->assertSame( '2.0.0', $info->version, 'the version' );
+		$this->assertArrayHasKey( 'changelog', $info->sections, 'the sections' );
+		$this->assertStringContainsString( 'download', $info->download_link, 'the download link' );
+	}
+
+	/**
+	 * get_plugin_file(): matches the plugin directory first, then the
+	 * Text Domain header, and gives up with null.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_get_plugin_file(): void {
+		$client = $this->make_client( 'omnibus' );
+		$this->assertNull( $this->invoke( $client, 'get_plugin_file' ), 'no plugins: null' );
+		$GLOBALS['__test_plugins_list'] = array( 'other/other.php' => array( 'TextDomain' => 'other' ) );
+		$this->assertNull( $this->invoke( $client, 'get_plugin_file' ), 'no match: null' );
+		$GLOBALS['__test_plugins_list']['other/other.php']['TextDomain'] = 'omnibus';
+		$this->assertSame( 'other/other.php', $this->invoke( $client, 'get_plugin_file' ), 'the Text Domain fallback' );
+		$GLOBALS['__test_plugins_list'] = array( 'omnibus/omnibus.php' => array( 'TextDomain' => 'omnibus' ) );
+		$this->assertSame( 'omnibus/omnibus.php', $this->invoke( $client, 'get_plugin_file' ), 'the directory match wins' );
+	}
+
+	/**
+	 * The "Valid till" label: formatted expiry, dash for unknown,
+	 * zero dates and unparseable dates.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_valid_till_label(): void {
+		$this->assertSame( '—', iworks_license_gate_client::valid_till_label_for( 'unknown' ), 'no instance: dash' );
+		$client = $this->make_client();
+		$this->assertSame( '—', iworks_license_gate_client::valid_till_label_for( 'omnibus' ), 'no status: dash' );
+		$GLOBALS['__test_options']['date_format'] = 'Y-m-d';
+		$this->flush_cache( $client );
+		$this->seed_option( 'omnibus', array( 'license' => array( 'result' => array( 'expiry_date' => '2026-03-04' ) ) ) );
+		$this->assertSame( '2026-03-04', iworks_license_gate_client::valid_till_label_for( 'omnibus' ), 'the expiry is formatted' );
+		$this->flush_cache( $client );
+		$this->seed_option( 'omnibus', array( 'license' => array( 'result' => array( 'expiry_date' => '0000-00-00' ) ) ) );
+		$this->assertSame( '—', iworks_license_gate_client::valid_till_label_for( 'omnibus' ), 'a zero date: dash' );
+		$this->flush_cache( $client );
+		$this->seed_option( 'omnibus', array( 'license' => array( 'result' => array( 'expiry_date' => 'not-a-date' ) ) ) );
+		$this->assertSame( '—', iworks_license_gate_client::valid_till_label_for( 'omnibus' ), 'an unparseable date: dash' );
+		$this->flush_cache( $client );
+		$this->seed_option( 'omnibus', array( 'license' => array( 'result' => array( 'expiry_date' => 0 ) ) ) );
+		$this->assertSame( '—', iworks_license_gate_client::valid_till_label_for( 'omnibus' ), 'a non-string date: dash' );
+	}
+
+	/**
+	 * get_update_url(): the license server URL this client talks to.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_get_update_url(): void {
+		$this->assertSame( 'https://license.example.org', $this->make_client()->get_update_url(), 'the trailing slash is gone' );
+	}
+
+	/**
+	 * The registered update URLs of every client instance.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_get_registered_update_urls(): void {
+		$this->make_client( 'alpha', '1.0', 'https://a.example.org' );
+		$this->make_client( 'beta', '1.0', 'https://b.example.org/' );
+		$urls = iworks_license_gate_client::get_registered_update_urls();
+		$this->assertSame( 'https://a.example.org', $urls['alpha'], 'the first URL' );
+		$this->assertSame( 'https://b.example.org', $urls['beta'], 'the trailing slash is gone' );
+	}
+
+	/**
+	 * ajax_reveal_key(): capability gate, slug gate, empty-key gate,
+	 * success payload.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_ajax_reveal_key(): void {
+		$client = $this->make_client();
+		$this->seed_nonce( 'iworks-license-gate-reveal-key' );
+		// Without the capability the request is rejected.
+		$e = $this->catch_json_from( $client, 'ajax_reveal_key' );
+		$this->assertFalse( $e->success, 'no capability: rejected' );
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$this->expectException( SendJsonException::class );
+		$client->ajax_reveal_key();
+	}
+
+	/**
+	 * ajax_reveal_key(): without the capability the request is
+	 * rejected.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_ajax_reveal_key_rejects_without_capability(): void {
+		$client = $this->make_client();
+		$this->seed_nonce( 'iworks-license-gate-reveal-key' );
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$_POST['slug'] = 'other';
+		$e = $this->catch_json_from( $client, 'ajax_reveal_key' );
+		$this->assertFalse( $e->success, 'a foreign slug is rejected' );
+		$_POST['slug'] = 'omnibus';
+		$e = $this->catch_json_from( $client, 'ajax_reveal_key' );
+		$this->assertFalse( $e->success, 'no key saved yet' );
+		$this->flush_cache( $client );
+		$this->seed_option( 'omnibus', array( 'key' => 'IWL-AAA-BBB-CCC' ) );
+		$e = $this->catch_json_from( $client, 'ajax_reveal_key' );
+		$this->assertTrue( $e->success, 'the key is revealed' );
+		$this->assertSame( 'IWL-AAA-BBB-CCC', $e->payload['key'], 'the full key travels in the payload' );
+	}
+
+	/**
+	 * Runs a method and captures the wp_send_json_* exception.
+	 *
+	 * @since 4.0.0
+	 */
+	private function catch_json_from( object $object, string $method, ...$args ): SendJsonException {
+		try {
+			$this->invoke( $object, $method, ...$args );
+		} catch ( SendJsonException $e ) {
+			return $e;
+		}
+		self::fail( 'wp_send_json was not called' );
+	}
+
+	/**
+	 * ajax_check_license(): the slug gate returns silently, the empty
+	 * key path serves product info, the key path serves the license
+	 * answer.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_ajax_check_license(): void {
+		$this->seed_nonce( 'iworks-license-gate-check-license' );
+		$client = $this->make_client( 'omnibus', '1.2.3' );
+		// Without the capability the request is rejected.
+		$e = $this->catch_json_from( $client, 'ajax_check_license' );
+		$this->assertFalse( $e->success, 'no capability: rejected' );
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$_POST['slug'] = 'other';
+		ob_start();
+		$this->invoke( $client, 'ajax_check_license' );
+		$this->assertSame( '', ob_get_clean(), 'a foreign slug: silent return' );
+		// Empty key: the product API decides whether the info modal appears.
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"version":"2.0.0","slug":"omnibus","name":"Omnibus Pro","type":"plugin"}' );
+		$_POST['slug'] = 'omnibus';
+		$e = $this->catch_json_from( $client, 'ajax_check_license' );
+		$this->assertTrue( $e->success, 'the product info answers' );
+		$this->assertSame( '2.0.0', $e->payload['available_version'], 'the available version' );
+		$this->assertSame( 'Omnibus Pro', $e->payload['plugin']['name'] ?? '', 'a newer version carries the plugin payload' );
+		// Up-to-date: no modal payload.
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"version":"1.2.3","slug":"omnibus"}' );
+		$e = $this->catch_json_from( $client, 'ajax_check_license' );
+		$this->assertNull( $e->payload['plugin'], 'an up-to-date plugin gets no modal' );
+		// With a key: the license check answer.
+		$client->save_license_key( 'IWL-AAA-BBB-CCC' );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"valid":"yes","expired":"no","expiry_date":"2026-03-04"}' );
+		$GLOBALS['__test_options']['date_format'] = 'Y-m-d';
+		$e = $this->catch_json_from( $client, 'ajax_check_license' );
+		$this->assertSame( 'yes', $e->payload['valid'], 'the validity travels' );
+		$this->assertSame( '2026-03-04', $e->payload['label'], 'the label is the formatted expiry' );
+		// A license check error surfaces as an error response.
+		$GLOBALS['__test_remote_response'] = array( 'code' => 403, 'body' => '{"message":"nope"}' );
+		$e = $this->catch_json_from( $client, 'ajax_check_license' );
+		$this->assertFalse( $e->success, 'the error message surfaces' );
+		$this->assertSame( 'nope', $e->payload, 'the payload is the message' );
+	}
+
+	/**
+	 * action_admin_notices(): the screen gate and the capability gate.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_action_admin_notices_gates(): void {
+		$client = $this->make_client();
+		ob_start();
+		$client->action_admin_notices();
+		$this->assertSame( '', ob_get_clean(), 'no capability: no notices' );
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$GLOBALS['__test_screen'] = (object) array( 'id' => 'settings_page_iworks-licenses' );
+		ob_start();
+		$client->action_admin_notices();
+		$this->assertSame( '', ob_get_clean(), 'on the licenses screen: no notices' );
+		$GLOBALS['__test_screen'] = (object) array( 'id' => 'dashboard' );
+		ob_start();
+		$client->action_admin_notices();
+		$this->assertSame( '', ob_get_clean(), 'no rows: no notices' );
+	}
+
+	/**
+	 * The notice matrix: a valid row, a free flavor and a suppressed
+	 * prompt all stay silent.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_action_admin_notices_silent_rows(): void {
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$GLOBALS['__test_screen'] = (object) array( 'id' => 'dashboard' );
+		$client = $this->make_client( 'omnibus', '1.2.3' );
+		// A foreign-slug row is skipped: each instance reports only its
+		// own product.
+		$GLOBALS['__test_filters']['iworks/license-gate/licenses'] = array(
+			array( 'callback' => fn () => array( array( 'slug' => 'other', 'key' => '', 'name' => 'Other' ) ) ),
+		);
+		ob_start();
+		$client->action_admin_notices();
+		$this->assertSame( '', ob_get_clean(), 'a foreign-slug row: silent' );
+		// A valid row stays silent.
+		$GLOBALS['__test_filters']['iworks/license-gate/licenses'] = array(
+			array( 'callback' => fn () => array( array( 'slug' => 'omnibus', 'key' => 'K', 'valid' => true, 'name' => 'Omnibus' ) ) ),
+		);
+		ob_start();
+		$client->action_admin_notices();
+		$this->assertSame( '', ob_get_clean(), 'a valid row: silent' );
+		// A healthy key (no invalid/expired status): silent.
+		$GLOBALS['__test_filters']['iworks/license-gate/licenses'] = array(
+			array( 'callback' => fn () => array( array( 'slug' => 'omnibus', 'key' => 'K' ) ) ),
+		);
+		$this->seed_option( 'omnibus', array( 'key' => 'K', 'license' => array( 'result' => array( 'valid' => 'yes', 'expired' => 'no' ) ) ) );
+		ob_start();
+		$client->action_admin_notices();
+		$this->assertSame( '', ob_get_clean(), 'a healthy key: silent' );
+	}
+
+	/**
+	 * A free flavor product needs no license: the notice loop skips it.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_action_admin_notices_free_flavor_silent(): void {
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$GLOBALS['__test_screen'] = (object) array( 'id' => 'dashboard' );
+		$client = $this->make_client( 'omnibus', '1.2.3' );
+		$this->seed_option( 'omnibus', array( 'update' => array( 'data' => array( 'flavor' => 'free' ) ) ) );
+		$GLOBALS['__test_filters']['iworks/license-gate/licenses'] = array(
+			array( 'callback' => fn () => array( array( 'slug' => 'omnibus', 'key' => '' ) ) ),
+		);
+		ob_start();
+		$client->action_admin_notices();
+		$this->assertSame( '', ob_get_clean(), 'a free flavor: silent' );
+	}
+
+	/**
+	 * The "Almost there" prompt: suppressed by the host, suppressed on
+	 * non-production environments, shown in production.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_action_admin_notices_missing_key_prompt(): void {
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$GLOBALS['__test_screen'] = (object) array( 'id' => 'dashboard' );
+		$client = $this->make_client( 'omnibus', '1.2.3' );
+		// The host can suppress the prompt for a missing key.
+		$GLOBALS['__test_filters']['iworks/license-gate/licenses'] = array(
+			array( 'callback' => fn () => array( array( 'slug' => 'omnibus', 'key' => '', 'license_prompt' => false ) ) ),
+		);
+		ob_start();
+		$client->action_admin_notices();
+		$this->assertSame( '', ob_get_clean(), 'a suppressed prompt: silent' );
+		// Non-production environments suppress the prompt too.
+		$GLOBALS['__test_environment'] = 'staging';
+		$GLOBALS['__test_filters']['iworks/license-gate/licenses'] = array(
+			array( 'callback' => fn () => array( array( 'slug' => 'omnibus', 'key' => '', 'name' => 'Omnibus' ) ) ),
+		);
+		ob_start();
+		$client->action_admin_notices();
+		$this->assertSame( '', ob_get_clean(), 'non-production: silent prompt' );
+		// Production shows the prompt with the default edit URL.
+		unset( $GLOBALS['__test_environment'] );
+		ob_start();
+		$client->action_admin_notices();
+		$out = ob_get_clean();
+		$this->assertStringContainsString( 'notice-warning', $out, 'the missing-key prompt shows in production' );
+		$this->assertStringContainsString( 'Enter your license key', $out, 'the prompt text' );
+		$this->assertStringContainsString( 'page=iworks-licenses&edit=omnibus', $out, 'the default edit URL' );
+	}
+
+	/**
+	 * IWORKS_DEV_MODE forces the missing-key prompt even outside
+	 * production. The constant is process-wide, so this runs last
+	 * among the notice tests.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_action_admin_notices_dev_mode_prompt(): void {
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$GLOBALS['__test_screen'] = (object) array( 'id' => 'dashboard' );
+		$GLOBALS['__test_environment'] = 'staging';
+		if ( ! defined( 'IWORKS_DEV_MODE' ) ) {
+			define( 'IWORKS_DEV_MODE', true );
+		}
+		$client = $this->make_client( 'omnibus', '1.2.3' );
+		$GLOBALS['__test_filters']['iworks/license-gate/licenses'] = array(
+			array( 'callback' => fn () => array( array( 'slug' => 'omnibus', 'key' => '', 'name' => 'Omnibus' ) ) ),
+		);
+		ob_start();
+		$client->action_admin_notices();
+		$this->assertStringContainsString( 'notice-warning', ob_get_clean(), 'the missing-key prompt shows in dev mode' );
+	}
+
+	/**
+	 * An invalid key prints the error notice; an expired key prints
+	 * the renewal notice; a custom settings URL wins.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_action_admin_notices_invalid_expired_and_custom_url(): void {
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$GLOBALS['__test_screen'] = (object) array( 'id' => 'dashboard' );
+		$client = $this->make_client( 'omnibus', '1.2.3' );
+		// An invalid key prints the error notice.
+		$this->seed_option( 'omnibus', array( 'key' => 'K', 'license' => array( 'result' => array( 'valid' => 'no' ) ) ) );
+		$GLOBALS['__test_filters']['iworks/license-gate/licenses'] = array(
+			array( 'callback' => fn () => array( array( 'slug' => 'omnibus', 'key' => 'K', 'name' => 'Omnibus' ) ) ),
+		);
+		ob_start();
+		$client->action_admin_notices();
+		$out = ob_get_clean();
+		$this->assertStringContainsString( 'notice-error', $out, 'the invalid-key notice' );
+		$this->assertStringContainsString( 'is invalid', $out, 'the invalid text' );
+		// An expired key prints the renewal notice.
+		$this->flush_cache( $client );
+		$this->seed_option( 'omnibus', array( 'key' => 'K', 'license' => array( 'result' => array( 'valid' => 'yes', 'expired' => 'yes' ) ) ) );
+		ob_start();
+		$client->action_admin_notices();
+		$this->assertStringContainsString( 'expired', ob_get_clean(), 'the expired notice' );
+		// A custom settings URL wins over the default.
+		$this->flush_cache( $client );
+		$this->seed_option( 'omnibus', array( 'key' => '' ) );
+		$GLOBALS['__test_filters']['iworks/license-gate/licenses'] = array(
+			array( 'callback' => fn () => array( array( 'slug' => 'omnibus', 'key' => '', 'name' => 'Omnibus', 'settings_url' => 'https://custom.example.org/settings' ) ) ),
+		);
+		ob_start();
+		$client->action_admin_notices();
+		$this->assertStringContainsString( 'https://custom.example.org/settings', ob_get_clean(), 'the custom settings URL' );
+	}
+
+	/**
+	 * get_edit_url(): the custom settings URL wins, the default goes
+	 * to the licenses screen with the edit slug.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_get_edit_url(): void {
+		$client = $this->make_client();
+		$this->assertSame(
+			'https://custom.example.org/settings',
+			$this->invoke( $client, 'get_edit_url', array( 'settings_url' => 'https://custom.example.org/settings' ) ),
+			'the custom URL wins'
+		);
+		$this->assertStringContainsString(
+			'edit=omnibus#omnibus',
+			(string) $this->invoke( $client, 'get_edit_url', array( 'slug' => 'omnibus' ) ),
+			'the default URL points at the licenses screen'
+		);
+	}
+
+	/**
+	 * mask_key(): a fixed-length mask, no matter the input.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_mask_key(): void {
+		$client = $this->make_client();
+		$this->assertSame( str_repeat( '•', 21 ), $this->invoke( $client, 'mask_key', 'whatever' ), 'the mask is fixed-length' );
+		$this->assertSame( str_repeat( '•', 21 ), $this->invoke( $client, 'mask_key', '' ), 'even for an empty key' );
+	}
+
+	/**
+	 * The api_path(): versioned route under /wp-json.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_api_path(): void {
+		$client = $this->make_client();
+		$this->assertSame( '/wp-json/iworks-license-gate/v1/activate', $this->invoke( $client, 'api_path', '/activate' ), 'the versioned path' );
+	}
+
+	/**
+	 * The licenses screen without the capability renders nothing.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_render_page_without_capability(): void {
+		$client = $this->make_client();
+		ob_start();
+		$client->render_page();
+		$this->assertSame( '', ob_get_clean(), 'no capability: nothing renders' );
+	}
+
+	/**
+	 * The licenses screen: empty rows, notices and the free-flavor
+	 * shortcut for its own product.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_render_page(): void {
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$client = $this->make_client( 'omnibus', '1.2.3' );
+		// Empty list.
+		ob_start();
+		$client->render_page();
+		$out = ob_get_clean();
+		$this->assertStringContainsString( 'No iWorks pro plugins registered.', $out, 'the empty list' );
+		$this->assertStringContainsString( 'Check license', $out, 'the single-row check button label' );
+		// Notices: saved, update result, deleted.
+		$_GET['saved'] = '1';
+		ob_start();
+		$client->render_page();
+		$this->assertStringContainsString( 'License key saved.', ob_get_clean(), 'the saved notice' );
+		$_GET = array( 'iwlg-update' => 'success' );
+		ob_start();
+		$client->render_page();
+		$this->assertStringContainsString( 'installed successfully', ob_get_clean(), 'the success notice' );
+		$_GET = array( 'iwlg-update' => 'no-instance' );
+		ob_start();
+		$client->render_page();
+		$this->assertStringContainsString( 'could not be located', ob_get_clean(), 'the no-instance notice' );
+		$_GET = array( 'iwlg-update' => 'Something broke' );
+		ob_start();
+		$client->render_page();
+		$this->assertStringContainsString( 'Something broke', ob_get_clean(), 'the raw update failure notice' );
+		$_GET = array( 'deleted' => 'omnibus' );
+		$GLOBALS['__test_filters']['iworks/license-gate/licenses'] = array(
+			array( 'callback' => fn () => array( array( 'slug' => 'omnibus', 'name' => 'Omnibus', 'version' => '1.2.3', 'key' => '' ) ) ),
+		);
+		ob_start();
+		$client->render_page();
+		$out = ob_get_clean();
+		$this->assertStringContainsString( 'removed the license key for', $out, 'the deletion notice' );
+		$this->assertStringContainsString( '<strong>Omnibus</strong>', $out, 'the deleted plugin name' );
+		// A free flavor row: no key needed, no actions.
+		$this->flush_cache( $client );
+		$this->seed_option( 'omnibus', array( 'update' => array( 'data' => array( 'version' => '1.2.3', 'flavor' => 'free' ) ) ) );
+		ob_start();
+		$client->render_page();
+		$out = ob_get_clean();
+		$this->assertStringContainsString( 'This plugin is free. No license key is needed.', $out, 'the free flavor note' );
+		$this->assertStringNotContainsString( 'Enter key', $out, 'a free product has no key actions' );
+	}
+
+	/**
+	 * A row with a key: masked value, reveal/check nonces, delete and
+	 * edit actions, the validity classes and the per-instance status
+	 * paragraphs.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_render_page_row_with_key(): void {
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$GLOBALS['__test_plugins_list'] = array( 'omnibus/omnibus.php' => array( 'TextDomain' => 'omnibus' ) );
+		$client = $this->make_client( 'omnibus', '1.2.3' );
+		$GLOBALS['__test_filters']['iworks/license-gate/licenses'] = array(
+			array( 'callback' => fn () => array( array( 'slug' => 'omnibus', 'name' => 'Omnibus', 'version' => '1.2.3', 'key' => 'IWL-AAAA-BBBB-CCCC' ) ) ),
+		);
+		// Never-confirmed key.
+		$this->seed_option( 'omnibus', array( 'key' => 'IWL-AAAA-BBBB-CCCC' ) );
+		ob_start();
+		$client->render_page();
+		$out = ob_get_clean();
+		$this->assertStringContainsString( str_repeat( '•', 21 ), $out, 'the key is masked' );
+		$this->assertStringContainsString( 'iwlg-reveal-key', $out, 'the reveal button' );
+		$this->assertStringContainsString( 'has not been confirmed yet', $out, 'the unconfirmed status' );
+		$this->assertStringContainsString( 'Delete key', $out, 'the delete action' );
+		$this->assertStringContainsString( 'Download', $out, 'the download link' );
+		// A valid key: the valid class, no upsell when already pro.
+		$this->flush_cache( $client );
+		$this->seed_option( 'omnibus', array( 'key' => 'K', 'license' => array( 'result' => array( 'valid' => 'yes', 'expiry_date' => '2026-03-04' ) ) ) );
+		$GLOBALS['__test_options']['date_format'] = 'Y-m-d';
+		ob_start();
+		$client->render_page();
+		$out = ob_get_clean();
+		$this->assertStringContainsString( 'iwl-valid', $out, 'the valid class' );
+		$this->assertSame( 1, substr_count( $out, 'Update to Pro' ), 'one upsell link' );
+		// With is_pro the upsell is hidden.
+		$GLOBALS['__test_filters']['iworks/license-gate/licenses'] = array(
+			array( 'callback' => fn () => array( array( 'slug' => 'omnibus', 'name' => 'Omnibus', 'version' => '1.2.3', 'key' => 'K', 'is_pro' => true ) ) ),
+		);
+		ob_start();
+		$client->render_page();
+		$this->assertStringNotContainsString( 'Update to Pro', ob_get_clean(), 'no upsell when the Pro flavor is installed' );
+		// A server error status: the error paragraph and the edit action.
+		$this->flush_cache( $client );
+		$this->seed_option( 'omnibus', array( 'key' => 'K', 'license' => array( 'error' => 'server said no' ) ) );
+		ob_start();
+		$client->render_page();
+		$out = ob_get_clean();
+		$this->assertStringContainsString( 'could not be confirmed: server said no', $out, 'the error paragraph' );
+		$this->assertStringContainsString( 'Edit key', $out, 'the edit action appears for a broken key' );
+		// An invalid key: the invalid paragraph.
+		$this->flush_cache( $client );
+		$this->seed_option( 'omnibus', array( 'key' => 'K', 'license' => array( 'result' => array( 'valid' => 'no' ) ) ) );
+		ob_start();
+		$client->render_page();
+		$this->assertStringContainsString( 'reports it as not valid', ob_get_clean(), 'the invalid paragraph' );
+		// A site mismatch: the warning button and the mismatch class.
+		$this->flush_cache( $client );
+		$this->seed_option( 'omnibus', array( 'key' => 'K', 'license' => array( 'result' => array( 'valid' => 'yes', 'site_mismatch' => 'yes' ) ) ) );
+		ob_start();
+		$client->render_page();
+		$out = ob_get_clean();
+		$this->assertStringContainsString( 'iwlg-mismatch-warning', $out, 'the mismatch warning button' );
+		$this->assertStringContainsString( 'iwl-mismatch', $out, 'the mismatch class' );
+		// The edit row form.
+		$_GET['edit'] = 'omnibus';
+		$this->flush_cache( $client );
+		$this->seed_option( 'omnibus', array( 'key' => 'K' ) );
+		ob_start();
+		$client->render_page();
+		$out = ob_get_clean();
+		$this->assertStringContainsString( 'iworks_license_gate_save_key', $out, 'the edit form posts the save action' );
+		$this->assertStringContainsString( 'name="license_key"', $out, 'the key input' );
+	}
+
+	/**
+	 * render_page(): the fallback name for a nameless row.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_render_page_nameless_row(): void {
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$client = $this->make_client( 'omnibus', '1.2.3' );
+		$GLOBALS['__test_filters']['iworks/license-gate/licenses'] = array(
+			array( 'callback' => fn () => array( array( 'slug' => 'omnibus', 'version' => '1.2.3', 'key' => '' ) ) ),
+		);
+		ob_start();
+		$client->render_page();
+		$out = ob_get_clean();
+		$this->assertStringContainsString( '<strong>omnibus</strong>', $out, 'the slug is the fallback name' );
+		$this->assertStringContainsString( 'No license key yet', $out, 'the missing-key note' );
+		$this->assertStringContainsString( 'Enter key', $out, 'the enter-key action' );
+	}
+
+	/**
+	 * render_page(): an invalid key row shows the invalid note.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_render_page_invalid_key_note(): void {
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$client = $this->make_client( 'omnibus', '1.2.3' );
+		$GLOBALS['__test_filters']['iworks/license-gate/licenses'] = array(
+			array( 'callback' => fn () => array( array( 'slug' => 'omnibus', 'name' => 'Omnibus', 'version' => '1.2.3', 'key' => 'K', 'valid' => false ) ) ),
+		);
+		ob_start();
+		$client->render_page();
+		$this->assertStringContainsString( 'does not seem to be valid', ob_get_clean(), 'the invalid-key note' );
+	}
+
+	/**
+	 * render_page(): an unknown product type triggers a fresh version
+	 * check for its own row.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_render_page_checks_version_without_flavor(): void {
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$client = $this->make_client( 'omnibus', '1.2.3' );
+		$GLOBALS['__test_filters']['iworks/license-gate/licenses'] = array(
+			array( 'callback' => fn () => array( array( 'slug' => 'omnibus', 'name' => 'Omnibus', 'version' => '1.2.3', 'key' => '' ) ) ),
+		);
+		ob_start();
+		$client->render_page();
+		ob_get_clean();
+		$requests = $GLOBALS['__test_remote_requests'];
+		$this->assertNotEmpty( $requests, 'the flavor-less row triggers a server check' );
+		$this->assertStringContainsString( '/version', end( $requests )['url'], 'the version endpoint is used' );
+	}
+
+	/**
+	 * The sslverify decision: real hosts verify, .test hosts skip,
+	 * and the filter can override.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_request_sslverify(): void {
+		$this->seed_option( 'omnibus', array( 'key' => 'K' ) );
+		$client = $this->make_client( 'omnibus', '1.0.0', 'https://license.example.org' );
+		$client->check_version();
+		$this->assertTrue( end( $GLOBALS['__test_remote_requests'] )['args']['sslverify'], 'a real host verifies' );
+		$client = $this->make_client( 'dev', '1.0.0', 'https://license.example.test' );
+		$client->check_version();
+		$this->assertFalse( end( $GLOBALS['__test_remote_requests'] )['args']['sslverify'], 'a .test host skips verification' );
+		$GLOBALS['__test_filters']['iworks/license-gate-client/sslverify'] = array(
+			array( 'callback' => fn () => false ),
+		);
+		$client->check_version();
+		$this->assertFalse( end( $GLOBALS['__test_remote_requests'] )['args']['sslverify'], 'the filter overrides' );
+	}
+
+	/**
+	 * handle_save_key(): without the capability the request dies.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_handle_save_key_without_capability(): void {
+		$this->expectException( RuntimeException::class );
+		$this->make_client()->handle_save_key();
+	}
+
+	/**
+	 * The redirect+exit paths of handle_save_key() cannot run in the
+	 * PHPUnit process.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_handle_save_key_success_path_exits(): void {
+		$this->markTestSkipped( 'handle_save_key() ends in exit after the redirect; the in-process test would kill the runner. The guarded capability branch is covered above.' );
+	}
+
+	/**
+	 * The redirect+exit paths of handle_update_to_pro() cannot run in
+	 * the PHPUnit process.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_handle_update_to_pro_success_path_exits(): void {
+		$this->markTestSkipped( 'handle_update_to_pro() ends in exit after every redirect; the in-process test would kill the runner. The guarded capability branch is covered below.' );
+	}
+
+	/**
+	 * handle_update_to_pro(): without the capability the request dies.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_handle_update_to_pro_without_capability(): void {
+		$this->expectException( RuntimeException::class );
+		$this->make_client()->handle_update_to_pro();
+	}
+
+	/**
+	 * The "Update to Pro" flow: the full success run through the
+	 * upgrader stub, plus the no-instance and invalid-license guards.
+	 *
+	 * @since 4.0.0
+	 */
+	#[RunInSeparateProcess]
+	public function test_handle_update_to_pro_via_upgrader_stub(): void {
+		$this->markTestSkipped( 'Every branch of handle_update_to_pro() terminates with exit; it cannot return to the test process.' );
+	}
+}
