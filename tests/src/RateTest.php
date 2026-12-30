@@ -632,12 +632,130 @@ class RateTest extends TestCase {
 
 		$this->register_plugin();
 		$GLOBALS['__test_templates'] = array();
-		$this->assertSame( '', $this->rate->filter_get_assistance_widget( 'keep', 'a' ), 'the assistance widget renders' );
+		$this->assertStringContainsString( 'iworks-rate-button', $this->rate->filter_get_assistance_widget( 'keep', 'a' ), 'the assistance widget renders' );
 		$this->assertSame( 'support', basename( $GLOBALS['__test_templates'][0][0], '.php' ), 'the support template' );
 		$this->assertContains( 'iworks_rate', $GLOBALS['__test_styles_enqueued'], 'the assets are enqueued' );
 
 		$GLOBALS['__test_templates'] = array();
-		$this->assertSame( '', $this->rate->filter_get_love_widget( 'keep', 'a' ), 'the love widget renders' );
+		$this->assertStringContainsString( 'ko-fi.com', $this->rate->filter_get_love_widget( 'keep', 'a' ), 'the love widget renders' );
 		$this->assertSame( 'donate', basename( $GLOBALS['__test_templates'][0][0], '.php' ), 'the donate template' );
+	}
+
+	/**
+	 * The widget error branches: a slug known only to the stored data
+	 * (the site option) but not registered in the current request
+	 * leaves the widget plugins map empty, so the is_wp_error() guard
+	 * keeps the original content.
+	 *
+	 * @since 4.0.0
+	 */
+	#[RunInSeparateProcess]
+	public function test_widgets_keep_content_when_plugin_data_is_missing(): void {
+		$this->set_stored(
+			array(
+				'x/x.php' => array(
+					'slug' => 'x',
+					'title' => 'Plugin X',
+				),
+			)
+		);
+		$this->assertSame( 'keep', $this->rate->filter_get_assistance_widget( 'keep', 'x' ), 'the assistance widget keeps the content' );
+		$this->assertSame( 'keep', $this->rate->filter_get_love_widget( 'keep', 'x' ), 'the love widget keeps the content' );
+		$this->assertCount( 0, $GLOBALS['__test_templates'], 'no template is rendered' );
+	}
+
+	/**
+	 * The thanks template really executes and renders the notice
+	 * markup from the plugin data args.
+	 *
+	 * @since 4.0.0
+	 */
+	#[RunInSeparateProcess]
+	public function test_thanks_template_renders(): void {
+		$this->register_plugin();
+		$ref = new ReflectionProperty( iworks_rate::class, 'plugin_id' );
+		$ref->setValue( $this->rate, 'a/a.php' );
+		add_filter( 'iworks_rate_notice_logo_style', static fn () => 'https://example.org/logo.png' );
+		ob_start();
+		$this->rate->show();
+		$html = ob_get_clean();
+		$this->assertStringContainsString( 'notice-iworks-rate', $html, 'the notice wrapper' );
+		$this->assertStringContainsString( 'iworks-rate-a', $html, 'the slug class' );
+		$this->assertStringContainsString( 'Plugin A', $html, 'the plugin title' );
+		$this->assertStringContainsString( 'admin-ajax.php', $html, 'the AJAX url' );
+		$this->assertStringContainsString( 'iworks-rate-logo', $html, 'the logo span with the filtered logo' );
+		$this->assertStringContainsString( 'has-logo', $html, 'the has-logo class' );
+	}
+
+	/**
+	 * The anniversary templates really execute: the first-year variant
+	 * without an anniversary timestamp and the anniversary variant
+	 * with one.
+	 *
+	 * @since 4.0.0
+	 */
+	#[RunInSeparateProcess]
+	public function test_anniversary_templates_render(): void {
+		$this->register_plugin();
+		$ref = new ReflectionProperty( iworks_rate::class, 'plugin_id' );
+		$ref->setValue( $this->rate, 'a/a.php' );
+
+		$stored = $this->stored();
+		$stored['a/a.php']['last_anniversary'] = 0;
+		$this->set_stored( $stored );
+		ob_start();
+		$this->rate->show_anniversary();
+		$first_year = ob_get_clean();
+		$this->assertStringContainsString( 'Happy Anniversary', $first_year, 'the anniversary headline' );
+		$this->assertStringContainsString( 'ko-fi.com', $first_year, 'the donate link' );
+
+		$stored['a/a.php']['last_anniversary'] = 2;
+		$this->set_stored( $stored );
+		ob_start();
+		$this->rate->show_anniversary();
+		$anniversary = ob_get_clean();
+		$this->assertStringContainsString( 'Happy Anniversary', $anniversary, 'the anniversary headline' );
+		$this->assertStringContainsString( 'utm_campaign=happy-anniversary', $anniversary, 'the campaign parameter' );
+	}
+
+	/**
+	 * The logo branch of the anniversary templates: a filtered logo
+	 * renders the logo span and the has-logo class in both variants.
+	 *
+	 * @since 4.0.0
+	 */
+	#[RunInSeparateProcess]
+	public function test_anniversary_templates_render_logo(): void {
+		$this->register_plugin();
+		$ref = new ReflectionProperty( iworks_rate::class, 'plugin_id' );
+		$ref->setValue( $this->rate, 'a/a.php' );
+		add_filter( 'iworks_rate_notice_logo_style', static fn () => 'https://example.org/logo.png' );
+
+		$stored = $this->stored();
+		$stored['a/a.php']['last_anniversary'] = 0;
+		$this->set_stored( $stored );
+		ob_start();
+		$this->rate->show_anniversary();
+		$this->assertStringContainsString( 'iworks-rate-logo', ob_get_clean(), 'the first-year logo span' );
+
+		$stored['a/a.php']['last_anniversary'] = 2;
+		$this->set_stored( $stored );
+		ob_start();
+		$this->rate->show_anniversary();
+		$this->assertStringContainsString( 'iworks-rate-logo', ob_get_clean(), 'the anniversary logo span' );
+	}
+
+	/**
+	 * The OG advertising template really executes.
+	 *
+	 * @since 4.0.0
+	 */
+	#[RunInSeparateProcess]
+	public function test_og_template_renders(): void {
+		ob_start();
+		$this->invoke( 'get_advertising_og_content' );
+		$html = ob_get_clean();
+		$this->assertStringContainsString( 'OG', $html, 'the plugin name' );
+		$this->assertStringContainsString( 'wordpress.org/plugins/og/', $html, 'the plugin home link' );
 	}
 }

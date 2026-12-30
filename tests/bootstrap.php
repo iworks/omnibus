@@ -1140,6 +1140,11 @@ function plugins_url( $path = '', $plugin = '' ) {
 
 function load_template( $_template_file, $require_once = true, $args = array() ) {
 	$GLOBALS['__test_templates'][] = array( $_template_file, $args );
+	// Core-faithful: execute the template with $args in scope, like
+	// the real load_template() does, so template files get covered.
+	if ( is_file( $_template_file ) ) {
+		include $_template_file;
+	}
 }
 
 function add_management_page( $page_title, $menu_title, $capability, $menu_slug, $callback = '' ) {
