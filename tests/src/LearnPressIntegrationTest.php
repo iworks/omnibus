@@ -284,8 +284,7 @@ final class LearnPressIntegrationTest extends TestCase {
 		global $post_id;
 		$post_id = 5;
 		$GLOBALS['__test_options']['date_format'] = 'Y-m-d';
-		$out = $this->integration()->filter_learnpress_admin_show_omnibus( array( 'existing' => 'value' ) );
-		$this->assertArrayHasKey( '_iwo_price_lowestprice', $out, 'the price field is added' );
+		$out = $this->integration()->filter_learnpress_admin_show_omnibus( array( 'existing' => 'value' ) );		$this->assertArrayHasKey( '_iwo_price_lowestprice', $out, 'the price field is added' );
 		$this->assertArrayHasKey( '_iwo_price_lowestdate', $out, 'the date field is added' );
 		// The lookup returns the effective price under 'price_sale'
 		// (a no-promo row reports its regular price there); an error
@@ -399,5 +398,63 @@ final class LearnPressIntegrationTest extends TestCase {
 		update_option( 'learn_press__iwo_price_lowest_lp_delete_years', '3' );
 		$out = $integration->add_configuration_to_delete_older_records( array() );
 		$this->assertSame( array( 'product_origin' => 'learnpress', 'delete_years' => '3' ), $out['learnpress'], 'the delete job uses the LearnPress origin and years' );
+	}
+
+	/**
+	 * filter_learnpress_admin_show_omnibus(): the metabox fields are
+	 * skipped when the admin-edit option is off, even when
+	 * should_it_show_up() approves the course list screen (its own
+	 * admin gate only watches the editor screen).
+	 *
+	 * @since 4.0.0
+	 */
+	#[RunInSeparateProcess]
+	public function test_admin_metabox_fields_disabled_on_list_screen(): void {
+		update_option( 'learn_press__iwo_price_lowest_lp_admin_edit', 'no' );
+		$GLOBALS['__test_lp_course'][5] = new FakeLPCourse( 5, '99.00', '120.00' );
+		$GLOBALS['__test_is_admin']     = true;
+		$GLOBALS['__test_screen']       = (object) array( 'id' => 'edit-lp_course' );
+		global $post_id;
+		$post_id        = 5;
+		$configuration  = array( 'existing' => 'value' );
+		$this->assertSame( $configuration, $this->integration()->filter_learnpress_admin_show_omnibus( $configuration ), 'the admin-edit option hides the fields' );
+	}
+
+	/**
+	 * filter_learnpress_admin_show_omnibus(): the fields are skipped
+	 * when the course cannot be resolved.
+	 *
+	 * @since 4.0.0
+	 */
+	#[RunInSeparateProcess]
+	public function test_admin_metabox_fields_without_course(): void {
+		update_option( 'learn_press__iwo_price_lowest_lp_on_sale', 'no' );
+		$GLOBALS['__test_is_admin'] = true;
+		$GLOBALS['__test_screen']   = (object) array( 'id' => 'edit-lp_course' );
+		global $post_id;
+		$post_id       = 5;
+		$configuration = array( 'existing' => 'value' );
+		$this->assertSame( $configuration, $this->integration()->filter_learnpress_admin_show_omnibus( $configuration ), 'no course, no fields' );
+	}
+
+	/**
+	 * filter_learn_press_course_price_html(): a course that cannot be
+	 * resolved leaves the price HTML untouched.
+	 *
+	 * @since 4.0.0
+	 */
+	#[RunInSeparateProcess]
+	public function test_price_html_without_course(): void {
+		update_option( 'learn_press__iwo_price_lowest_lp_on_sale', 'no' );
+		$GLOBALS['__test_cond'] = array(
+			'is_single'             => true,
+			'is_main_query'         => true,
+			'learn_press_is_course' => true,
+		);
+		$this->assertSame(
+			'<span>99.00</span>',
+			$this->integration()->filter_learn_press_course_price_html( '<span>99.00</span>', true, 5 ),
+			'no course, unchanged HTML'
+		);
 	}
 }
