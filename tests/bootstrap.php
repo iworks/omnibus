@@ -11,6 +11,10 @@ define( 'ABSPATH', dirname( __DIR__ ) . '/' );
 
 define( 'DAY_IN_SECONDS', 86400 );
 
+define( 'WEEK_IN_SECONDS', 7 * DAY_IN_SECONDS );
+
+define( 'YEAR_IN_SECONDS', 365 * DAY_IN_SECONDS );
+
 define( 'HOUR_IN_SECONDS', 3600 );
 
 define( 'MONTH_IN_SECONDS', 30 * DAY_IN_SECONDS );
@@ -412,11 +416,11 @@ class SendJsonException extends Exception {
 	}
 }
 
-function wp_send_json_success( $payload, $status_code = 200 ) {
+function wp_send_json_success( $payload = null, $status_code = 200 ) {
 	throw new SendJsonException( $payload, true, $status_code );
 }
 
-function wp_send_json_error( $payload, $status_code = 200 ) {
+function wp_send_json_error( $payload = null, $status_code = 200 ) {
 	throw new SendJsonException( $payload, false, $status_code );
 }
 
@@ -1134,6 +1138,37 @@ function wp_enqueue_style( $handle ) {
 	return true;
 }
 
+/**
+ * Site options share the option store; updates are recorded.
+ *
+ * @since 4.0.0
+ */
+function get_site_option( $name, $default = false ) {
+	return get_option( $name, $default );
+}
+
+function update_site_option( $name, $value ) {
+	$GLOBALS['__test_updated_site_options'][ $name ] = $value;
+	return update_option( $name, $value );
+}
+
+/**
+ * Mobile detection is configurable per test.
+ *
+ * @since 4.0.0
+ */
+function wp_is_mobile() {
+	return ! empty( $GLOBALS['__test_is_mobile'] );
+}
+
+function wp_rand( $min = 0, $max = 0 ) {
+	return mt_rand( (int) $min, (int) $max );
+}
+
+function self_admin_url( $path = '' ) {
+	return admin_url( $path );
+}
+
 function wp_delete_post( $post_id, $force_delete = false ) {
 	$GLOBALS['__test_deleted_posts'][] = (int) $post_id;
 	return $post_id;
@@ -1179,8 +1214,7 @@ function update_user_meta( $user_id, $meta_key, $meta_value, $prev = '' ) {
 	return true;
 }
 
-function wp_nonce_url( $url, $action = -1, $name = '_wpnonce' ) {
-	return add_query_arg( array( $name => 'testnonce' ), $url );
+function wp_nonce_url( $url, $action = -1, $name = '_wpnonce' ) {	return add_query_arg( array( $name => 'testnonce' ), $url );
 }
 
 function wp_get_referer() {
