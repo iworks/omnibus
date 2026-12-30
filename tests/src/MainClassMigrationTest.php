@@ -167,6 +167,7 @@ if ( ! function_exists( "dbDelta" ) ) {
 	 * @since 4.0.0
 	 */
 	public function test_migration_v3_batch(): void {
+		add_filter( 'iworks/omnibus/v3/add/log', fn () => null );
 		$GLOBALS['wpdb']->next_results = array(
 			array(
 				'meta_id'    => '11',

@@ -21,6 +21,7 @@ class MainClassTest extends TestCase {
 		$GLOBALS['__test_scripts_registered'] = array();
 		$GLOBALS['__test_scripts_enqueued'] = array();
 		$GLOBALS['__test_user_meta'] = array();
+		$GLOBALS['__test_deleted_meta_ids'] = array();
 		unset( $GLOBALS['__test_textdomain_loaded'], $GLOBALS['__test_redirect'], $GLOBALS['__test_filters'] );
 	}
 
@@ -191,7 +192,59 @@ class MainClassTest extends TestCase {
 		$GLOBALS['__test_options']['iworks_omnibus_data_migration_v3'] = 'started';
 		$plugin->action_admin_init_auto_migrate();
 		$this->assertSame( 'started', get_option( 'iworks_omnibus_data_migration_v3' ), 'a running v3 migration is not overridden' );
-		$this->assertSame( 'migrated', get_option( 'iworks_omnibus_data_migration_v4' ), 'no legacy posts: v4 self-heals' );
+		$this->assertFalse( get_option( 'iworks_omnibus_data_migration_v4' ), 'v4 is not self-healed while the v3 migration is still running' );
+	}
+
+	/**
+	 * Auto-migration order: a 3.0.5 install with price history has v2
+	 * meta but no log posts yet. The v4 flag must stay unset until the
+	 * v3 status reads "migrated", otherwise the v3 migration would run
+	 * with the v4 flag set and the post type (its add-log listener)
+	 * unloaded.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_auto_migrate_waits_for_v3_before_v4(): void {
+		$plugin = $this->make_plugin();
+		// 3.0.5 data: meta present, no log posts, no v3 status.
+		$GLOBALS['wpdb']->next_var = 25;
+		$GLOBALS['__test_wp_counts'] = array();
+		$plugin->action_admin_init_auto_migrate();
+		$this->assertFalse( get_option( 'iworks_omnibus_data_migration_v3' ), 'the v3 status stays unset while meta waits' );
+		$this->assertFalse( get_option( 'iworks_omnibus_data_migration_v4' ), 'v4 is not marked migrated before v3 is done' );
+		// after the v3 migration completes, v4 self-heals
+		$GLOBALS['__test_options']['iworks_omnibus_data_migration_v3'] = 'migrated';
+		$GLOBALS['wpdb']->next_var = 0;
+		$plugin->action_admin_init_auto_migrate();
+		$this->assertSame( 'migrated', get_option( 'iworks_omnibus_data_migration_v4' ), 'v4 self-heals once v3 is migrated and no posts exist' );
+	}
+
+	/**
+	 * The v3 migration batch keeps the meta when nobody listens on the
+	 * add-log action (the v3 post type unloaded), so the price history
+	 * cannot be destroyed by a listener-less batch.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_migrate_batch_keeps_meta_without_listener(): void {
+		$plugin = $this->make_plugin();
+		$GLOBALS['__test_has_action'] = false;
+		$GLOBALS['wpdb']->next_results = array(
+			array(
+				'meta_id'    => 7,
+				'post_id'    => 5,
+				'meta_key'   => '_iwo_price_lowest',
+				'meta_value' => serialize( array( 'price' => '80.00', 'timestamp' => '2026-01-01 00:00:00' ) ),
+			),
+		);
+		$this->invoke( $plugin, 'migration_v3_migrate_batch' );
+		$this->assertSame( array(), $GLOBALS['__test_deleted_meta_ids'] ?? array(), 'no meta is deleted without an add-log listener' );
+		// with a listener the row is consumed and deleted
+		$GLOBALS['__test_has_action'] = true;
+		add_filter( 'iworks/omnibus/v3/add/log', fn () => null );
+		$this->invoke( $plugin, 'migration_v3_migrate_batch' );
+		$this->assertSame( array( 7 ), $GLOBALS['__test_deleted_meta_ids'] ?? array(), 'the meta row is deleted after the listener consumed it' );
+		unset( $GLOBALS['__test_has_action'] );
 	}
 
 	/**

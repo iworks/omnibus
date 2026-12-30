@@ -475,11 +475,24 @@ class iworks_omnibus {
 		);
 		$query   = $wpdb->prepare( $query, $names );
 		$results = $wpdb->get_results( $query, 'ARRAY_A' );
+		/**
+		 * The meta rows are deleted only when a listener for the
+		 * add-log action is registered (the v3 post type). Without
+		 * that listener - e.g. after the v4 migration disabled the
+		 * post type - deleting the meta would destroy the price
+		 * history with nothing to show for it.
+		 *
+		 * @since 4.0.0
+		 */
+		$has_log_listener = has_action( 'iworks/omnibus/v3/add/log' );
 		foreach ( $results as $one ) {
 			switch ( $one['meta_key'] ) {
 				case '_iwo_price_lowest':
 				case '_iwo_price_log':
 				case '_iwo_price_last_change':
+					if ( ! $has_log_listener ) {
+						break;
+					}
 					$data              = maybe_unserialize( $one['meta_value'] );
 					$data['post_date'] = $data['timestamp'];
 					do_action( 'iworks/omnibus/v3/add/log', $one['post_id'], $data );
@@ -818,7 +831,10 @@ class iworks_omnibus {
 	 * posts there is nothing v3 or v4 could migrate, so both statuses are
 	 * set to "migrated" and the v4 integration loads. A migration that is
 	 * actually pending or in progress ("started") is never overridden -
-	 * the notice flow stays in charge.
+	 * the notice flow stays in charge. The v4 flag is only set after the
+	 * v3 status reads "migrated": a 3.0.5 install with price history has
+	 * no log posts yet, but its postmeta must reach the posts (v3) and
+	 * the posts the table (v4) in order.
 	 *
 	 * @since 4.0.0
 	 */
@@ -828,6 +844,20 @@ class iworks_omnibus {
 			if ( 0 === $this->migration_v3_count_number_of_meta_fields() ) {
 				$this->migration_v3_update_status( 'migrated' );
 			}
+		}
+		/**
+		 * The v4 self-heal must not run while v2/v3 data still waits in
+		 * postmeta: the v3 migration tool moves that meta into log
+		 * posts, and the v4 migration moves the posts into the table.
+		 * Marking v4 as migrated here would leave the post-type empty
+		 * (a 3.0.5 install with price history has no log posts yet),
+		 * so the later v3 migration would fire its add-log action with
+		 * no listener and the history would be lost.
+		 *
+		 * @since 4.0.0
+		 */
+		if ( 'migrated' !== get_option( $this->option_name_migration_3_status, false ) ) {
+			return;
 		}
 		if ( ! $this->is_migrated_v4() ) {
 			$count = 0;

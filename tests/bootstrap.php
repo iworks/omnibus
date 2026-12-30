@@ -723,6 +723,18 @@ function get_woocommerce_currency() {
 	return 'USD';
 }
 
+/**
+ * has_action() honors a test-level override so the migration batch can
+ * be exercised with and without a registered add-log listener.
+ *
+ * @since 4.0.0
+ */
+function has_action( $tag, $callback = null ) {
+	return array_key_exists( '__test_has_action', $GLOBALS )
+		? $GLOBALS['__test_has_action']
+		: ( isset( $GLOBALS['__test_filters'][ $tag ] ) && array() !== $GLOBALS['__test_filters'][ $tag ] );
+}
+
 function wp_count_posts( $post_type = 'post' ) {
 	if ( isset( $GLOBALS['__test_wp_counts'][ $post_type ] ) ) {
 		$counts = new stdClass();
