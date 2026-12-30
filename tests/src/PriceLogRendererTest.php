@@ -198,6 +198,29 @@ class PriceLogRendererTest extends TestCase {
 	}
 
 	/**
+	 * show_log_table(): a no-promotion row (NULL sale price) renders
+	 * the regular price as the effective price and a dash in the sale
+	 * column.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_show_log_table_null_sale_price_row(): void {
+		ob_start();
+		$this->renderer->show_log_table(
+			array(
+				$this->row( 1, 5, null, '100.00' ),
+				$this->row( 2, 5, '80.00', '100.00' ),
+			),
+			true,
+			false
+		);
+		$out = ob_get_clean();
+		$this->assertSame( 1, preg_match( '/<strong style="color:#07d">100\.00<\/strong>/s', $out ), 'the effective regular price is bold blue' );
+		$this->assertStringContainsString( '<td>&mdash;</td>', $out, 'the sale column shows a dash' );
+		$this->assertStringContainsString( '★', $out, 'the no-promo row can still be the lowest' );
+	}
+
+	/**
 	 * show_log_table(): without actions the wrong-price column and the
 	 * dialog are omitted.
 	 *
