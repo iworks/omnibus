@@ -685,6 +685,14 @@ class FakeLPCourse extends LP_Course {
 	public function get_id() {
 		return $this->id;
 	}
+	/**
+	 * The applied price, like LP_Course::get_price().
+	 *
+	 * @since 4.0.0
+	 */
+	public function get_price() {
+		return '' !== $this->sale_price ? $this->sale_price : $this->regular_price;
+	}
 	public function get_sale_price() {
 		return $this->sale_price;
 	}
@@ -698,6 +706,15 @@ class FakeLPCourse extends LP_Course {
 
 function learn_press_get_course( $post_id ) {
 	return $GLOBALS['__test_lp_course'][ (int) $post_id ] ?? false;
+}
+
+/**
+ * LearnPress price formatter used as a callback by the integrations.
+ *
+ * @since 4.0.0
+ */
+function learn_press_format_price( $price ) {
+	return 'LP ' . $price;
 }
 
 /**
