@@ -297,7 +297,7 @@ if ( ! class_exists( 'WP_Ajax_Upgrader_Skin' ) ) {
 	class WP_Ajax_Upgrader_Skin {
 		public $errors;
 		public function __construct() {
-			$this->errors = new WP_Error();
+			$this->errors = $GLOBALS['__test_skin_errors'] ?? new WP_Error();
 		}
 		public function get_errors() {
 			return $this->errors;
@@ -816,6 +816,15 @@ class WP_Error {
 	}
 	public function get_error_code() {
 		return $this->code;
+	}
+	/**
+	 * Append a message, like WP_Error::add().
+	 *
+	 * @since 4.0.0
+	 */
+	public function add( $code = '', $message = '' ) {
+		$this->messages[] = $message;
+		return $this;
 	}
 	public function get_error_message() {
 		return $this->message;
