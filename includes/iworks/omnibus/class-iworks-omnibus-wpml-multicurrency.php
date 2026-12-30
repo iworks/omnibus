@@ -54,8 +54,17 @@ class iworks_omnibus_wpml_multicurrency {
 	 * @return bool
 	 * @since 4.0.0
 	 */
-	public function is_active(): bool {
-		if ( ! defined( 'WCML_VERSION' ) || ! class_exists( 'WCML_Multi_Currency' ) ) {
+	/**
+	 * GET input reader (overridable in tests: filter_input() cannot
+	 * read superglobals from the CLI SAPI).
+	 *
+	 * @since 4.0.0
+	 */
+	protected function get_get_var( $name ) {
+		return filter_input( INPUT_GET, $name );
+	}
+
+	public function is_active(): bool {		if ( ! defined( 'WCML_VERSION' ) || ! class_exists( 'WCML_Multi_Currency' ) ) {
 			return false;
 		}
 		$settings = $this->get_settings();
@@ -264,7 +273,7 @@ class iworks_omnibus_wpml_multicurrency {
 				return true;
 			}
 		}
-		$page = (string) filter_input( INPUT_GET, 'page' );
+		$page = (string) $this->get_get_var( 'page' );
 		if ( '' !== $page && 1 === preg_match( '/wpml|sitepress|wcml|woocommerce|wc-/i', $page ) ) {
 			return true;
 		}

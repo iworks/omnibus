@@ -241,4 +241,98 @@ final class WPMLMulticurrencyTest extends TestCase {
 		$this->assertStringContainsString( 'iworks-omnibus', $html );
 		$this->assertStringContainsString( 'not available', $html );
 	}
+
+	/**
+	 * get_client_currency(): without WPML the default currency is
+	 * answered directly.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_client_currency_without_WPML_returns_default(): void {
+		update_option( 'woocommerce_currency', 'PLN' );
+		$this->assertSame( 'PLN', $this->detector()->get_client_currency(), 'the default currency without WPML' );
+	}
+
+	/**
+	 * A valid license key switches the notice to the update-only
+	 * message.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_notice_update_message_with_valid_license(): void {
+		$this->reset_license_client();
+		$GLOBALS['__test_options']['iworks_license_gate_client_key_omnibus']    = 'IWL-VALID-KEY';
+		$GLOBALS['__test_options']['iworks_license_gate_client_status_omnibus'] = array( 'result' => array( 'valid' => 'yes' ) );
+		$this->activateWPML( 3 );
+		update_option( 'woocommerce_currency', 'PLN' );
+		$GLOBALS['__test_screen'] = (object) array( 'base' => 'dashboard', 'id' => 'dashboard' );
+		$html                     = $this->renderNotice();
+		$this->assertStringContainsString( 'Update your Omnibus to the Pro version.', $html, 'the update-only message' );
+		$this->assertStringContainsString( 'iworks-licenses', $html, 'the license page link' );
+		$this->assertStringNotContainsString( 'premium.iworks.pl/product/omnibus-pro/', $html, 'the buy link is replaced' );
+	}
+
+	/**
+	 * A license key saved but rejected by the server keeps the buy
+	 * message (the status check runs and answers no).
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_notice_buy_message_with_invalid_license(): void {
+		$this->reset_license_client();
+		$GLOBALS['__test_options']['iworks_license_gate_client_key_omnibus']    = 'IWL-REJECTED-KEY';
+		$GLOBALS['__test_options']['iworks_license_gate_client_status_omnibus'] = array( 'result' => array( 'valid' => 'no' ) );
+		$this->activateWPML( 3 );
+		update_option( 'woocommerce_currency', 'PLN' );
+		$GLOBALS['__test_screen'] = (object) array( 'base' => 'dashboard', 'id' => 'dashboard' );
+		$this->assertStringContainsString( 'premium.iworks.pl/product/omnibus-pro/', $this->renderNotice(), 'the buy message stays' );
+	}
+
+	/**
+	 * should_show_notice(): a screen object without a base hides the
+	 * notice.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_notice_hidden_when_screen_has_no_base(): void {
+		$this->activateWPML( 3 );
+		update_option( 'woocommerce_currency', 'PLN' );
+		$GLOBALS['__test_screen'] = (object) array( 'id' => 'some-screen' );
+		$this->assertSame( '', $this->renderNotice(), 'a screen without a base hides the notice' );
+	}
+
+	/**
+	 * should_show_notice(): the page GET parameter matches WPML-ish
+	 * admin pages even when the screen id does not.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_notice_shown_by_page_parameter(): void {
+		$GLOBALS['__test_screen'] = (object) array( 'base' => 'users', 'id' => 'users' );
+		$detector = new class extends iworks_omnibus_wpml_multicurrency {
+			protected function get_get_var( $name ) {
+				return 'sitepress-multilingual-settings';
+			}
+		};
+		$this->activateWPML( 3 );
+		update_option( 'woocommerce_currency', 'PLN' );
+		ob_start();
+		$detector->action_admin_notices();
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( 'premium.iworks.pl', $html, 'the page parameter shows the notice' );
+	}
+
+	/**
+	 * Drop the license gate client singletons so the next instance
+	 * reads fresh options.
+	 *
+	 * @since 4.0.0
+	 */
+	private function reset_license_client(): void {
+		require_once dirname( __DIR__, 2 ) . '/includes/iworks/class-iworks-license-gate-client.php';
+		$instances = new ReflectionProperty( iworks_license_gate_client::class, 'instances' );
+		$instances->setValue( null, array() );
+		$menu = new ReflectionProperty( iworks_license_gate_client::class, 'menu_registered' );
+		$menu->setValue( null, false );
+	}
 }
