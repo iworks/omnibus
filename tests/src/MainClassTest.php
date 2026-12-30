@@ -213,6 +213,24 @@ class MainClassTest extends TestCase {
 	}
 
 	/**
+	 * The seeding gate survives the first-request race: the v4 status
+	 * is set by admin_init in the same request whose plugins_loaded
+	 * loaded the v3 WooCommerce integration, so the stored object has
+	 * no seed_initial_log_entries() method. The seeding defers to the
+	 * next request instead of a fatal (500 on the first admin load).
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_seed_initial_log_skips_v3_integration_object(): void {
+		add_filter( 'iworks/omnibus/is_pro', fn() => false, 999 );
+		$plugin = $this->make_plugin();
+		$objects = new ReflectionProperty( $plugin, 'objects' );
+		$objects->setValue( $plugin, array( 'woocommerce' => new stdClass() ) );
+		$plugin->action_admin_init_seed_initial_log();
+		$this->assertFalse( get_option( 'iworks_omnibus_initial_log_seeded' ), 'a v3 integration object defers the seeding instead of a fatal' );
+	}
+
+	/**
 	 * The text domain is loaded from the plugin languages directory.
 	 *
 	 * @since 4.0.0

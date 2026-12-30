@@ -869,6 +869,17 @@ class iworks_omnibus {
 		if ( ! isset( $this->objects['woocommerce'] ) || ! is_object( $this->objects['woocommerce'] ) ) {
 			return;
 		}
+		/**
+		 * The v4 status can flip in this very request: admin_init runs
+		 * after plugins_loaded, so the loaded WooCommerce integration
+		 * may still be the v3 class without the seeding method. The v4
+		 * class (with seeding) loads on the next admin request.
+		 *
+		 * @since 4.0.0
+		 */
+		if ( ! method_exists( $this->objects['woocommerce'], 'seed_initial_log_entries' ) ) {
+			return;
+		}
 		$this->objects['woocommerce']->seed_initial_log_entries( 50, $flavor );
 	}
 
