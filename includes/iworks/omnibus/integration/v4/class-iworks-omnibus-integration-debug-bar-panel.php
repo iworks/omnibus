@@ -46,7 +46,7 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 		$post_id = is_admin() ? ( isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0 ) : get_the_ID(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( ! $post_id || 'product' !== get_post_type( $post_id ) ) {
 			$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-			if ( $screen && 'product' === $screen->post_type && in_array( $screen->base, array( 'post', 'post-new' ), true ) ) {
+			if ( $screen && 'product' === ( $screen->post_type ?? '' ) && in_array( $screen->base ?? '', array( 'post', 'post-new' ), true ) ) {
 				echo wp_kses_post(
 					wpautop(
 						__(
@@ -282,7 +282,8 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 		);
 	}
 
-	private function show_log_table( $log ) {		require_once __DIR__ . '/class-iworks-omnibus-price-log-renderer.php';
+	private function show_log_table( $log ) {
+		require_once __DIR__ . '/class-iworks-omnibus-price-log-renderer.php';
 		$renderer = new iworks_omnibus_price_log_renderer();
 		$renderer->show_log_table( $log, false );
 	}

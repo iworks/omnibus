@@ -20,6 +20,16 @@ define( 'OBJECT', 'OBJECT' );
 define( 'ARRAY_A', 'ARRAY_A' );
 define( 'ARRAY_N', 'ARRAY_N' );
 
+/**
+ * The plugin version constant, as omnibus.php would define it; some
+ * classes print it (Debug Bar panel plugin info).
+ *
+ * @since 4.0.0
+ */
+if ( ! defined( 'IWORKS_OMNIBUS_VERSION' ) ) {
+	define( 'IWORKS_OMNIBUS_VERSION', 'PLUGIN_VERSION' );
+}
+
 require_once __DIR__ . '/../vendor/autoload.php';
 
 /**
@@ -107,14 +117,43 @@ function apply_filters( $tag, $value, ...$args ) {
 	return $value;
 }
 
-/**
- * Faithful-enough subset of core sanitize_title(): lowercase, spaces and
- * underscores are preserved, everything tests rely on is deterministic.
- */
+	/**
+	 * Faithful-enough subset of core sanitize_title(): lowercase, spaces and
+	 * underscores are preserved, everything tests rely on is deterministic.
+	 */
 function sanitize_title( $title ) {
 	$title = strtolower( (string) $title );
 	$title = preg_replace( '/\s+/', '-', trim( $title ) );
 	return $title;
+}
+
+/**
+ * Keys are lowercased and non-alphanumerics become dashes/underscores;
+ * the license gate client uses it for option-name parts.
+ *
+ * @since 4.0.0
+ */
+if ( ! function_exists( 'sanitize_key' ) ) {
+	function sanitize_key( $key ) {
+		return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $key ) );
+	}
+}
+
+/**
+ * URL/path helper used by the license gate client constructor.
+ *
+ * @since 4.0.0
+ */
+if ( ! function_exists( 'untrailingslashit' ) ) {
+	function untrailingslashit( $value ) {
+		return rtrim( (string) $value, '/' );
+	}
+}
+
+if ( ! function_exists( 'esc_url_raw' ) ) {
+	function esc_url_raw( $url ) {
+		return (string) $url;
+	}
 }
 
 /**
@@ -252,7 +291,26 @@ require_once __DIR__ . '/src/SpyWpdb.php';
  */
 if ( ! class_exists( 'Debug_Bar_Panel' ) ) {
 	class Debug_Bar_Panel {
-		public function __construct( $title = '' ) {}
+		public function __construct( $title = '' ) {
+			$GLOBALS['__test_debug_bar_titles'][] = $title;
+		}
+		/**
+		 * Record the panel title so tests can assert init().
+		 *
+		 * @since 4.0.0
+		 */
+		public function title( $title = '' ) {
+			$GLOBALS['__test_debug_bar_titles'][] = $title;
+			return $title;
+		}
+		/**
+		 * Record the visibility so tests can assert prerender().
+		 *
+		 * @since 4.0.0
+		 */
+		public function set_visible( $visible ) {
+			$GLOBALS['__test_debug_bar_visible'] = (bool) $visible;
+		}
 	}
 }
 if ( ! class_exists( 'WC_Settings_Page' ) ) {
