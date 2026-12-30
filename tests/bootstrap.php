@@ -60,6 +60,14 @@ function esc_url( $url ) {
 	return $url;
 }
 
+function esc_html_e( $text, $domain = 'default' ) {
+	echo esc_html( $text );
+}
+
+function esc_attr_e( $text, $domain = 'default' ) {
+	echo esc_attr( $text );
+}
+
 function add_action( ...$args ) {
 	if ( isset( $args[0], $args[1] ) && 'init' === $args[0] && is_array( $args[1] ) && isset( $args[1][1] ) ) {
 		$GLOBALS['__test_actions'][] = array( $args[0], array( $args[1][1] ) );
@@ -833,6 +841,9 @@ function wp_delete_post( $post_id, $force_delete = false ) {
 function is_singular( $post_type = '' ) {
 	if ( empty( $GLOBALS['__test_cond']['is_single'] ) ) {
 		return false;
+	}
+	if ( isset( $GLOBALS['__test_cond']['is_singular_type'] ) ) {
+		return '' === $post_type || $GLOBALS['__test_cond']['is_singular_type'] === $post_type;
 	}
 	return '' === $post_type || 'product' === $post_type;
 }
