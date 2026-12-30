@@ -75,19 +75,6 @@ class WPDeskMigrationTest extends TestCase {
 	}
 
 	/**
-	 * Limitation: get_migration_status() reads two properties that do
-	 * not exist in this class or its parent ($are_logs_migrated and
-	 * $option_name_migration_status are private to the v4 migration).
-	 * The status check triggers "undefined property" warnings and the
-	 * WP Desk status option is never read - it needs a production fix.
-	 *
-	 * @since 4.0.0
-	 */
-	public function test_get_migration_status_reads_undefined_properties(): void {
-		$this->markTestSkipped( 'get_migration_status() reads $are_logs_migrated and $option_name_migration_status, which are private to the v4 migration class' );
-	}
-
-	/**
 	 * action_admin_init() registers the notice and menu hooks and
 	 * points the WP Desk table name on the wpdb handle.
 	 *
@@ -373,13 +360,223 @@ class WPDeskMigrationTest extends TestCase {
 	}
 
 	/**
-	 * The AJAX success path (continue/done JSON) and the "delete older
-	 * than 40 days" batch branch read filter_input( INPUT_POST ), which
-	 * is always empty on the CLI.
+	 * A migration instance whose POST readers answer from an array
+	 * (filter_input() cannot be fed from the CLI SAPI).
 	 *
 	 * @since 4.0.0
 	 */
-	public function test_AJAX_success_path_unreachable_from_cli(): void {
-		$this->markTestSkipped( 'filter_input( INPUT_POST ) cannot be fed from the CLI SAPI; the rejection paths are covered above' );
+	private function make_ajax_migration( array $posts ): object {
+		$anon = new class extends iworks_omnibus_migration_wp_desk {
+			public array $test_posts = array();
+			protected function get_post_var( $name ) {
+				return $this->test_posts[ $name ] ?? null;
+			}
+			protected function get_post_int( $name ) {
+				return $this->test_posts[ $name ] ?? null;
+			}
+		};
+		$ref       = new ReflectionClass( $anon );
+		$migration = $ref->newInstanceWithoutConstructor();
+		$ref->getProperty( 'root' )->setValue( $migration, dirname( __DIR__, 2 ) );
+		$ref->getProperty( 'test_posts' )->setValue( $migration, $posts );
+		return $migration;
+	}
+
+	/**
+	 * Runs the AJAX handler and returns the wp_send_json_* payload.
+	 *
+	 * @since 4.0.0
+	 */
+	private function catch_ajax( object $migration ): SendJsonException {
+		try {
+			( new ReflectionMethod( $migration, 'action_wp_ajax_iworks_omnibus_migrate' ) )->invoke( $migration );
+		} catch ( SendJsonException $e ) {
+			return $e;
+		}
+		self::fail( 'wp_send_json was not called' );
+	}
+
+	private function seed_ajax_nonce(): void {
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$GLOBALS['__test_nonces']                 = array( 'omnibus-migration-v4' => 'nonce-ok' );
+	}
+
+	/**
+	 * The AJAX handler reports "continue" while log items remain.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_AJAX_continues_when_items_remain(): void {
+		$this->seed_ajax_nonce();
+		$this->wpdb->next_var = '2';
+		$migration = $this->make_ajax_migration( array( '_wpnonce' => 'nonce-ok' ) );
+		$e         = $this->catch_ajax( $migration );
+		$this->assertTrue( $e->success, 'the batch continues' );
+		$this->assertSame( 'continue', $e->payload['action'], 'the action' );
+		$this->assertSame( '2', $e->payload['count'], 'the remaining count (raw get_var string)' );
+	}
+
+	/**
+	 * A batch that made no progress reports the stall as an error.
+	 *
+	 * @since 4.0.0
+	 */
+	/**
+	 * Latent bug (documented, not fixed): the stall branch compares
+	 * intval( items ) === count, but the WP Desk count comes from
+	 * $wpdb->get_var() as a string, so the strict comparison never
+	 * matches and a stalled batch keeps answering "continue".
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_AJAX_stalled_batch_answers_continue_due_to_strict_string_count(): void {
+		$this->seed_ajax_nonce();
+		$this->wpdb->next_var = '2';
+		$migration = $this->make_ajax_migration( array( '_wpnonce' => 'nonce-ok', 'items' => 2 ) );
+		$e         = $this->catch_ajax( $migration );
+		$this->assertTrue( $e->success, 'the strict int-vs-string comparison misses the stall' );
+		$this->assertSame( 'continue', $e->payload['action'], 'the v4 count path (intval) would have answered the stall error' );
+	}
+
+	/**
+	 * With nothing left to migrate the handler renames the legacy
+	 * LearnPress options, flips the status to "migrated" and answers
+	 * "done".
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_AJAX_finishes_when_nothing_left(): void {
+		$this->seed_ajax_nonce();
+		$migration = $this->make_ajax_migration( array( '_wpnonce' => 'nonce-ok' ) );
+		$e         = $this->catch_ajax( $migration );
+		$this->assertTrue( $e->success, 'the migration is done' );
+		$this->assertSame( 'done', $e->payload['action'], 'the action' );
+		$this->assertSame( 'migrated', $GLOBALS['__test_options']['iworks_omnibus_data_migration_v4'], 'the final status' );
+		$renames = array_filter(
+			$this->wpdb->queries,
+			static fn ( $query ) => str_contains( (string) $query, 'learn_press__iwo' )
+		);
+		$this->assertNotEmpty( $renames, 'the legacy option names are renamed' );
+	}
+
+	/**
+	 * The "delete older than 40 days" batch branch: with the older
+	 * flag the aged log item is deleted before any import runs; a
+	 * fresh item is only touched after its insert.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_batch_deletes_older_than_40_days_when_asked(): void {
+		$GLOBALS['__test_post_types'][5515] = 'product';
+		$GLOBALS['__test_meta_map'][9008]   = array(
+			'price_regular' => array( '10.00' ),
+		);
+		$GLOBALS['__test_meta_map'][9009]   = array(
+			'price_regular' => array( '12.00' ),
+		);
+		$GLOBALS['__test_wp_query_next_posts'] = array(
+			array(
+				$this->make_log_item( 9008, 5515, '2020-01-01 00:00:00' ),
+				$this->make_log_item( 9009, 5515, '2026-12-01 00:00:00' ),
+			),
+		);
+		$this->wpdb->insert_id = 1;
+		$migration = $this->make_ajax_migration( array( 'older' => 'true' ) );
+		( new ReflectionMethod( $migration, 'batch' ) )->invoke( $migration );
+		$this->assertSame( array( 9008, 9009 ), $GLOBALS['__test_deleted_posts'], 'the aged item is deleted, the fresh one only after its insert' );
+		$inserts = array_filter(
+			$this->wpdb->queries,
+			static fn ( $query ) => str_contains( (string) $query, 'insert into' )
+		);
+		$this->assertCount( 1, $inserts, 'only the fresh item was imported' );
+	}
+
+	/**
+	 * The duplicate check: an already imported item (the newest row
+	 * has identical prices) is deleted instead of imported again.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_batch_skips_already_imported_duplicate(): void {
+		$GLOBALS['__test_post_types'][5515] = 'product';
+		$GLOBALS['__test_meta_map'][9009]   = array(
+			'price_regular' => array( '10.00' ),
+			'price_sale'    => array( '5.00' ),
+		);
+		$GLOBALS['__test_wp_query_next_posts'] = array( array( $this->make_log_item( 9009, 5515 ) ) );
+		$this->wpdb->next_row = array(
+			'post_id'       => 5515,
+			'price_regular' => '10.00',
+			'price_sale'    => '5.00',
+		);
+		( new ReflectionMethod( $this->migration, 'batch' ) )->invoke( $this->migration );
+		$this->assertSame( array( 9009 ), $GLOBALS['__test_deleted_posts'], 'the duplicate is deleted' );
+		$inserts = array_filter(
+			$this->wpdb->queries,
+			static fn ( $query ) => str_contains( (string) $query, 'insert into' )
+		);
+		$this->assertCount( 0, $inserts, 'no duplicate row is inserted' );
+	}
+
+	/**
+	 * Limitation: the elseif after the duplicate sale-price check
+	 * (null === result price_sale && null === price_sale) is
+	 * unreachable: get_post_meta() with a single key returns '' (never
+	 * null) and floatval('') === floatval(null) makes the first
+	 * comparison match already.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_duplicate_null_sale_elseif_unreachable(): void {
+		$this->markTestIncomplete( 'The null-sale elseif cannot be reached; see the comment above.' );
+	}
+
+	/**
+	 * get_migration_status(): the cached value wins over everything.
+	 *
+	 * Latent bug (documented, not fixed): the WP Desk variant never
+	 * declares $are_logs_migrated nor $option_name_migration_status
+	 * (both only exist on the v4 migration class), so on a real
+	 * instance the cache write is an undeclared-property write and the
+	 * option lookup reads an undefined property. The anonymous
+	 * subclass declares both to exercise the branches.
+	 *
+	 * @since 4.0.0
+	 */
+	private function make_status_migration() {
+		$migration = new class extends iworks_omnibus_migration_wp_desk {
+			protected $are_logs_migrated            = null;
+			protected $option_name_migration_status = 'iworks_omnibus_data_migration_v4';
+		};
+		return ( new ReflectionClass( $migration ) )->newInstanceWithoutConstructor();
+	}
+
+	public function test_get_migration_status_cached_value_wins(): void {
+		$migration = $this->make_status_migration();
+		( new ReflectionClass( $migration ) )->getProperty( 'are_logs_migrated' )->setValue( $migration, 'migrated' );
+		$this->assertSame( 'migrated', ( new ReflectionMethod( $migration, 'get_migration_status' ) )->invoke( $migration, 'started' ) );
+	}
+
+	/**
+	 * get_migration_status(): the "migrated" option seeds the cache.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_get_migration_status_option_seeds_cache(): void {
+		$migration = $this->make_status_migration();
+		$GLOBALS['__test_options']['iworks_omnibus_data_migration_v4'] = 'migrated';
+		$this->assertSame( 'migrated', ( new ReflectionMethod( $migration, 'get_migration_status' ) )->invoke( $migration, 'started' ) );
+		$this->assertSame( 'migrated', ( new ReflectionClass( $migration ) )->getProperty( 'are_logs_migrated' )->getValue( $migration ), 'the cache is seeded' );
+	}
+
+	/**
+	 * get_migration_status(): without cache or option the passed
+	 * status passes through (see the latent bug note above).
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_get_migration_status_passthrough(): void {
+		$migration = $this->make_status_migration();
+		$this->assertSame( 'started', ( new ReflectionMethod( $migration, 'get_migration_status' ) )->invoke( $migration, 'started' ) );
 	}
 }

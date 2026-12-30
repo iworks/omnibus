@@ -568,7 +568,7 @@ class iworks_omnibus {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error( array( 'message' => esc_html__( 'Failed Security Check', 'omnibus' ) ), 403 );
 		}
-		$nonce_value = filter_input( INPUT_POST, '_wpnonce' );
+		$nonce_value = $this->get_post_nonce();
 		if ( ! wp_verify_nonce( $nonce_value, 'omnibus-migration-v3' ) ) {
 			wp_send_json_error( array( 'message' => esc_html__( 'Failed Security Check', 'omnibus' ) ) );
 		}
@@ -669,11 +669,12 @@ class iworks_omnibus {
 				)
 			);
 		}
-		$nonce_value = $this->get_post_var( 'nonce' );
+		$nonce_value = $this->get_post_nonce( 'nonce' );
 		if ( ! wp_verify_nonce( $nonce_value, 'omnibus-exclude-log-row' ) ) {
 			wp_send_json_error( array( 'message' => esc_html__( 'Failed Security Check', 'omnibus' ) ) );
 		}
-		$omnibus_id = $this->get_post_int( 'omnibus_id' );		$excluded   = $this->get_post_int( 'excluded' );
+		$omnibus_id = $this->get_post_int( 'omnibus_id' );
+		$excluded   = $this->get_post_int( 'excluded' );
 		if ( ! $omnibus_id || ! in_array( $excluded, array( 0, 1 ), true ) ) {
 			wp_send_json_error( array( 'message' => esc_html__( 'Wrong request data.', 'omnibus' ) ) );
 		}
@@ -724,6 +725,15 @@ class iworks_omnibus {
 
 	protected function get_post_var( $name ) {
 		return filter_input( INPUT_POST, $name );
+	}
+
+	/**
+	 * Nonce reader: unslashes and sanitizes before wp_verify_nonce().
+	 *
+	 * @since 4.0.0
+	 */
+	protected function get_post_nonce( $name = '_wpnonce' ) {
+		return sanitize_text_field( wp_unslash( $this->get_post_var( $name ) ) );
 	}
 
 	/**

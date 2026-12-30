@@ -5,9 +5,10 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 /**
  * Tests for the v4 data migration: the status caching, the admin page,
- * the auto-complete notice and the migration batch branches. The AJAX
- * success path is not reachable from the CLI (filter_input), only its
- * rejection paths are covered here.
+ * the auto-complete notice, the migration batch branches and the AJAX
+ * handler. The handler's POST readers are overridable, so the success
+ * paths are covered; the trailing "Unknown Error Occurred" line is
+ * dead code (both the if and the else branch answer).
  *
  * @since 4.0.0
  */
@@ -366,13 +367,214 @@ class MigrationV4Test extends TestCase {
 	}
 
 	/**
-	 * Limitation: the AJAX success path (continue/done JSON) and the
-	 * "delete older than 40 days" batch branch read
-	 * filter_input( INPUT_POST ), which is always empty on the CLI.
+	 * A migration instance whose POST readers answer from an array
+	 * (filter_input() cannot be fed from the CLI SAPI).
 	 *
 	 * @since 4.0.0
 	 */
-	public function test_AJAX_success_path_unreachable_from_cli(): void {
-		$this->markTestSkipped( 'filter_input( INPUT_POST ) cannot be fed from the CLI SAPI; the rejection paths are covered above' );
+	private function make_ajax_migration( array $posts ): object {
+		$anon = new class extends iworks_omnibus_migration_v4 {
+			public array $test_posts = array();
+			protected function get_post_var( $name ) {
+				return $this->test_posts[ $name ] ?? null;
+			}
+			protected function get_post_int( $name ) {
+				return $this->test_posts[ $name ] ?? null;
+			}
+		};
+		$ref       = new ReflectionClass( $anon );
+		$migration = $ref->newInstanceWithoutConstructor();
+		$ref->getProperty( 'root' )->setValue( $migration, dirname( __DIR__, 2 ) );
+		$ref->getProperty( 'test_posts' )->setValue( $migration, $posts );
+		return $migration;
+	}
+
+	/**
+	 * Runs the AJAX handler and returns the wp_send_json_* payload.
+	 *
+	 * @since 4.0.0
+	 */
+	private function catch_ajax( object $migration ): SendJsonException {
+		try {
+			( new ReflectionMethod( $migration, 'action_wp_ajax_iworks_omnibus_migrate' ) )->invoke( $migration );
+		} catch ( SendJsonException $e ) {
+			return $e;
+		}
+		self::fail( 'wp_send_json was not called' );
+	}
+
+	private function seed_ajax_nonce(): void {
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$GLOBALS['__test_nonces']                 = array( 'omnibus-migration-v4' => 'nonce-ok' );
+	}
+
+	/**
+	 * The AJAX handler reports "continue" while log items remain.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_AJAX_continues_when_items_remain(): void {
+		$this->seed_ajax_nonce();
+		$GLOBALS['__test_wp_counts']['iw_omnibus_price_log'] = array( 'publish' => 3 );
+		$migration = $this->make_ajax_migration( array( '_wpnonce' => 'nonce-ok' ) );
+		$e         = $this->catch_ajax( $migration );
+		$this->assertTrue( $e->success, 'the batch continues' );
+		$this->assertSame( 'continue', $e->payload['action'], 'the action' );
+		$this->assertSame( 3, $e->payload['count'], 'the remaining count' );
+		$this->assertSame( 'started', $GLOBALS['__test_options']['iworks_omnibus_data_migration_v4'], 'the status is "started"' );
+	}
+
+	/**
+	 * A batch that made no progress (the posted item count matches the
+	 * remaining count) reports the stall as an error.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_AJAX_reports_stalled_batch(): void {
+		$this->seed_ajax_nonce();
+		$GLOBALS['__test_wp_counts']['iw_omnibus_price_log'] = array( 'publish' => 3 );
+		$migration = $this->make_ajax_migration( array( '_wpnonce' => 'nonce-ok', 'items' => 3 ) );
+		$e         = $this->catch_ajax( $migration );
+		$this->assertFalse( $e->success, 'a stalled batch is an error' );
+		$this->assertStringContainsString( 'Something went wrong', (string) $e->payload['message'], 'the stall message' );
+	}
+
+	/**
+	 * With nothing left to migrate the handler renames the legacy
+	 * LearnPress options, flips the status to "migrated" and answers
+	 * "done".
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_AJAX_finishes_when_nothing_left(): void {
+		$this->seed_ajax_nonce();
+		$migration = $this->make_ajax_migration( array( '_wpnonce' => 'nonce-ok' ) );
+		$e         = $this->catch_ajax( $migration );
+		$this->assertTrue( $e->success, 'the migration is done' );
+		$this->assertSame( 'done', $e->payload['action'], 'the action' );
+		$this->assertSame( 'migrated', $GLOBALS['__test_options']['iworks_omnibus_data_migration_v4'], 'the final status' );
+		$renames = array_filter(
+			$this->wpdb->queries,
+			static fn ( $query ) => str_contains( (string) $query, 'learn_press__iwo' )
+		);
+		$this->assertNotEmpty( $renames, 'the legacy option names are renamed' );
+	}
+
+	/**
+	 * The "delete older than 40 days" batch branch: with the older
+	 * flag the aged log item is deleted before any import runs; a
+	 * fresh item and an unset flag are untouched by this branch.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_batch_deletes_older_than_40_days_when_asked(): void {
+		$GLOBALS['__test_post_types'][5515] = 'product';
+		$GLOBALS['__test_meta_map'][9008]   = array(
+			'price_regular' => array( '10.00' ),
+		);
+		$GLOBALS['__test_meta_map'][9009]   = array(
+			'price_regular' => array( '12.00' ),
+		);
+		$GLOBALS['__test_wp_query_next_posts'] = array(
+			array(
+				$this->make_log_item( 9008, 5515, '2020-01-01 00:00:00' ),
+				$this->make_log_item( 9009, 5515, '2026-12-01 00:00:00' ),
+			),
+		);
+		$this->wpdb->insert_id = 1;
+		$migration = $this->make_ajax_migration( array( 'older' => 'true' ) );
+		( new ReflectionMethod( $migration, 'batch' ) )->invoke( $migration );
+		$this->assertSame( array( 9008, 9009 ), $GLOBALS['__test_deleted_posts'], 'the aged item is deleted, the fresh one only after its insert' );
+		$inserts = array_filter(
+			$this->wpdb->queries,
+			static fn ( $query ) => str_contains( (string) $query, 'insert into' )
+		);
+		$this->assertCount( 1, $inserts, 'only the fresh item was imported' );
+	}
+
+	/**
+	 * The duplicate check: an already imported item (the newest v4 row
+	 * has identical prices) is deleted instead of imported again.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_batch_skips_already_imported_duplicate(): void {
+		$GLOBALS['__test_post_types'][5515] = 'product';
+		$GLOBALS['__test_meta_map'][9009]   = array(
+			'price_regular' => array( '10.00' ),
+			'price_sale'    => array( '5.00' ),
+		);
+		$GLOBALS['__test_wp_query_next_posts'] = array( array( $this->make_log_item( 9009, 5515 ) ) );
+		$this->wpdb->next_row = array(
+			'post_id'       => 5515,
+			'price_regular' => '10.00',
+			'price_sale'    => '5.00',
+		);
+		( new ReflectionMethod( $this->migration, 'batch' ) )->invoke( $this->migration );
+		$this->assertSame( array( 9009 ), $GLOBALS['__test_deleted_posts'], 'the duplicate is deleted' );
+		$inserts = array_filter(
+			$this->wpdb->queries,
+			static fn ( $query ) => str_contains( (string) $query, 'insert into' )
+		);
+		$this->assertCount( 0, $inserts, 'no duplicate row is inserted' );
+	}
+
+	/**
+	 * Limitation: the elseif after the duplicate sale-price check
+	 * (null === result price_sale && null === price_sale) is
+	 * unreachable: get_post_meta() with a single key returns '' (never
+	 * null) and floatval('') === floatval(null) makes the first
+	 * comparison match already.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_duplicate_null_sale_elseif_unreachable(): void {
+		$this->markTestIncomplete( 'The null-sale elseif cannot be reached; see the comment above.' );
+	}
+
+	/**
+	 * The base get_post_int() reads filter_input(), which always
+	 * answers null from the CLI SAPI (the tests override these
+	 * readers everywhere else).
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_base_get_post_int_returns_null_on_cli(): void {
+		$this->assertNull( $this->invoke( 'get_post_int', 'items' ) );
+	}
+
+	/**
+	 * get_post_nonce() unslashes and sanitizes the raw POST value
+	 * before it reaches wp_verify_nonce(): surrounding whitespace and
+	 * control characters are stripped by sanitize_text_field().
+	 * Limitation: the wp_unslash() stub is an identity function, so
+	 * the slash-stripping half is delegated to core and not exercised
+	 * here.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_get_post_nonce_sanitizes_raw_value(): void {
+		$migration = $this->make_ajax_migration( array( '_wpnonce' => "  \tnonce-ok\r\n  " ) );
+		$this->assertSame(
+			'nonce-ok',
+			( new ReflectionMethod( $migration, 'get_post_nonce' ) )->invoke( $migration ),
+			'the raw value is trimmed and whitespace-collapsed'
+		);
+	}
+
+	/**
+	 * get_post_nonce() answers an empty string when the POST value is
+	 * missing, so wp_verify_nonce() sees a clean empty value instead
+	 * of null.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_get_post_nonce_missing_value_becomes_empty_string(): void {
+		$migration = $this->make_ajax_migration( array() );
+		$this->assertSame(
+			'',
+			( new ReflectionMethod( $migration, 'get_post_nonce' ) )->invoke( $migration ),
+			'a missing value sanitizes to an empty string'
+		);
 	}
 }

@@ -27,6 +27,9 @@ class SpyWpdb extends FakeWpdb {
 	/** Configurable insert_id reported after a query(). */
 	public $insert_id = 0;
 
+	/** Configurable result for update(); false simulates a DB failure. */
+	public $update_result = 1;
+
 	public function get_charset_collate() {
 		return 'DEFAULT CHARACTER SET utf8mb4';
 	}
@@ -40,7 +43,7 @@ class SpyWpdb extends FakeWpdb {
 			'data'  => $data,
 			'where' => $where,
 		);
-		return 1;
+		return $this->update_result ?? 1;
 	}
 
 	public function insert( $table, $data, $format = null ) {

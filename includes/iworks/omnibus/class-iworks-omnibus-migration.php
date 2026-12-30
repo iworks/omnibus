@@ -52,6 +52,29 @@ abstract class iworks_omnibus_migration {
 		return $template_file;
 	}
 
+	/**
+	 * POST input readers (overridable in tests: filter_input() cannot
+	 * read superglobals from the CLI SAPI).
+	 *
+	 * @since 4.0.0
+	 */
+	protected function get_post_var( $name ) {
+		return filter_input( INPUT_POST, $name );
+	}
+
+	protected function get_post_int( $name ) {
+		return filter_input( INPUT_POST, $name, FILTER_VALIDATE_INT );
+	}
+
+	/**
+	 * Nonce reader: unslashes and sanitizes before wp_verify_nonce().
+	 *
+	 * @since 4.0.0
+	 */
+	protected function get_post_nonce( $name = '_wpnonce' ) {
+		return sanitize_text_field( wp_unslash( $this->get_post_var( $name ) ) );
+	}
+
 	protected function migration_update_status( $name, $status ) {
 		switch ( $status ) {
 			case 'started':

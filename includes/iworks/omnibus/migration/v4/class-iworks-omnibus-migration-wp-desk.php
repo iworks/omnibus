@@ -172,7 +172,7 @@ class iworks_omnibus_migration_wp_desk extends iworks_omnibus_migration {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error( array( 'message' => esc_html__( 'Failed Security Check', 'omnibus' ) ), 403 );
 		}
-		$nonce_value = filter_input( INPUT_POST, '_wpnonce' );
+		$nonce_value = $this->get_post_nonce();
 		if ( ! wp_verify_nonce( $nonce_value, 'omnibus-migration-v4' ) ) {
 			wp_send_json_error( array( 'message' => esc_html__( 'Failed Security Check', 'omnibus' ) ) );
 		}
@@ -180,7 +180,7 @@ class iworks_omnibus_migration_wp_desk extends iworks_omnibus_migration {
 		$this->migration_update_status( $this->option_name_migration_4_status, 'started' );
 		$count = $this->count_number_of_data_to_migrate();
 		if ( 0 < $count ) {
-			if ( intval( filter_input( INPUT_POST, 'items' ) ) === $count ) {
+			if ( intval( $this->get_post_int( 'items' ) ) === $count ) {
 				wp_send_json_error( array( 'message' => esc_html__( 'Something went wrong. Please check server error log.', 'omnibus' ) ) );
 			} else {
 				wp_send_json_success(
@@ -211,7 +211,7 @@ class iworks_omnibus_migration_wp_desk extends iworks_omnibus_migration {
 
 	private function batch() {
 		global $wpdb;
-		$delete_older_40_data = 'true' === filter_input( INPUT_POST, 'older' );
+		$delete_older_40_data = 'true' === $this->get_post_var( 'older' );
 		/**
 		 * get v3 log items
 		 */

@@ -74,6 +74,52 @@ class MainClassPluginsLoadedTest extends TestCase {
 		);
 	}
 
+	/**
+	 * The constructor wires everything; the free flavor also loads the
+	 * WPML multi-currency detector.
+	 *
+	 * @since 4.0.0
+	 */
+	#[RunInSeparateProcess]
+	public function test_constructor_free_flavor_loads_wpml_detector(): void {
+		if ( ! defined( 'IWORKS_OMNIBUS_IS_PRO' ) ) {
+			define( 'IWORKS_OMNIBUS_IS_PRO', false );
+		}
+		$GLOBALS['wpdb'] = new SpyWpdb();
+
+		new iworks_omnibus();
+
+		$this->assertTrue( class_exists( 'iworks_omnibus_wpml_multicurrency' ), 'the detector class is loaded' );
+		$notices = $GLOBALS['__test_added_actions']['admin_notices'] ?? array();
+		$bound   = array_filter(
+			$notices,
+			static fn ( $callback ) => is_array( $callback ) && $callback[0] instanceof iworks_omnibus_wpml_multicurrency
+		);
+		$this->assertNotEmpty( $bound, 'the detector registers its admin notices' );
+	}
+
+	/**
+	 * The Pro flavor skips the WPML multi-currency detector.
+	 *
+	 * @since 4.0.0
+	 */
+	#[RunInSeparateProcess]
+	public function test_constructor_pro_flavor_skips_wpml_detector(): void {
+		if ( ! defined( 'IWORKS_OMNIBUS_IS_PRO' ) ) {
+			define( 'IWORKS_OMNIBUS_IS_PRO', true );
+		}
+		$GLOBALS['wpdb'] = new SpyWpdb();
+
+		new iworks_omnibus();
+
+		$notices = $GLOBALS['__test_added_actions']['admin_notices'] ?? array();
+		$bound   = array_filter(
+			$notices,
+			static fn ( $callback ) => is_array( $callback ) && $callback[0] instanceof iworks_omnibus_wpml_multicurrency
+		);
+		$this->assertEmpty( $bound, 'the Pro flavor does not load the detector' );
+	}
+
 	#[RunInSeparateProcess]
 	public function test_plugins_loaded_old_woocommerce_version_and_edd(): void {
 		if ( ! defined( 'WC_PLUGIN_FILE' ) ) {
