@@ -1090,7 +1090,10 @@ function wp_count_posts( $post_type = 'post' ) {
 }
 
 function get_current_screen() {
-	return $GLOBALS['__test_screen'] ?? (object) array( 'base' => 'front', 'id' => 'front' );
+	if ( array_key_exists( '__test_screen', $GLOBALS ) ) {
+		return $GLOBALS['__test_screen'];
+	}
+	return (object) array( 'base' => 'front', 'id' => 'front' );
 }
 
 function get_file_data( $file, $default_headers, $context = '' ) {

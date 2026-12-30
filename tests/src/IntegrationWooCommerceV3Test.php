@@ -7,6 +7,14 @@ use PHPUnit\Framework\TestCase;
  * with the v4 tree, but the default bootstrap variant is v3, so this
  * file runs in the main process and loads the v3 file explicitly.
  *
+ * Coverage conventions not fillable (dead or guarded code, left as
+ * written): the class_exists require_once guard (line 26), the
+ * `if (false)` rating meta box registration (lines 67-68), the dead
+ * settings_review() helper (lines 941-956, called from nowhere), the
+ * price-history meta box behind `if (true) return` (lines 1229-1281,
+ * its template also calls the debug helper d()), and the empty
+ * delete_all_data() body (line 1327).
+ *
  * @since 4.0.0
  */
 class IntegrationWooCommerceV3Test extends TestCase {
@@ -1094,8 +1102,7 @@ class IntegrationWooCommerceV3Test extends TestCase {
 		$integration = $this->make_exposed();
 		$GLOBALS['__test_is_admin'] = true;
 		$GLOBALS['__test_screen'] = null;
-		$this->assertSame( 'tpl', $integration->filter_iworks_omnibus_message_template_for_admin_list( 'tpl' ), 'no screen, unchanged' );
-		$GLOBALS['__test_screen'] = (object) array( 'id' => 'edit-product', 'post_type' => 'page' );
+		$this->assertSame( 'tpl', $integration->filter_iworks_omnibus_message_template_for_admin_list( 'tpl' ), 'no screen, unchanged' );		$GLOBALS['__test_screen'] = (object) array( 'id' => 'edit-product', 'post_type' => 'page' );
 		$this->assertSame( 'tpl', $integration->filter_iworks_omnibus_message_template_for_admin_list( 'tpl' ), 'a non-WP_Screen, unchanged' );
 		$GLOBALS['__test_screen'] = new WP_Screen( 'edit-page', 'page' );
 		$this->assertSame( 'tpl', $integration->filter_iworks_omnibus_message_template_for_admin_list( 'tpl' ), 'a non-product screen, unchanged' );
@@ -1401,5 +1408,118 @@ class IntegrationWooCommerceV3Test extends TestCase {
 		$GLOBALS['__test_meta_map'][77]['rating'] = array( '5' );
 		$integration->action_add_meta_boxes_product_rating( new WP_Post( 5515 ) );
 		$this->assertArrayNotHasKey( 'omnibus', $GLOBALS['__test_meta_boxes'], 'a non-product gets no meta box' );
+	}
+
+	/**
+	 * should_it_show_up(): the related-products loop is hidden when
+	 * the "related" option is off (the WooCommerce default), shown
+	 * when it is on, and the filter receives the decision.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_should_show_related_products_gate(): void {
+		$integration = $this->make_exposed();
+		$GLOBALS['__test_is_admin'] = false;
+		$GLOBALS['__test_cond'] = array( 'is_single' => true, 'is_main_query' => true, 'is_product' => true );
+		$GLOBALS['woocommerce_loop'] = array( 'name' => 'related' );
+		$GLOBALS['__test_products'][5515] = new FakeProduct( 5515, '100', '80', true );
+		$seen = null;
+		$GLOBALS['__test_filters']['iworks_omnibus_show'][] = array(
+			'callback' => function ( $value ) use ( &$seen ) {
+				$seen = $value;
+				return $value;
+			},
+		);
+		$this->assertFalse( $integration->show( 5515 ), 'related products are hidden by default' );
+		$this->assertFalse( $seen, 'the filter saw the hide decision' );
+		$GLOBALS['__test_options']['_iwo_price_lowest_related'] = 'yes';
+		$this->assertTrue( $integration->show( 5515 ), 'related products show with the option on' );
+		$this->assertTrue( $seen, 'the filter saw the show decision' );
+	}
+
+	/**
+	 * get_lowest_price(): a variation-type product skips the option
+	 * gates and falls through to the history lookup.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_get_lowest_price_variation_type(): void {
+		$integration = $this->make_integration();
+		$GLOBALS['__test_products'][5516] = new class( 5516, '100', '80', true ) extends FakeProduct {
+			public function get_type() {
+				return 'variation';
+			}
+			public function get_parent_id() {
+				return 5500;
+			}
+		};
+		$lowest = ( new ReflectionMethod( $integration, 'get_lowest_price' ) )->invoke( $integration, $GLOBALS['__test_products'][5516] );
+		$this->assertSame( '80', $lowest['price'], 'the history lookup answered with the current price' );
+	}
+
+	/**
+	 * woocommerce_get_price_html_for_variable(): with the "missing"
+	 * fallback off, a parent without history takes the first variation
+	 * with a history row.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_variable_lowest_seeds_from_variation_when_parent_empty(): void {
+		$GLOBALS['__test_options']['_iwo_price_lowest_missing'] = 'off';
+		$integration = $this->make_exposed( array( 'missing' => 'off' ) );
+		$GLOBALS['__test_products'][5500] = new class( 5500, '100', '80', true ) extends FakeProduct {
+			public $available_variations = array();
+			public function get_type() {
+				return 'variable';
+			}
+			public function get_available_variations() {
+				return $this->available_variations;
+			}
+		};
+		$GLOBALS['__test_products'][5501] = $this->make_product( 5501, '50', '40' );
+		$GLOBALS['__test_products'][5500]->available_variations = array(
+			array( 'variation_id' => 5501 ),
+		);
+		$GLOBALS['__test_meta_map'][5501]['_iwo_price_lowest'] = array(
+			array( 'price' => '40', 'timestamp' => time() ),
+		);
+		$lowest = $integration->variable_lowest( '100', $GLOBALS['__test_products'][5500] );
+		$this->assertSame( '40', $lowest['price'], 'the variation history seeds the parent lookup' );
+	}
+
+	/**
+	 * action_check_and_add_message(): a product page outside the main
+	 * query renders nothing.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_action_check_and_add_message_not_main_query(): void {
+		$integration = $this->make_exposed();
+		$GLOBALS['__test_post_id'] = 5515;
+		$GLOBALS['__test_products'][5515] = $this->make_product( 5515 );
+		$GLOBALS['__test_cond'] = array( 'is_single' => true, 'is_main_query' => false, 'is_singular_type' => 'product' );
+		ob_start();
+		$integration->action_check_and_add_message();
+		$this->assertSame( '', ob_get_clean(), 'not the main query, nothing is echoed' );
+	}
+
+	/**
+	 * action_woocommerce_save_maybe_save_short(): a variation save
+	 * without the flag array in POST touches no meta.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_save_maybe_save_short_variation_without_flag_post(): void {
+		$integration = $this->make_integration();
+		$GLOBALS['__test_meta'] = array();
+		$variation = new class( 6600, '100', '80', true ) extends FakeProduct {
+			public function get_type() {
+				return 'variation';
+			}
+		};
+		$_POST['variable_post_id'] = array( 6600 );
+		// No $_POST['_iwo_price_lowest_is_short']: the guard returns.
+		$integration->action_woocommerce_save_maybe_save_short( $variation );
+		$this->assertCount( 0, $GLOBALS['__test_meta'], 'no flag in POST, no meta change' );
 	}
 }
