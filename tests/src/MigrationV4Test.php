@@ -41,7 +41,10 @@ class MigrationV4Test extends TestCase {
 
 	private function make_migration() {
 		$ref = new ReflectionClass( 'iworks_omnibus_migration_v4' );
-		return $ref->newInstanceWithoutConstructor();
+		$migration = $ref->newInstanceWithoutConstructor();
+		$root      = $ref->getProperty( 'root' );
+		$root->setValue( $migration, dirname( __DIR__, 2 ) );
+		return $migration;
 	}
 
 	private function invoke( string $method, ...$args ) {
@@ -126,7 +129,9 @@ class MigrationV4Test extends TestCase {
 	}
 
 	/**
-	 * The migration page template receives the count and the status.
+	 * The migration page template receives the count and the status,
+	 * and the template file actually exists in the package: the group
+	 * is "migration/v4" (the on-disk directory), not "migration-v4".
 	 *
 	 * @since 4.0.0
 	 */
@@ -135,9 +140,23 @@ class MigrationV4Test extends TestCase {
 		$GLOBALS['__test_options']['iworks_omnibus_data_migration_v4'] = 'started';
 		$this->migration->callback_omnibus_migration();
 		$this->assertCount( 1, $GLOBALS['__test_templates'], 'the admin page template is loaded' );
+		$this->assertFileExists( $GLOBALS['__test_templates'][0][0], 'the admin-page template exists (no fatal "Failed opening required")' );
 		$args = $GLOBALS['__test_templates'][0][1];
 		$this->assertSame( 5, $args['count'], 'all post statuses count' );
 		$this->assertSame( 'started', $args['status'] );
+	}
+
+	/**
+	 * The dashboard message template resolves to an existing file too.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_notice_template_exists(): void {
+		$GLOBALS['__test_wp_counts']['iw_omnibus_price_log'] = array( 'publish' => 4 );
+		$GLOBALS['__test_screen'] = (object) array( 'base' => 'dashboard' );
+		$this->migration->action_admin_notices_show_migration_message();
+		$this->assertCount( 1, $GLOBALS['__test_templates'], 'the message template is loaded' );
+		$this->assertFileExists( $GLOBALS['__test_templates'][0][0], 'the message template exists' );
 	}
 
 	/**

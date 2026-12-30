@@ -96,7 +96,7 @@ class iworks_omnibus_migration_v4 extends iworks_omnibus_migration {
 	}
 
 	public function callback_omnibus_migration() {
-		$file = $this->get_file( 'admin-page', 'migration-v4' );
+		$file = $this->get_file( 'admin-page', 'migration/v4' );
 		load_template( $file, true, $this->get_args() );
 	}
 
@@ -129,7 +129,7 @@ class iworks_omnibus_migration_v4 extends iworks_omnibus_migration {
 			return;
 		}
 		if ( 'dashboard' === get_current_screen()->base ) {
-			$file = $this->get_file( 'message', 'migration-v4' );
+			$file = $this->get_file( 'message', 'migration/v4' );
 			load_template( $file, true, $this->get_args() );
 		}
 	}
