@@ -139,7 +139,9 @@ class MigrationV4Test extends TestCase {
 	public function test_admin_page_template_args(): void {
 		$GLOBALS['__test_wp_counts']['iw_omnibus_price_log'] = array( 'publish' => 4, 'trash' => 1 );
 		$GLOBALS['__test_options']['iworks_omnibus_data_migration_v4'] = 'started';
+		ob_start();
 		$this->migration->callback_omnibus_migration();
+		ob_get_clean();
 		$this->assertCount( 1, $GLOBALS['__test_templates'], 'the admin page template is loaded' );
 		$this->assertFileExists( $GLOBALS['__test_templates'][0][0], 'the admin-page template exists (no fatal "Failed opening required")' );
 		$args = $GLOBALS['__test_templates'][0][1];
@@ -155,7 +157,9 @@ class MigrationV4Test extends TestCase {
 	public function test_notice_template_exists(): void {
 		$GLOBALS['__test_wp_counts']['iw_omnibus_price_log'] = array( 'publish' => 4 );
 		$GLOBALS['__test_screen'] = (object) array( 'base' => 'dashboard' );
+		ob_start();
 		$this->migration->action_admin_notices_show_migration_message();
+		ob_get_clean();
 		$this->assertCount( 1, $GLOBALS['__test_templates'], 'the message template is loaded' );
 		$this->assertFileExists( $GLOBALS['__test_templates'][0][0], 'the message template exists' );
 	}
@@ -184,7 +188,9 @@ class MigrationV4Test extends TestCase {
 		$this->migration->action_admin_notices_show_migration_message();
 		$this->assertCount( 0, $GLOBALS['__test_templates'], 'no message off the dashboard' );
 		$GLOBALS['__test_screen'] = (object) array( 'base' => 'dashboard' );
+		ob_start();
 		$this->migration->action_admin_notices_show_migration_message();
+		ob_get_clean();
 		$this->assertCount( 1, $GLOBALS['__test_templates'], 'the dashboard gets the message' );
 	}
 

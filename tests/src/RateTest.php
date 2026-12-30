@@ -611,7 +611,9 @@ class RateTest extends TestCase {
 		$ref = new ReflectionProperty( iworks_rate::class, 'plugin_id' );
 		$ref->setValue( $this->rate, 'a/a.php' );
 
+		ob_start();
 		$this->rate->show();
+		ob_get_clean();
 		$this->assertSame( 'thanks', basename( $GLOBALS['__test_templates'][0][0], '.php' ), 'the thanks template' );
 		$args = $GLOBALS['__test_templates'][0][1];
 		$this->assertSame( 'a/a.php', $args['plugin_id'], 'the plugin id in the args' );
@@ -622,14 +624,18 @@ class RateTest extends TestCase {
 		$stored = $this->stored();
 		$stored['a/a.php']['last_anniversary'] = 0;
 		$this->set_stored( $stored );
+		ob_start();
 		$this->rate->show_anniversary();
+		ob_get_clean();
 		$this->assertSame( 'first-year', basename( $GLOBALS['__test_templates'][0][0], '.php' ), 'the first-year template' );
 		$this->assertStringContainsString( 'happy-anniversary', $GLOBALS['__test_templates'][0][0], 'the anniversary group' );
 
 		$GLOBALS['__test_templates'] = array();
 		$stored['a/a.php']['last_anniversary'] = 2;
 		$this->set_stored( $stored );
+		ob_start();
 		$this->rate->show_anniversary();
+		ob_get_clean();
 		$this->assertSame( 'anniversary', basename( $GLOBALS['__test_templates'][0][0], '.php' ), 'the anniversary template' );
 	}
 
@@ -708,7 +714,9 @@ class RateTest extends TestCase {
 		$this->assertSame( 'side', $data['iworks-adverting-og']['context'], 'the context' );
 
 		$GLOBALS['__test_templates'] = array();
+		ob_start();
 		$this->rate->get_advertising_og_content();
+		ob_get_clean();
 		$this->assertSame( 'og', basename( $GLOBALS['__test_templates'][0][0], '.php' ), 'the og template' );
 		$this->assertStringContainsString( 'plugins/og.php', $GLOBALS['__test_templates'][0][0], 'the og group path' );
 		$args = $GLOBALS['__test_templates'][0][1];
