@@ -275,6 +275,103 @@ class RateTest extends TestCase {
 	}
 
 	/**
+	 * The anniversary day counter grows with the age of the
+	 * installation: it is recomputed from the registered timestamp on
+	 * every registration. Before the fix it was written once at first
+	 * registration (0 days) and frozen there, which made the first
+	 * anniversary notice unreachable.
+	 *
+	 * @since 4.0.0
+	 */
+	#[RunInSeparateProcess]
+	public function test_last_anniversary_days_is_recomputed_on_registration(): void {
+		$this->register_plugin();
+		$stored = $this->stored();
+		$this->assertSame( 0.0, $stored['a/a.php']['last_anniversary_days'], 'a fresh install counts 0 days' );
+
+		// One year of usage later, the same registration recomputes.
+		$stored['a/a.php']['registered'] = time() - 400 * DAY_IN_SECONDS;
+		$this->set_stored( $stored );
+		$this->register_plugin();
+		$stored = $this->stored();
+		$this->assertSame( 400.0, $stored['a/a.php']['last_anniversary_days'], 'the counter grows with the install age' );
+		$this->assertSame( 'a/a.php', $this->invoke( 'choose_anniversary_plugin' ), 'the first anniversary is eligible after a year' );
+	}
+
+	/**
+	 * The first anniversary can never be shown before one year of
+	 * usage: a fresh registration keeps the day counter at 0 and the
+	 * eligibility check skips it.
+	 *
+	 * @since 4.0.0
+	 */
+	#[RunInSeparateProcess]
+	public function test_first_anniversary_never_before_one_year(): void {
+		$this->register_plugin();
+		$stored = $this->stored();
+		$this->assertSame( 0.0, $stored['a/a.php']['last_anniversary_days'], 'the counter starts at 0 days' );
+		$this->assertFalse( $this->invoke( 'choose_anniversary_plugin' ), 'a fresh install is never chosen' );
+	}
+
+	/**
+	 * The full anniversary timeline: the first-year notice appears
+	 * after one year of usage, dismissing it marks the boundary, and
+	 * the next notice (the anniversary variant) appears after the
+	 * following year boundary.
+	 *
+	 * Quirk (documented, not fixed): hide_anniversary() sets the
+	 * counter to floor( days / 365 ) + 1, so dismissing at day 400
+	 * marks the second boundary (day 730) as shown as well; the
+	 * anniversary notice is next eligible at day 1095, not 730.
+	 *
+	 * @since 4.0.0
+	 */
+	#[RunInSeparateProcess]
+	public function test_anniversary_timeline(): void {
+		$this->register_plugin();
+		$ref = new ReflectionProperty( iworks_rate::class, 'plugin_id' );
+		$ref->setValue( $this->rate, 'a/a.php' );
+
+		// Day 0: a fresh install is never chosen.
+		$this->assertFalse( $this->invoke( 'choose_anniversary_plugin' ), 'day 0: not eligible' );
+
+		// Day 400: the first year is complete, the first-year notice shows.
+		$stored = $this->stored();
+		$stored['a/a.php']['registered'] = time() - 400 * DAY_IN_SECONDS;
+		$this->set_stored( $stored );
+		$this->register_plugin();
+		$this->assertSame( 'a/a.php', $this->invoke( 'choose_anniversary_plugin' ), 'day 400: eligible' );
+		$GLOBALS['__test_templates'] = array();
+		ob_start();
+		$this->rate->show_anniversary();
+		ob_get_clean();
+		$this->assertSame( 'first-year', basename( $GLOBALS['__test_templates'][0][0], '.php' ), 'day 400: the first-year template' );
+
+		// Dismissing marks the current boundary.
+		$this->rate->hide_anniversary( 'a/a.php' );
+		$this->assertSame( 2.0, $this->stored()['a/a.php']['last_anniversary'], 'day 400: the counter jumps to the second boundary' );
+
+		// Day 800: the second boundary is already marked, so no notice.
+		$stored = $this->stored();
+		$stored['a/a.php']['registered'] = time() - 800 * DAY_IN_SECONDS;
+		$this->set_stored( $stored );
+		$this->register_plugin();
+		$this->assertFalse( $this->invoke( 'choose_anniversary_plugin' ), 'day 800: the second boundary was marked by the dismissal' );
+
+		// Day 1200: the third boundary is crossed, the anniversary notice shows.
+		$stored = $this->stored();
+		$stored['a/a.php']['registered'] = time() - 1200 * DAY_IN_SECONDS;
+		$this->set_stored( $stored );
+		$this->register_plugin();
+		$this->assertSame( 'a/a.php', $this->invoke( 'choose_anniversary_plugin' ), 'day 1200: eligible again' );
+		$GLOBALS['__test_templates'] = array();
+		ob_start();
+		$this->rate->show_anniversary();
+		ob_get_clean();
+		$this->assertSame( 'anniversary', basename( $GLOBALS['__test_templates'][0][0], '.php' ), 'day 1200: the anniversary template' );
+	}
+
+	/**
 	 * load(): with a rate candidate the notice hooks are registered;
 	 * with only an anniversary candidate the anniversary hooks are.
 	 *
