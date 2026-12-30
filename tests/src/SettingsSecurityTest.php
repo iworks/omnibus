@@ -29,6 +29,12 @@ final class SettingsSecurityTest extends TestCase {
 
 	private $settings;
 
+	public static function setUpBeforeClass(): void {
+		// The settings class name is shared with the v3 tree; this test
+		// targets the v4 file (see the bootstrap variant switch).
+		putenv( 'OMNIBUS_TEST_SETTINGS_VARIANT=v4' );
+	}
+
 	protected function setUp(): void {
 		// Simulate the integration's wiring: the option-name prefix filter
 		// returns the plugin meta name (see class ...integration-woocommerce.php).

@@ -490,6 +490,7 @@ if ( ! class_exists( 'WP_Screen' ) ) {
 if ( ! class_exists( 'WC_Settings_Page' ) ) {
 	class WC_Settings_Page {
 		protected $id = '';
+		protected $label = '';
 		public function __construct() {}
 		public function get_id() {
 			return $this->id;
@@ -519,9 +520,15 @@ if ( 'v4' === getenv( 'OMNIBUS_TEST_VARIANT' ) ) {
 	require_once dirname( __DIR__ ) . '/includes/iworks/class-iworks-omnibus.php';
 	require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/class-iworks-omnibus-integration.php';
 }
-// The settings class extends WC_Settings_Page (stubbed) and shares no
-// class name with the v3 tree, so it loads regardless of variant.
-require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php';
+// The settings class name is shared between the v3 and v4 trees, so
+// the variant is chosen with OMNIBUS_TEST_SETTINGS_VARIANT (default:
+// v4, which is what SettingsSecurityTest expects). The v3 tree loads
+// its own copy only in the v3-settings variant.
+if ( 'v3' === getenv( 'OMNIBUS_TEST_SETTINGS_VARIANT' ) ) {
+	require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/class-iworks-omnibus-integration-woocommerce-settings.php';
+} else {
+	require_once dirname( __DIR__ ) . '/includes/iworks/omnibus/integration/v4/class-iworks-omnibus-integration-woocommerce-settings.php';
+}
 
 // Free-flavor WPML multicurrency detection (no dependencies beyond the
 // stubs above).
