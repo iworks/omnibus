@@ -306,4 +306,192 @@ class MainClassTest extends TestCase {
 		$plugin->action_shutdown_check_wp_desk_omnibus();
 		$this->assertSame( 'done', get_option( 'iwo_wp_desk_omnibus_status' ), 'the status is untouched' );
 	}
+
+	/**
+	 * The WP Desk check with no status and no WP Desk autoloader
+	 * leaves the option unset: nothing to migrate.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_WP_Desk_check_without_the_plugin(): void {
+		$plugin = $this->make_plugin();
+		$plugin->action_shutdown_check_wp_desk_omnibus();
+		$this->assertFalse( get_option( 'iwo_wp_desk_omnibus_status' ), 'no WP Desk plugin: no migration status' );
+		$GLOBALS['__test_options']['iwo_wp_desk_omnibus_status'] = 'active';
+		$plugin->action_shutdown_check_wp_desk_omnibus();
+		$this->assertSame( 'active', get_option( 'iwo_wp_desk_omnibus_status' ), 'an in-progress migration is not disturbed' );
+	}
+
+	/**
+	 * A WP Desk Omnibus install is detected through its Composer
+	 * autoloader class and marked active for the next admin request.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_WP_Desk_check_detects_the_autoloader(): void {
+		$plugin = $this->make_plugin();
+		eval( 'class ComposerAutoloaderInitWPDeskOmnibus {}' );
+		$plugin->action_shutdown_check_wp_desk_omnibus();
+		$this->assertSame( 'active', get_option( 'iwo_wp_desk_omnibus_status' ), 'the autoloader marks the migration active' );
+	}
+
+	/**
+	 * The WP Desk import runs only on the admin side and only while
+	 * the shutdown check marked a WP Desk Omnibus install as active.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_WP_Desk_import_gates(): void {
+		$plugin = $this->make_plugin();
+		$GLOBALS['__test_is_admin'] = false;
+		$GLOBALS['__test_options']['iwo_wp_desk_omnibus_status'] = 'active';
+		unset( $GLOBALS['__test_added_actions']['wp_ajax_iworks_omnibus_migrate_wp_desk_omnibus'] );
+		$plugin->action_plugins_loaded_maybe_import_wp_desk_omnibus();
+		$this->assertArrayNotHasKey(
+			'wp_ajax_iworks_omnibus_migrate_wp_desk_omnibus',
+			$GLOBALS['__test_added_actions'] ?? array(),
+			'front end: the importer does not load'
+		);
+		$GLOBALS['__test_is_admin'] = true;
+		$plugin->action_plugins_loaded_maybe_import_wp_desk_omnibus();
+		$this->assertArrayHasKey(
+			'wp_ajax_iworks_omnibus_migrate_wp_desk_omnibus',
+			$GLOBALS['__test_added_actions'] ?? array(),
+			'admin + active: the importer loads and registers its AJAX action'
+		);
+		$GLOBALS['__test_options']['iwo_wp_desk_omnibus_status'] = 'done';
+		$plugin->action_plugins_loaded_maybe_import_wp_desk_omnibus();
+		unset( $GLOBALS['__test_is_admin'] );
+	}
+
+	/**
+	 * The weekly price-log maintenance is scheduled on the first admin
+	 * request and never re-scheduled while the event exists.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_schedule_maintenance(): void {
+		$GLOBALS['__test_cron_events'] = array();
+		$plugin = $this->make_plugin();
+		$plugin->action_admin_init_schedule_maintenance();
+		$this->assertArrayHasKey( iworks_omnibus::CRON_HOOK, $GLOBALS['__test_cron_events'], 'the weekly event is scheduled when missing' );
+		$GLOBALS['__test_cron_events'][ iworks_omnibus::CRON_HOOK ] = 12345;
+		$plugin->action_admin_init_schedule_maintenance();
+		$this->assertSame( 12345, $GLOBALS['__test_cron_events'][ iworks_omnibus::CRON_HOOK ], 'an existing event is left alone' );
+	}
+
+	/**
+	 * The free-flavor upsell notice: shown to update_plugins users one
+	 * month after activation, hidden for Pro, for fresh installs, for
+	 * users without the capability and after dismissing.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_admin_notices_update_to_pro(): void {
+		$plugin = $this->make_plugin();
+		$GLOBALS['__test_caps'] = array();
+		add_filter( 'iworks/omnibus/is_pro', fn() => true, 999 );
+		ob_start();
+		$plugin->action_admin_notices_update_to_pro();
+		$this->assertSame( '', ob_get_clean(), 'Pro flavor: no upsell' );
+		add_filter( 'iworks/omnibus/is_pro', fn() => false, 999 );
+		$GLOBALS['__test_caps']['update_plugins'] = true;
+		$GLOBALS['__test_options']['iworks_omnibus_activated_at'] = time() - 2 * MONTH_IN_SECONDS;
+		ob_start();
+		$plugin->action_admin_notices_update_to_pro();
+		$out = ob_get_clean();
+		$this->assertStringContainsString( 'omnibus-pro-upsell', $out, 'the notice renders for a capable, month-old free install' );
+		$this->assertStringContainsString( 'testnonce', $out, 'the dismiss link carries a nonce' );
+		$GLOBALS['__test_user_meta'][1]['iworks_omnibus_pro_notice_dismissed'] = time();
+		ob_start();
+		$plugin->action_admin_notices_update_to_pro();
+		$this->assertSame( '', ob_get_clean(), 'dismissed: hidden' );
+		unset( $GLOBALS['__test_user_meta'][1]['iworks_omnibus_pro_notice_dismissed'] );
+		$GLOBALS['__test_caps'] = array();
+		ob_start();
+		$plugin->action_admin_notices_update_to_pro();
+		$this->assertSame( '', ob_get_clean(), 'no capability: hidden' );
+		$GLOBALS['__test_caps']['update_plugins'] = true;
+		$GLOBALS['__test_options']['iworks_omnibus_activated_at'] = time();
+		ob_start();
+		$plugin->action_admin_notices_update_to_pro();
+		$this->assertSame( '', ob_get_clean(), 'first month: hidden' );
+	}
+
+	/**
+	 * Dismissing the upsell notice without the update_plugins
+	 * capability dies with 403 before touching anything.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_dismiss_pro_notice_requires_capability(): void {
+		$plugin = $this->make_plugin();
+		$GLOBALS['__test_caps'] = array();
+		$this->expectException( RuntimeException::class );
+		$this->expectExceptionMessage( 'wp_die' );
+		$plugin->action_admin_post_dismiss_pro_notice();
+		$this->assertArrayNotHasKey( 1, $GLOBALS['__test_user_meta'], 'nothing is stored on the denied request' );
+	}
+
+	/**
+	 * The seeding success path: v4 migrated and a WooCommerce
+	 * integration carrying the seeding method receives the batch and
+	 * the flavor; the seeded-flavor flag then stops further runs.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_seed_initial_log_success_path(): void {
+		$plugin = $this->make_plugin();
+		$GLOBALS['__test_options']['iworks_omnibus_data_migration_v4'] = 'migrated';
+		$calls = array();
+		$fake  = new class( $calls ) {
+			public $calls;
+			public function __construct( &$calls ) {
+				$this->calls = &$calls;
+			}
+			public function seed_initial_log_entries( $batch, $flavor ) {
+				$this->calls[] = array( $batch, $flavor );
+				return true;
+			}
+		};
+		$prop = new ReflectionProperty( 'iworks_omnibus', 'objects' );
+		$prop->setValue( $plugin, array( 'woocommerce' => $fake ) );
+		$plugin->action_admin_init_seed_initial_log();
+		$expected_flavor = $plugin->is_pro() ? 'pro' : 'free';
+		$this->assertSame( array( array( 50, $expected_flavor ) ), $calls, 'one batch of 50 is seeded with the current flavor' );
+		$GLOBALS['__test_options']['iworks_omnibus_initial_log_seeded'] = $expected_flavor;
+		$plugin->action_admin_init_seed_initial_log();
+		$this->assertCount( 1, $calls, 'the seeded flavor flag stops the second run' );
+		// gates after the success path: no WooCommerce object, and a
+		// v3-shaped object without the seeding method. The seeded flag
+		// must be cleared first - it short-circuits before the gates.
+		unset( $GLOBALS['__test_options']['iworks_omnibus_initial_log_seeded'] );
+		$prop->setValue( $plugin, array() );
+		$plugin->action_admin_init_seed_initial_log();
+		$prop->setValue( $plugin, array( 'woocommerce' => new stdClass() ) );
+		$plugin->action_admin_init_seed_initial_log();
+		$this->assertCount( 1, $calls, 'the gates defer instead of seeding' );
+	}
+
+	/**
+	 * Documented skips for the paths the CLI SAPI cannot reach:
+	 * filter_input() reads no superglobals from the command line, so
+	 * the nonce-bearing POST branches and the POST readers have no
+	 * executable test - they are covered on the web side only.
+	 *
+	 * - migration_v3_action_wp_ajax_iworks_omnibus_migrate_v3():
+	 *   success paths after the nonce check (continue/done payloads).
+	 * - action_wp_ajax_iworks_omnibus_exclude_log_row(): the nonce and
+	 *   POST handling (the free-flavor "Pro feature" JSON error is
+	 *   testable and covered).
+	 * - get_post_int() / get_post_var(): filter_input(INPUT_POST).
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_post_input_paths_are_cli_blocked(): void {
+		$this->markTestSkipped(
+			'filter_input( INPUT_POST ) and the success paths behind wp_send_json_* / exit '
+			. 'cannot execute under the CLI SAPI; covered by the free-flavor JSON error test only.'
+		);
+	}
 }
