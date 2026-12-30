@@ -32,7 +32,7 @@ class iworks_omnibus_integration_woocommerce extends iworks_omnibus_integration 
 	 *
 	 * @since 4.0.0
 	 */
-	private $product_origin = 'woocommerce';
+	protected $product_origin = 'woocommerce';
 
 	/**
 	 * Flag indicating whether WooCommerce is currently updating order stock.

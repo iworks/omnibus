@@ -232,6 +232,21 @@ class iworks_omnibus_migration_wp_desk extends iworks_omnibus_migration {
 				'price_regular'   => '%f',
 				'price_sale'      => '%f',
 				'price_sale_from' => '%s',
+				/**
+				 * Imported rows are marked as such, so they never look
+				 * like manual edits in the log UI.
+				 *
+				 * @since 4.0.0
+				 */
+				'source'          => '%s',
+				/**
+				 * The origin of the row: these entries come from the
+				 * WP Desk Omnibus plugin's log, so they are stamped
+				 * as such; the generic migration leaves it null.
+				 *
+				 * @since 4.0.0
+				 */
+				'origin'          => '%s',
 			);
 			/**
 			 * get target post id
@@ -359,7 +374,9 @@ class iworks_omnibus_migration_wp_desk extends iworks_omnibus_migration {
 					$user_id,
 					$currency,
 					$price_regular,
-					$price_log_item->post_date
+					$price_log_item->post_date,
+					'imported',
+					'wp_desk'
 				);
 			} elseif ( empty( $price_regular ) ) {
 				$query = $wpdb->prepare(
@@ -371,6 +388,8 @@ class iworks_omnibus_migration_wp_desk extends iworks_omnibus_migration {
 					$currency,
 					$price_sale,
 					$price_log_item->post_date,
+					'imported',
+					'wp_desk'
 				);
 			} else {
 				$query = $wpdb->prepare(
@@ -382,7 +401,9 @@ class iworks_omnibus_migration_wp_desk extends iworks_omnibus_migration {
 					$currency,
 					$price_regular,
 					$price_sale,
-					$price_log_item->post_date
+					$price_log_item->post_date,
+					'imported',
+					'wp_desk'
 				);
 			}
 			if ( $query ) {

@@ -42,6 +42,43 @@ class iworks_omnibus_price_log_renderer {
 	}
 
 	/**
+	 * The human label of a log-row origin.
+	 *
+	 * The machine origin comes from the integration that wrote the row
+	 * (the `origin` column). Null (legacy rows, unattributed migration
+	 * rows) and unknown keys are handled: null shows as "(unknown)",
+	 * an unrecognized key is prettified so a future integration is
+	 * still readable.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param string|null $origin Machine origin, e.g. "woocommerce".
+	 * @return string Human-readable origin label.
+	 */
+	public static function get_origin_label( $origin ) {
+		$origin = sanitize_title( (string) $origin );
+		$labels = apply_filters(
+			'iworks/omnibus/price-log/origin/labels',
+			array(
+				'woocommerce' => __( 'WooCommerce', 'omnibus' ),
+				'learnpress'  => __( 'LearnPress', 'omnibus' ),
+				'edd'         => __( 'Easy Digital Downloads', 'omnibus' ),
+				'wp_desk'     => __( 'WP Desk', 'omnibus' ),
+			)
+		);
+		if ( '' === $origin ) {
+			return __( '(unknown)', 'omnibus' );
+		}
+		if ( isset( $labels[ $origin ] ) ) {
+			return $labels[ $origin ];
+		}
+		if ( 'unknown' === $origin ) {
+			return __( '(unknown)', 'omnibus' );
+		}
+		return ucwords( str_replace( array( '-', '_' ), ' ', $origin ) );
+	}
+
+	/**
 	 * Render the full log for a product: changes log (and saved prices)
 	 * including variations, mirroring the Debug Bar panel layout.
 	 *
@@ -115,6 +152,7 @@ class iworks_omnibus_price_log_renderer {
 		printf( '<th>%s</th>', esc_html__( 'Days', 'omnibus' ) );
 		printf( '<th>%s</th>', esc_html__( 'Date', 'omnibus' ) );
 		printf( '<th>%s</th>', esc_html__( 'Currency', 'omnibus' ) );
+		printf( '<th>%s</th>', esc_html__( 'Origin', 'omnibus' ) );
 		printf( '<th>%s</th>', esc_html__( 'Source', 'omnibus' ) );
 		if ( $with_actions ) {
 			printf( '<th>%s</th>', esc_html__( 'Wrong price', 'omnibus' ) );
@@ -123,7 +161,7 @@ class iworks_omnibus_price_log_renderer {
 		echo '</thead>';
 		echo '<tbody>';
 		$nonce = $with_actions ? wp_create_nonce( 'omnibus-exclude-log-row' ) : '';
-		$cols  = $with_actions ? 8 : 7;
+		$cols  = $with_actions ? 9 : 8;
 		foreach ( $log as $one ) {
 			$excluded   = ! empty( $one['excluded'] );
 			$is_lowest  = in_array( intval( $one['omnibus_id'] ), $lowest_ids, true );
@@ -164,6 +202,7 @@ class iworks_omnibus_price_log_renderer {
 			printf( '<td%s>%d</td>', $cell_style, $one['days'] );
 			printf( '<td%s>%s</td>', $cell_style, esc_html( $one['price_sale_from'] ) );
 			printf( '<td%s>%s</td>', $cell_style, esc_html( $one['currency'] ?? '—' ) );
+			printf( '<td%s>%s</td>', $cell_style, esc_html( self::get_origin_label( $one['origin'] ?? null ) ) );
 			printf( '<td%s>%s</td>', $cell_style, esc_html( $one['source'] ?? '—' ) );
 			if ( $with_actions ) {
 				printf(

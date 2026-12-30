@@ -32,7 +32,7 @@ class iworks_omnibus_integration_learnpress extends iworks_omnibus_integration {
 	 *
 	 * @since 4.0.0
 	 */
-	private $product_origin = 'learnpress';
+	protected $product_origin = 'learnpress';
 
 	public function __construct() {
 		add_filter( 'learn_press_course_price_html', array( $this, 'filter_learn_press_course_price_html' ), 10, 3 );

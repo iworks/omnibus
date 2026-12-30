@@ -227,6 +227,13 @@ class iworks_omnibus_migration_v4 extends iworks_omnibus_migration {
 				'price_regular'   => '%f',
 				'price_sale'      => '%f',
 				'price_sale_from' => '%s',
+				/**
+				 * Imported rows are marked as such, so they never look
+				 * like manual edits in the log UI.
+				 *
+				 * @since 4.0.0
+				 */
+				'source'          => '%s',
 			);
 			/**
 			 * get target post id
@@ -354,7 +361,8 @@ class iworks_omnibus_migration_v4 extends iworks_omnibus_migration {
 					$user_id,
 					$currency,
 					$price_regular,
-					$price_log_item->post_date
+					$price_log_item->post_date,
+					'imported'
 				);
 			} elseif ( empty( $price_regular ) ) {
 				$query = $wpdb->prepare(
@@ -366,6 +374,7 @@ class iworks_omnibus_migration_v4 extends iworks_omnibus_migration {
 					$currency,
 					$price_sale,
 					$price_log_item->post_date,
+					'imported'
 				);
 			} else {
 				$query = $wpdb->prepare(
@@ -377,7 +386,8 @@ class iworks_omnibus_migration_v4 extends iworks_omnibus_migration {
 					$currency,
 					$price_regular,
 					$price_sale,
-					$price_log_item->post_date
+					$price_log_item->post_date,
+					'imported'
 				);
 			}
 			if ( $query ) {

@@ -47,7 +47,10 @@ class SpyWpdb extends FakeWpdb {
 		$values = array();
 		$index  = 0;
 		foreach ( $data as $column => $value ) {
-			$placeholder = $format[ $index ] ?? '%s';
+			// Core wpdb accepts formats keyed by field name too.
+			$placeholder = is_array( $format )
+				? ( $format[ $column ] ?? $format[ $index ] ?? '%s' )
+				: '%s';
 			$values[]    = $this->format_value( $value, $placeholder );
 			$index++;
 		}

@@ -82,10 +82,11 @@ final class AddLogSecurityTest extends TestCase {
 		);
 		$this->assertCount( 1, $GLOBALS['wpdb']->inserts, 'exactly one row must be inserted' );
 		$insert = $GLOBALS['wpdb']->inserts[0];
-		$this->assertCount( 9, $insert['format'], 'the format array must cover every column' );
-		$this->assertSame( '%d', $insert['format'][0], 'post_id must be %d' );
-		$this->assertSame( '%d', $insert['format'][7], 'user_id must be %d' );
-		$this->assertSame( '%s', $insert['format'][8], 'source must be %s' );
+		$this->assertCount( 10, $insert['format'], 'the format array must cover every column' );
+		$this->assertSame( '%d', $insert['format']['post_id'], 'post_id must be %d' );
+		$this->assertSame( '%d', $insert['format']['user_id'], 'user_id must be %d' );
+		$this->assertSame( '%s', $insert['format']['source'], 'source must be %s' );
+		$this->assertSame( '%s', $insert['format']['origin'], 'origin must be %s' );
 		// The generated SQL keeps hostile strings as escaped quoted
 		// literals - the payload never escapes into executable SQL.
 		$sql = $insert['sql'];

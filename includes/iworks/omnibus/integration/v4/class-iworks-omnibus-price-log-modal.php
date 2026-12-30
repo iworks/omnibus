@@ -177,6 +177,7 @@ class iworks_omnibus_price_log_modal {
 				'days'        => __( 'Days', 'omnibus' ),
 				'date'        => __( 'Date', 'omnibus' ),
 				'currency'    => __( 'Currency', 'omnibus' ),
+				'origin'      => __( 'Origin', 'omnibus' ),
 				'source'      => __( 'Source', 'omnibus' ),
 				'wrong'       => __( 'Wrong price', 'omnibus' ),
 				'lowest'      => __( 'Omnibus lowest price', 'omnibus' ),
@@ -260,6 +261,7 @@ class iworks_omnibus_price_log_modal {
 					tr.appendChild(el("td", null, row.price_sale_from));
 					tr.appendChild(el("td", null, String(row.days)));
 					tr.appendChild(el("td", null, row.currency || "\\u2014"));
+					tr.appendChild(el("td", null, row.origin_label || "\\u2014"));
 					function lowestStar() {
 						var star = document.createElement("strong");
 						star.style.color = "#d63638";
@@ -305,7 +307,7 @@ class iworks_omnibus_price_log_modal {
 					var tr = document.createElement("tr");
 					tr.style.opacity = ".6";
 					var td = document.createElement("td");
-					td.colSpan = 6;
+					td.colSpan = 7;
 					var who = row.excluded_by_login || "";
 					var when = row.excluded_at || "";
 					td.textContent = config.i18n.restored + ": " + (row.note || "") + (who || when ? " (" + [who, when].filter(Boolean).join(", ") + ")" : "");
@@ -330,7 +332,7 @@ class iworks_omnibus_price_log_modal {
 						var table = el("table", "widefat fixed striped debug-bar-wp-query-list");
 						var thead = document.createElement("thead");
 						var hrow = document.createElement("tr");
-						[config.i18n.date, config.i18n.days, config.i18n.currency, config.i18n.regular, config.i18n.sale, config.i18n.wrong].forEach(function(label) {
+						[config.i18n.date, config.i18n.days, config.i18n.currency, config.i18n.origin, config.i18n.regular, config.i18n.sale, config.i18n.wrong].forEach(function(label) {
 							var th = el("th", null, label);
 							hrow.appendChild(th);
 						});
@@ -603,7 +605,11 @@ class iworks_omnibus_price_log_modal {
 	 * @return array[] Log rows.
 	 */
 	private function get_log_rows( $post_id ) {
+		require_once __DIR__ . '/class-iworks-omnibus-price-log-renderer.php';
 		$log = apply_filters( 'iworks_omnibus_price_log_array', array(), $post_id );
+		foreach ( $log as $key => $row ) {
+			$log[ $key ]['origin_label'] = iworks_omnibus_price_log_renderer::get_origin_label( $row['origin'] ?? null );
+		}
 		$days_limit = apply_filters(
 			'iworks_omnibus_days',
 			max( 30, intval( get_option( '_iwo_price_lowest_days', 30 ) ) )

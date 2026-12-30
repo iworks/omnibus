@@ -619,4 +619,38 @@ class PriceLogModalTest extends TestCase {
 			}
 		};
 	}
+
+	/**
+	 * get_log_rows() stamps every row with the human origin label:
+	 * the declared integration, "(unknown)" for null.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_get_log_rows_carries_origin_label(): void {
+		$GLOBALS['__test_filters']['iworks_omnibus_price_log_array'] = array(
+			array( 'callback' => fn () => array(
+				array(
+					'omnibus_id'    => 1,
+					'price_regular' => '100.00',
+					'price_sale'    => null,
+					'currency'      => 'PLN',
+					'days'          => 10,
+					'excluded'      => 0,
+					'origin'        => 'woocommerce',
+				),
+				array(
+					'omnibus_id'    => 2,
+					'price_regular' => '100.00',
+					'price_sale'    => null,
+					'currency'      => 'PLN',
+					'days'          => 20,
+					'excluded'      => 0,
+				),
+			) ),
+		);
+		$m    = new ReflectionMethod( $this->modal, 'get_log_rows' );
+		$rows = $m->invoke( $this->modal, 5515 );
+		$this->assertSame( 'WooCommerce', $rows[0]['origin_label'], 'the declared origin gets its label' );
+		$this->assertSame( '(unknown)', $rows[1]['origin_label'], 'a missing origin shows as (unknown)' );
+	}
 }

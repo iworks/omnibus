@@ -42,6 +42,7 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 		);
 		echo '<div id="debug-bar-omnibus">';
 		$this->show_plugin_info();
+		$this->show_origin_stats();
 		$post_id = is_admin() ? ( isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0 ) : get_the_ID(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( ! $post_id || 'product' !== get_post_type( $post_id ) ) {
 			$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
@@ -147,6 +148,41 @@ class iworks_omnibus_integration_debug_bar_panel extends Debug_Bar_Panel {
 	 *
 	 * @since 4.0.0
 	 */
+	/**
+	 * Rows per origin: a small health metric. A large "(unknown)"
+	 * bucket means unattributed rows - legacy data or a migration
+	 * fallback; the named buckets show which integration writes.
+	 *
+	 * @since 4.0.0
+	 */
+	private function show_origin_stats() {
+		global $wpdb;
+		if ( ! isset( $wpdb->iworks_omnibus ) ) {
+			return;
+		}
+		require_once __DIR__ . '/class-iworks-omnibus-price-log-renderer.php';
+		$results = $wpdb->get_results(
+			sprintf(
+				'select origin, count(*) as rows_count from %s group by origin order by rows_count desc',
+				$wpdb->iworks_omnibus
+			),
+			ARRAY_A
+		);
+		if ( empty( $results ) ) {
+			return;
+		}
+		printf( '<h4>%s</h4>', esc_html__( 'Price log rows by origin', 'omnibus' ) );
+		echo '<ul>';
+		foreach ( $results as $one ) {
+			printf(
+				'<li>%s: %d</li>',
+				esc_html( iworks_omnibus_price_log_renderer::get_origin_label( $one['origin'] ?? null ) ),
+				intval( $one['rows_count'] )
+			);
+		}
+		echo '</ul>';
+	}
+
 	private function show_plugin_info() {
 		printf(
 			'<h3>%s</h3>',

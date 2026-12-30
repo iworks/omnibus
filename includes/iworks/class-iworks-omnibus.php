@@ -135,7 +135,7 @@ class iworks_omnibus {
 			new iworks_omnibus_wpml_multicurrency();
 		}
 		/**
-		 * db install
+		 * DB install
 		 *
 		 * @since 4.0.0
 		 */
@@ -595,104 +595,8 @@ class iworks_omnibus {
 	}
 
 	public function db_install() {
-		global $wpdb;
-		$option_name_db_version = 'iworks_omnibus_db_version';
-		/**
-		 * get Version
-		 */
-		$version = intval( get_option( $option_name_db_version ) );
-		if ( empty( $version ) ) {
-			add_option( $option_name_db_version, 0, '', 'no' );
-		}
-		/**
-		 * 20241011
-		 */
-		$install = 20241011;
-		if ( $install > $version ) {
-			$charset_collate = $wpdb->get_charset_collate();
-			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-			$table_name = $wpdb->iworks_omnibus;
-			$sql        = "CREATE TABLE $table_name (
-				omnibus_id bigint unsigned not null auto_increment,
-				product_origin varchar(20) not null,
-				product_type varchar(20) not null,
-				post_id bigint unsigned not null,
-				user_id bigint unsigned not null,
-				currency varchar(5) not null,
-				price_regular decimal(26, 8) unsigned default null,
-				price_sale decimal(26, 8) unsigned default null,
-				price_sale_from datetime not null,
-				primary key ( omnibus_id ),
-				key post_id ( post_id ),
-				key currency ( currency ),
-				key price_sale_from ( price_sale_from )
-			) $charset_collate;";
-			dbDelta( $sql );
-			update_option( $option_name_db_version, $install );
-		}
-		/**
-		 * 20261226: source of the price change (edit, api, cron, system)
-		 */
-		$install = 20261226;
-		if ( $install > $version ) {
-			$charset_collate = $wpdb->get_charset_collate();
-			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-			$table_name = $wpdb->iworks_omnibus;
-			$sql        = "CREATE TABLE $table_name (
-				omnibus_id bigint unsigned not null auto_increment,
-				product_origin varchar(20) not null,
-				product_type varchar(20) not null,
-				post_id bigint unsigned not null,
-				user_id bigint unsigned not null,
-				source varchar(20) not null default 'edit',
-				currency varchar(5) not null,
-				price_regular decimal(26, 8) unsigned default null,
-				price_sale decimal(26, 8) unsigned default null,
-				price_sale_from datetime not null,
-				primary key ( omnibus_id ),
-				key post_id ( post_id ),
-				key currency ( currency ),
-				key price_sale_from ( price_sale_from ),
-				key source ( source )
-			) $charset_collate;";
-			dbDelta( $sql );
-			update_option( $option_name_db_version, $install );
-		}
-		/**
-		 * 20261227: "wrong price" exclusion with an audit trail: who
-		 * excluded the row, when and why. Excluded rows stay in the
-		 * history but are skipped by the lowest-price lookup.
-		 */
-		$install = 20261227;
-		if ( $install > $version ) {
-			$charset_collate = $wpdb->get_charset_collate();
-			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-			$table_name = $wpdb->iworks_omnibus;
-			$sql        = "CREATE TABLE $table_name (
-				omnibus_id bigint unsigned not null auto_increment,
-				product_origin varchar(20) not null,
-				product_type varchar(20) not null,
-				post_id bigint unsigned not null,
-				user_id bigint unsigned not null,
-				source varchar(20) not null default 'edit',
-				currency varchar(5) not null,
-				price_regular decimal(26, 8) unsigned default null,
-				price_sale decimal(26, 8) unsigned default null,
-				price_sale_from datetime not null,
-				excluded tinyint not null default 0,
-				excluded_by bigint unsigned not null default 0,
-				excluded_at datetime default null,
-				note varchar(255) not null default '',
-				primary key ( omnibus_id ),
-				key post_id ( post_id ),
-				key currency ( currency ),
-				key price_sale_from ( price_sale_from ),
-				key source ( source ),
-				key excluded ( excluded )
-			) $charset_collate;";
-			dbDelta( $sql );
-			update_option( $option_name_db_version, $install );
-		}
+		require_once __DIR__ . '/omnibus/class-iworks-omnibus-db.php';
+		( new iworks_omnibus_db() )->install();
 	}
 
 	/**

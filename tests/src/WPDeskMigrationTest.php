@@ -246,6 +246,10 @@ class WPDeskMigrationTest extends TestCase {
 		}
 		$this->assertStringContainsString( 'learnpress', $insert, 'the lp_quiz type maps to learnpress' );
 		$this->assertStringContainsString( '75.5', $insert, 'the fallback price meta is used' );
+		$this->assertStringContainsString( "'wp_desk'", $insert, 'the row is stamped with the wp_desk origin' );
+		$this->assertStringContainsString( ', origin )', $insert, 'the insert targets the origin column' );
+		$this->assertStringContainsString( ', source,', $insert, 'the insert targets the source column' );
+		$this->assertStringContainsString( "'imported'", $insert, 'the row source is imported' );
 		$this->assertStringNotContainsString( 'price_sale,', $insert, 'no sale price column' );
 	}
 

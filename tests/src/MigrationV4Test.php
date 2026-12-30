@@ -361,6 +361,8 @@ class MigrationV4Test extends TestCase {
 		}
 		$this->assertStringContainsString( '49.99', $insert, 'the sale price is stored' );
 		$this->assertStringNotContainsString( 'price_regular,', $insert, 'no regular price column' );
+		$this->assertStringContainsString( ', source )', $insert, 'the insert targets the source column' );
+		$this->assertStringContainsString( "'imported'", $insert, 'the row source is imported' );
 	}
 
 	/**

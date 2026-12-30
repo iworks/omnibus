@@ -76,6 +76,16 @@ abstract class iworks_omnibus_integration {
 		if ( empty( $data['source'] ) ) {
 			$data['source'] = $this->detect_source();
 		}
+		/**
+		 * The origin of the row: which integration wrote it. Declared
+		 * by the integration's product_origin; rows without one (and
+		 * legacy rows) stay null and show as "(unknown)".
+		 *
+		 * @since 4.0.0
+		 */
+		if ( ! isset( $data['origin'] ) || '' === $data['origin'] ) {
+			$data['origin'] = property_exists( $this, 'product_origin' ) ? $this->product_origin : null;
+		}
 		if ( empty( $data['price_sale_from'] ) ) {
 			$data['price_sale_from'] = date( $this->mysql_data_format );
 		} else {
@@ -104,7 +114,18 @@ abstract class iworks_omnibus_integration {
 		$wpdb->insert(
 			$wpdb->iworks_omnibus,
 			$data,
-			array( '%d', '%s', '%s', '%f', '%f', '%s', '%s', '%d', '%s' )
+			array(
+				'post_id'         => '%d',
+				'product_origin'  => '%s',
+				'product_type'    => '%s',
+				'price_regular'   => '%f',
+				'price_sale'      => '%f',
+				'price_sale_from' => '%s',
+				'currency'        => '%s',
+				'user_id'         => '%d',
+				'source'          => '%s',
+				'origin'          => '%s',
+			)
 		);
 	}
 

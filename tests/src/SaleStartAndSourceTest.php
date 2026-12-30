@@ -90,5 +90,31 @@ final class SaleStartAndSourceTest extends TestCase {
 		) );
 		$this->assertNotEmpty( $wpdb->inserts );
 		$this->assertSame( 'edit', end( $wpdb->inserts )['data']['source'] ?? null );
+		$this->assertSame( 'woocommerce', end( $wpdb->inserts )['data']['origin'] ?? null, 'the row is stamped with the integration origin' );
+	}
+
+	/**
+	 * The insert format array is keyed by column and covers the origin
+	 * column.
+	 *
+	 * @since 4.0.0
+	 */
+	#[RunInSeparateProcess]
+	public function test_log_row_format_covers_origin(): void {
+		$GLOBALS['__test_is_admin'] = true;
+		$wpdb                       = new SpyWpdb();
+		$GLOBALS['wpdb']            = $wpdb;
+		$int                        = $this->integration();
+		$this->invoke( $int, 'maybe_add_last_saved_prices', array(
+			'post_id'         => 1,
+			'product_origin'  => 'woocommerce',
+			'product_type'    => 'simple',
+			'price_regular'   => '19.99',
+			'price_sale'      => '15.00',
+			'price_sale_from' => 'now',
+			'currency'        => 'PLN',
+			'user_id'         => 1,
+		) );
+		$this->assertSame( '%s', end( $wpdb->inserts )['format']['origin'] ?? null, 'origin is bound as a string' );
 	}
 }

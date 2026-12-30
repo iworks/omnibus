@@ -87,9 +87,20 @@ final class PriceLogSecurityTest extends TestCase {
 		// with a format array (parameterized), never through raw query().
 		$this->assertCount( 1, $wpdb->inserts, 'price log write must use wpdb::insert()' );
 		$this->assertSame(
-			array( '%d', '%s', '%s', '%f', '%f', '%s', '%s', '%d', '%s' ),
+			array(
+				'post_id'         => '%d',
+				'product_origin'  => '%s',
+				'product_type'    => '%s',
+				'price_regular'   => '%f',
+				'price_sale'      => '%f',
+				'price_sale_from' => '%s',
+				'currency'        => '%s',
+				'user_id'         => '%d',
+				'source'          => '%s',
+				'origin'          => '%s',
+			),
 			$wpdb->inserts[0]['format'],
-			'insert must pass a type format array'
+			'insert must pass a type format array keyed by column'
 		);
 
 		$sql = $wpdb->inserts[0]['sql'];

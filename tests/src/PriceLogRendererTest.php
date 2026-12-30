@@ -384,4 +384,50 @@ class PriceLogRendererTest extends TestCase {
 	private function get_property( $name ) {
 		return new ReflectionProperty( $this->renderer, $name );
 	}
+
+	/**
+	 * The log table carries the Origin column: the header between
+	 * Currency and Source, the human label per row, and "(unknown)"
+	 * for rows without a declared origin.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_show_log_table_origin_column(): void {
+		ob_start();
+		$this->renderer->show_log_table(
+			array(
+				$this->row( 1, 5, '80.00', '100.00', 'PLN', array( 'origin' => 'woocommerce' ) ),
+				$this->row( 2, 10, '70.00', '100.00', 'PLN' ),
+				$this->row( 3, 20, '60.00', '100.00', 'PLN', array( 'excluded' => 1, 'excluded_by' => 7, 'note' => 'typo' ) ),
+			)
+		);
+		$out = ob_get_clean();
+		$this->assertStringContainsString( '<th>Origin</th>', $out, 'the Origin header is present' );
+		$this->assertStringContainsString( '<td>WooCommerce</td>', $out, 'the declared origin gets its label' );
+		$this->assertStringContainsString( '>(unknown)</td>', $out, 'a missing origin shows as (unknown)' );
+		$this->assertStringContainsString( 'colspan="9"', $out, 'the audit row spans all nine columns' );
+	}
+
+	/**
+	 * The origin label map: known integrations, the "(unknown)"
+	 * fallbacks and the prettified unknown key, with a filter to
+	 * extend or override the map.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_get_origin_label_map(): void {
+		$this->assertSame( 'WooCommerce', iworks_omnibus_price_log_renderer::get_origin_label( 'woocommerce' ) );
+		$this->assertSame( 'LearnPress', iworks_omnibus_price_log_renderer::get_origin_label( 'learnpress' ) );
+		$this->assertSame( 'WP Desk', iworks_omnibus_price_log_renderer::get_origin_label( 'wp_desk' ) );
+		$this->assertSame( 'Easy Digital Downloads', iworks_omnibus_price_log_renderer::get_origin_label( 'edd' ) );
+		$this->assertSame( '(unknown)', iworks_omnibus_price_log_renderer::get_origin_label( null ), 'null: (unknown)' );
+		$this->assertSame( '(unknown)', iworks_omnibus_price_log_renderer::get_origin_label( '' ), 'empty: (unknown)' );
+		$this->assertSame( '(unknown)', iworks_omnibus_price_log_renderer::get_origin_label( 'unknown' ), 'the migration fallback: (unknown)' );
+		$this->assertSame( 'Some New Plugin', iworks_omnibus_price_log_renderer::get_origin_label( 'some_new_plugin' ), 'an unmapped key is prettified' );
+		add_filter(
+			'iworks/omnibus/price-log/origin/labels',
+			fn ( $labels ) => $labels + array( 'custom' => 'Custom Shop' )
+		);
+		$this->assertSame( 'Custom Shop', iworks_omnibus_price_log_renderer::get_origin_label( 'custom' ), 'the filter extends the map' );
+	}
 }
