@@ -22,6 +22,9 @@ class MainClassTest extends TestCase {
 		$GLOBALS['__test_scripts_enqueued'] = array();
 		$GLOBALS['__test_user_meta'] = array();
 		$GLOBALS['__test_deleted_meta_ids'] = array();
+		$GLOBALS['__test_posts']            = array();
+		$GLOBALS['__test_next_post_id']     = 100000;
+		$GLOBALS['__test_wp_query_next_posts'] = array();
 		unset( $GLOBALS['__test_textdomain_loaded'], $GLOBALS['__test_redirect'], $GLOBALS['__test_filters'] );
 	}
 
@@ -239,12 +242,71 @@ class MainClassTest extends TestCase {
 		);
 		$this->invoke( $plugin, 'migration_v3_migrate_batch' );
 		$this->assertSame( array(), $GLOBALS['__test_deleted_meta_ids'] ?? array(), 'no meta is deleted without an add-log listener' );
-		// with a listener the row is consumed and deleted
+		// with the official listener the row is imported and deleted
 		$GLOBALS['__test_has_action'] = true;
-		add_filter( 'iworks/omnibus/v3/add/log', fn () => null );
+		$GLOBALS['__test_next_post_id'] = 100000;
+		$ref    = new ReflectionClass( 'iworks_omnibus' );
+		$object = $ref->getProperty( 'objects' );
+		$object->setValue( $plugin, array( 'iw_omnibus_price_log' => $this->make_logger() ) );
 		$this->invoke( $plugin, 'migration_v3_migrate_batch' );
-		$this->assertSame( array( 7 ), $GLOBALS['__test_deleted_meta_ids'] ?? array(), 'the meta row is deleted after the listener consumed it' );
+		$this->assertSame( array( 7 ), $GLOBALS['__test_deleted_meta_ids'] ?? array(), 'the meta row is deleted after the listener imported it' );
+		$this->assertNotEmpty( $GLOBALS['__test_posts'] ?? array(), 'the log entry was created' );
 		unset( $GLOBALS['__test_has_action'] );
+	}
+
+	/**
+	 * The v3 migration batch keeps the meta when the import is not
+	 * confirmed: add_log() returning false (a skipped duplicate, a
+	 * failed insert) must not destroy the source meta row.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_migrate_batch_keeps_meta_when_import_fails(): void {
+		$plugin = $this->make_plugin();
+		$GLOBALS['__test_has_action'] = true;
+		$ref    = new ReflectionClass( 'iworks_omnibus' );
+		$object = $ref->getProperty( 'objects' );
+		$object->setValue( $plugin, array( 'iw_omnibus_price_log' => $this->make_logger() ) );
+		$GLOBALS['wpdb']->next_results = array(
+			array(
+				'meta_id'    => 8,
+				'post_id'    => 5,
+				'meta_key'   => '_iwo_price_lowest',
+				'meta_value' => serialize( array( 'price' => '80.00', 'timestamp' => '2026-01-01 00:00:00' ) ),
+			),
+		);
+		// a skipped entry: the last log exists with both prices, and
+		// the migrated entry has no sale price, so add_log() skips it.
+		$GLOBALS['__test_meta_map'][4242] = array(
+			'price_regular' => array( '10.00' ),
+			'price_sale'    => array( '5.00' ),
+		);
+		$GLOBALS['__test_wp_query_next_posts'] = array( array( 4242 ) );
+		$this->invoke( $plugin, 'migration_v3_migrate_batch' );
+		$this->assertSame( array(), $GLOBALS['__test_deleted_meta_ids'] ?? array(), 'a skipped import keeps the meta' );
+		$this->assertCount( 0, $GLOBALS['__test_posts'] ?? array(), 'no log entry was created' );
+
+		// a failed insert keeps the meta too.
+		$GLOBALS['__test_wp_query_next_posts'] = array();
+		$GLOBALS['__test_next_post_id']        = 0;
+		$this->invoke( $plugin, 'migration_v3_migrate_batch' );
+		$this->assertSame( array(), $GLOBALS['__test_deleted_meta_ids'] ?? array(), 'a failed insert keeps the meta' );
+		$this->assertCount( 0, $GLOBALS['__test_meta'] ?? array(), 'no price meta was attached' );
+		unset( $GLOBALS['__test_has_action'] );
+	}
+
+	/**
+	 * A logger instance for the migration batch, built like
+	 * PriceLogPostTypeTest does.
+	 *
+	 * @since 4.0.0
+	 */
+	private function make_logger() {
+		$ref  = new ReflectionClass( 'iWorks_Omnibus_Post_Type_Price_Log' );
+		$obj  = $ref->newInstanceWithoutConstructor();
+		$ctor = $ref->getConstructor();
+		$ctor->invoke( $obj );
+		return $obj;
 	}
 
 	/**

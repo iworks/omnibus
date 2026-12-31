@@ -59,7 +59,11 @@ if ( ! function_exists( "dbDelta" ) ) {
 		$GLOBALS['__test_scripts_registered'] = array();
 		$GLOBALS['__test_scripts_enqueued'] = array();
 		$GLOBALS['__test_doing_actions'] = array();
-		unset( $GLOBALS['__test_filters'], $GLOBALS['__test_deleted_meta_ids'] );
+		$GLOBALS['__test_posts']            = array();
+		$GLOBALS['__test_next_post_id']     = 100000;
+		$GLOBALS['__test_wp_query_next_posts'] = array();
+		$GLOBALS['__test_deleted_meta_ids'] = array();
+		unset( $GLOBALS['__test_filters'], $GLOBALS['__test_has_action'] );
 		$this->plugin = $this->make_plugin();
 	}
 
@@ -167,7 +171,14 @@ if ( ! function_exists( "dbDelta" ) ) {
 	 * @since 4.0.0
 	 */
 	public function test_migration_v3_batch(): void {
-		add_filter( 'iworks/omnibus/v3/add/log', fn () => null );
+		$GLOBALS['__test_has_action'] = true;
+		$GLOBALS['__test_next_post_id'] = 100000;
+		$ref    = new ReflectionClass( 'iworks_omnibus' );
+		$object = $ref->getProperty( 'objects' );
+		$object->setValue(
+			$this->plugin,
+			array( 'iw_omnibus_price_log' => $this->make_logger() )
+		);
 		$GLOBALS['wpdb']->next_results = array(
 			array(
 				'meta_id'    => '11',
@@ -194,8 +205,21 @@ if ( ! function_exists( "dbDelta" ) ) {
 			),
 		);
 		$this->invoke( 'migration_v3_migrate_batch' );
-		$this->assertTrue( ! empty( $GLOBALS['__test_doing_actions']['iworks/omnibus/v3/add/log'] ), 'the log action fired' );
+		$this->assertCount( 1, $GLOBALS['__test_posts'] ?? array(), 'the log entry was created via the confirmed import' );
 		$this->assertSame( array( '11', '12' ), $GLOBALS['__test_deleted_meta_ids'] ?? array(), 'migrated keys delete their meta rows, unknown keys stay' );
+	}
+
+	/**
+	 * A logger instance for the migration batch.
+	 *
+	 * @since 4.0.0
+	 */
+	private function make_logger() {
+		$ref  = new ReflectionClass( 'iWorks_Omnibus_Post_Type_Price_Log' );
+		$obj  = $ref->newInstanceWithoutConstructor();
+		$ctor = $ref->getConstructor();
+		$ctor->invoke( $obj );
+		return $obj;
 	}
 
 	/**

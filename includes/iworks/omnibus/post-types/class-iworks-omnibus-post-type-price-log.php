@@ -264,9 +264,24 @@ class iWorks_Omnibus_Post_Type_Price_Log extends iWorks_Omnibus_Post_Type {
 		return false;
 	}
 
+	/**
+	 * Import one v3 meta entry as a log post.
+	 *
+	 * Returns whether the log entry was really created: false when the
+	 * entry was skipped (a duplicate of the last log entry, no sale
+	 * price) or the insert failed, so the caller can keep the source
+	 * meta instead of destroying unimported history.
+	 *
+	 * @since 3.0.0
+	 * @since 4.0.0 Returns a success flag.
+	 *
+	 * @param string $post_id The product post ID.
+	 * @param array  $data    The price data: prices and the timestamp.
+	 * @return bool True when the log entry was created.
+	 */
 	public function add_log( $post_id, $data ) {
 		if ( ! $this->should_be_created_log_entry( $post_id, $data ) ) {
-			return;
+			return false;
 		}
 		$postarr = array(
 			'post_type'      => $this->post_type_name,
@@ -281,7 +296,12 @@ class iWorks_Omnibus_Post_Type_Price_Log extends iWorks_Omnibus_Post_Type {
 			'ping_status'    => 'closed',
 		);
 		if ( isset( $data['post_date'] ) ) {
-			$postarr['post_date'] = gmdate( 'c', $data['post_date'] );
+			$postarr['post_date'] = gmdate(
+				'c',
+				is_numeric( $data['post_date'] )
+					? (int) $data['post_date']
+					: strtotime( (string) $data['post_date'] )
+			);
 		}
 		$result = wp_insert_post( $postarr );
 		if ( $result ) {
@@ -289,5 +309,6 @@ class iWorks_Omnibus_Post_Type_Price_Log extends iWorks_Omnibus_Post_Type {
 				add_post_meta( $result, $meta_key, $meta_value, true );
 			}
 		}
+		return (bool) $result;
 	}
 }

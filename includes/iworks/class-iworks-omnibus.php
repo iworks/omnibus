@@ -476,27 +476,34 @@ class iworks_omnibus {
 		$query   = $wpdb->prepare( $query, $names );
 		$results = $wpdb->get_results( $query, 'ARRAY_A' );
 		/**
-		 * The meta rows are deleted only when a listener for the
-		 * add-log action is registered (the v3 post type). Without
-		 * that listener - e.g. after the v4 migration disabled the
-		 * post type - deleting the meta would destroy the price
-		 * history with nothing to show for it.
+		 * The meta rows are deleted only after a confirmed import: the
+		 * official listener (the v3 post type) must be loaded and its
+		 * add_log() must report that the log entry was really created.
+		 * Without the listener - e.g. after the v4 migration disabled
+		 * the post type - deleting the meta would destroy the price
+		 * history with nothing to show for it, and without the
+		 * confirmation a skipped or failed insert (a duplicate entry,
+		 * a broken wp_insert_post()) would destroy it too.
 		 *
 		 * @since 4.0.0
 		 */
 		$has_log_listener = has_action( 'iworks/omnibus/v3/add/log' );
+		$listener         = $this->objects['iw_omnibus_price_log'] ?? null;
 		foreach ( $results as $one ) {
 			switch ( $one['meta_key'] ) {
 				case '_iwo_price_lowest':
 				case '_iwo_price_log':
 				case '_iwo_price_last_change':
-					if ( ! $has_log_listener ) {
+					if ( ! $has_log_listener || ! $listener ) {
 						break;
 					}
-					$data              = maybe_unserialize( $one['meta_value'] );
-					$data['post_date'] = $data['timestamp'];
-					do_action( 'iworks/omnibus/v3/add/log', $one['post_id'], $data );
-					delete_metadata_by_mid( 'post', $one['meta_id'] );
+					$data = maybe_unserialize( $one['meta_value'] );
+					if ( isset( $data['timestamp'] ) ) {
+						$data['post_date'] = $data['timestamp'];
+					}
+					if ( $listener->add_log( $one['post_id'], $data ) ) {
+						delete_metadata_by_mid( 'post', $one['meta_id'] );
+					}
 					break;
 				case '_iwo_last_price_drop_timestamp':
 					delete_metadata_by_mid( 'post', $one['meta_id'] );
