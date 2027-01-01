@@ -1295,10 +1295,18 @@ function delete_metadata_by_mid( $meta_type, $meta_id ) {
 
 function plugin_basename( $file ) {
 	// Core strips everything up to the plugins directory; fall back to
-	// the two trailing path segments when no such prefix exists.
-	$marker = '/plugins/';
+	// the client's fixed <plugin-root>/includes/ layout, which works
+	// in any checkout location (local or CI).
+	$marker = '/wp-content/plugins/';
 	if ( false !== strpos( $file, $marker ) ) {
 		return substr( $file, strrpos( $file, $marker ) + strlen( $marker ) );
+	}
+	$marker = '/includes/';
+	if ( false !== strpos( $file, $marker ) ) {
+		$before  = substr( $file, 0, strpos( $file, $marker ) );
+		$dir     = basename( $before );
+		$tail    = substr( $file, strpos( $file, $marker ) + strlen( $marker ) );
+		return $dir . '/includes/' . $tail;
 	}
 	return basename( dirname( $file ) ) . '/' . basename( $file );
 }

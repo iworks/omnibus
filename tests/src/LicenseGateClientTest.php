@@ -78,6 +78,17 @@ class LicenseGateClientTest extends TestCase {
 		$data->setValue( $client, null );
 	}
 
+	/**
+	 * The host plugin directory of the client file, whatever the
+	 * checkout is named (omnibus-dev locally, omnibus on CI).
+	 *
+	 * @since 4.0.0
+	 */
+	private function host_dir(): string {
+		$file = ( new ReflectionClass( iworks_license_gate_client::class ) )->getFileName();
+		return basename( dirname( $file, 3 ) );
+	}
+
 	private function invoke( object $object, string $method, ...$args ) {
 		$m = new ReflectionMethod( $object, $method );
 		return $m->invoke( $object, ...$args );
@@ -128,7 +139,7 @@ class LicenseGateClientTest extends TestCase {
 	public function test_action_init_frontend(): void {
 		$client = $this->make_client();
 		$client->action_init();
-		$this->assertSame( 'omnibus-dev/languages', $GLOBALS['__test_textdomain_loaded'][0][1] ?? '', 'the translations load from the host plugin' );
+		$this->assertSame( $this->host_dir() . '/languages', $GLOBALS['__test_textdomain_loaded'][0][1] ?? '', 'the translations load from the host plugin' );
 		$this->assertArrayHasKey( 'pre_set_site_transient_update_plugins', $GLOBALS['__test_filters'], 'the update filter is registered' );
 		$this->assertArrayHasKey( 'plugins_api', $GLOBALS['__test_filters'], 'the plugins_api filter is registered' );
 		$this->assertArrayHasKey( 'iworks_license_gate_client_check_omnibus', $GLOBALS['__test_cron_events'], 'the weekly check is scheduled' );
@@ -659,12 +670,14 @@ class LicenseGateClientTest extends TestCase {
 		$this->assertSame( 'other/other.php', $this->invoke( $client, 'get_plugin_file' ), 'the Text Domain fallback' );
 		$GLOBALS['__test_plugins_list'] = array( 'omnibus/omnibus.php' => array( 'TextDomain' => 'omnibus' ) );
 		$this->assertSame( 'omnibus/omnibus.php', $this->invoke( $client, 'get_plugin_file' ), 'the directory match wins' );
+		$host = $this->host_dir();
+		$other = 'omnibus' === $host ? 'omnibus-dev' : 'omnibus';
 		$GLOBALS['__test_plugins_list'] = array(
-			'omnibus/omnibus.php'     => array( 'TextDomain' => 'omnibus' ),
-			'omnibus-dev/omnibus.php' => array( 'TextDomain' => 'omnibus' ),
+			$other . '/omnibus.php' => array( 'TextDomain' => 'omnibus' ),
+			$host . '/omnibus.php'  => array( 'TextDomain' => 'omnibus' ),
 		);
 		$this->assertSame(
-			'omnibus-dev/omnibus.php',
+			$host . '/omnibus.php',
 			$this->invoke( $client, 'get_plugin_file' ),
 			'the directory hosting the client file wins over a parallel copy'
 		);
