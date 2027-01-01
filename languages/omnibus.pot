@@ -1,4 +1,4 @@
-# Copyright (C) 2026 Marcin Pietrzak
+# Copyright (C) 2027 Marcin Pietrzak
 # This file is distributed under the GPLv3 or later.
 msgid ""
 msgstr ""
@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-30T14:49:44+00:00\n"
+"POT-Creation-Date: 2027-01-01T17:14:42+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: omnibus\n"
@@ -69,7 +69,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: assets/templates/migration-v3/admin-page.php:39
-#: includes/iworks/class-iworks-omnibus.php:590
+#: includes/iworks/class-iworks-omnibus.php:597
 msgid "Data migration to version 3 of the database was successfully completed!"
 msgstr ""
 
@@ -182,7 +182,7 @@ msgid "No license key saved."
 msgstr ""
 
 #. translators: %d: HTTP status code
-#: includes/iworks/class-iworks-license-gate-client.php:1958
+#: includes/iworks/class-iworks-license-gate-client.php:1980
 #, php-format
 msgid "Unexpected server response: %d."
 msgstr ""
@@ -206,11 +206,11 @@ msgstr ""
 msgid "Omnibus Migration"
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:569
-#: includes/iworks/class-iworks-omnibus.php:573
-#: includes/iworks/class-iworks-omnibus.php:653
-#: includes/iworks/class-iworks-omnibus.php:674
-#: includes/iworks/class-iworks-omnibus.php:907
+#: includes/iworks/class-iworks-omnibus.php:576
+#: includes/iworks/class-iworks-omnibus.php:580
+#: includes/iworks/class-iworks-omnibus.php:660
+#: includes/iworks/class-iworks-omnibus.php:681
+#: includes/iworks/class-iworks-omnibus.php:914
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:477
 #: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:168
 #: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:172
@@ -219,41 +219,41 @@ msgstr ""
 msgid "Failed Security Check"
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:594
+#: includes/iworks/class-iworks-omnibus.php:601
 #: includes/iworks/omnibus/migration/class-iworks-omnibus-migration-v4.php:198
 #: includes/iworks/omnibus/migration/v4/class-iworks-omnibus-migration-wp-desk.php:203
 msgid "Unknown Error Occurred"
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:664
+#: includes/iworks/class-iworks-omnibus.php:671
 msgid "Marking a price entry as wrong and excluding it from the lowest price calculation is available in the Pro version."
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:679
+#: includes/iworks/class-iworks-omnibus.php:686
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:482
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:486
 msgid "Wrong request data."
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:690
+#: includes/iworks/class-iworks-omnibus.php:697
 msgid "Log entry not found."
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:705
+#: includes/iworks/class-iworks-omnibus.php:712
 msgid "Database error."
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:889
+#: includes/iworks/class-iworks-omnibus.php:896
 msgid "Update the Omnibus plugin to the Pro version."
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:891
+#: includes/iworks/class-iworks-omnibus.php:898
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:188
 #: includes/iworks/omnibus/integration/v4/class-iworks-omnibus-price-log-modal.php:579
 msgid "Buy Omnibus Pro"
 msgstr ""
 
-#: includes/iworks/class-iworks-omnibus.php:893
+#: includes/iworks/class-iworks-omnibus.php:900
 msgid "Do not show this message again."
 msgstr ""
 

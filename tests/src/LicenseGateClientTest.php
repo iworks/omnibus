@@ -128,7 +128,7 @@ class LicenseGateClientTest extends TestCase {
 	public function test_action_init_frontend(): void {
 		$client = $this->make_client();
 		$client->action_init();
-		$this->assertSame( 'iworks/languages', $GLOBALS['__test_textdomain_loaded'][0][1] ?? '', 'the translations load from the host plugin' );
+		$this->assertSame( 'omnibus-dev/languages', $GLOBALS['__test_textdomain_loaded'][0][1] ?? '', 'the translations load from the host plugin' );
 		$this->assertArrayHasKey( 'pre_set_site_transient_update_plugins', $GLOBALS['__test_filters'], 'the update filter is registered' );
 		$this->assertArrayHasKey( 'plugins_api', $GLOBALS['__test_filters'], 'the plugins_api filter is registered' );
 		$this->assertArrayHasKey( 'iworks_license_gate_client_check_omnibus', $GLOBALS['__test_cron_events'], 'the weekly check is scheduled' );
@@ -453,7 +453,12 @@ class LicenseGateClientTest extends TestCase {
 		$GLOBALS['__test_remote_response'] = array( 'code' => 500, 'body' => '{}' );
 		$this->assertSame( $transient, $client->filter_update_plugins( $transient ), 'a server error: untouched' );
 		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"version":"1.2.3"}' );
-		$this->assertSame( $transient, $client->filter_update_plugins( $transient ), 'no newer version: untouched' );
+		$out = $client->filter_update_plugins( $transient );
+		$this->assertSame(
+			'omnibus',
+			$out->no_update['omnibus/omnibus.php']->slug ?? '',
+			'an up-to-date product lands in no_update with a slug, so the Plugins table shows View details'
+		);
 		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"version":"1.2.4","flavor":"free"}' );
 		$out = $client->filter_update_plugins( $transient );
 		$this->assertSame( '1.2.4', $out->response['omnibus/omnibus.php']->new_version ?? '', 'a free flavor product gets the update offer' );
@@ -487,12 +492,156 @@ class LicenseGateClientTest extends TestCase {
 		$this->assertSame( 'base', $client->filter_plugins_api( 'base', 'query_plugins', $args ), 'another action: untouched' );
 		$GLOBALS['__test_remote_response'] = array( 'code' => 500, 'body' => '{}' );
 		$this->assertSame( 'base', $client->filter_plugins_api( 'base', 'plugin_information', $args ), 'a server error: untouched' );
-		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"name":"Omnibus Pro","version":"2.0.0","sections":{"changelog":"fixed stuff"}}' );
+		$GLOBALS['__test_remote_response'] = array(
+			'code' => 200,
+			'body' => wp_json_encode(
+				array(
+					'name'        => 'Omnibus Pro',
+					'version'     => '2.0.0',
+					'author'      => 'Marcin Pietrzak',
+					'homepage'    => 'https://example.org/product/',
+					'has_free'    => true,
+					'last_update' => '2026-12-31',
+					'description' => 'Omnibus <b>compliance</b> for WooCommerce',
+					'changelog'   => "## 2.0.0\n- fixed <stuff>\n- see [docs](https://example.org/docs)",
+				)
+			),
+		);
 		$info = $client->filter_plugins_api( false, 'plugin_information', $args );
 		$this->assertSame( 'Omnibus Pro', $info->name, 'the product name' );
+		$this->assertSame( 'https://ps.w.org/omnibus/assets/banner-1880x609.jpg?rev=2.0.0', $info->banners['high'], 'the wp.org banner with a rev cache buster' );
 		$this->assertSame( '2.0.0', $info->version, 'the version' );
-		$this->assertArrayHasKey( 'changelog', $info->sections, 'the sections' );
-		$this->assertStringContainsString( 'download', $info->download_link, 'the download link' );
+		$this->assertStringContainsString( 'Marcin Pietrzak', $info->author, 'the author' );
+		$this->assertStringContainsString( 'href="https://example.org/product/"', $info->author, 'the author links to the product page' );
+		$this->assertSame( '2026-12-31', $info->last_updated, 'the last update date for the sidebar' );
+		$this->assertSame( '6.9', $info->tested, 'the compatible-up-to value hides the untested warning' );
+		$this->assertArrayHasKey( 'description', $info->sections, 'the description section' );
+		$this->assertStringContainsString( '<b>compliance</b>', $info->sections['description'], 'safe HTML survives' );
+		$this->assertArrayHasKey( 'changelog', $info->sections, 'the changelog section' );
+		$this->assertStringContainsString( '<h3>2.0.0</h3>', $info->sections['changelog'], 'the heading is rendered' );
+		$this->assertStringContainsString( '&lt;stuff&gt;', $info->sections['changelog'], 'hostile text is escaped' );
+		$this->assertStringContainsString( 'href="https://example.org/docs"', $info->sections['changelog'], 'markdown links become anchors' );
+		$this->assertArrayNotHasKey( 'download_link', (array) $info, 'the keyed download URL stays out of the modal' );
+		$GLOBALS['__test_remote_response']['body'] = wp_json_encode(
+			array(
+				'name'        => 'Omnibus Pro',
+				'version'     => '2.0.0',
+				'description' => 'text',
+				'has_free'    => false,
+			)
+		);
+		$info = $client->filter_plugins_api( false, 'plugin_information', $args );
+		$this->assertSame( array(), (array) $info->banners, 'no free flavor: no banner' );
+	}
+
+	/**
+	 * The License tab in the modal: status only, from the cached
+	 * check, for manage_options users with a saved key.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_filter_plugins_api_license_section(): void {
+		$client = $this->make_client();
+		$args   = new stdClass();
+		$args->slug = 'omnibus';
+		$GLOBALS['__test_remote_response'] = array(
+			'code' => 200,
+			'body' => '{"name":"Omnibus Pro","version":"2.0.0","description":"text"}',
+		);
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$GLOBALS['__test_options']['date_format'] = 'Y-m-d';
+		$this->assertArrayNotHasKey( 'license', (array) $client->filter_plugins_api( false, 'plugin_information', $args )->sections, 'no key: no license tab' );
+		$client->save_license_key( 'IWL-TEST-KEY-1234' );
+		$this->assertArrayNotHasKey( 'license', (array) $client->filter_plugins_api( false, 'plugin_information', $args )->sections, 'a key but no cached check: no license tab' );
+		$this->flush_cache( $client );
+		$this->seed_option(
+			'omnibus',
+			array(
+				'key'     => 'IWL-TEST-KEY-1234',
+				'license' => array(
+					'result'     => array( 'valid' => 'yes', 'expiry_date' => '2030-01-31' ),
+					'checked_at' => time() - 2 * DAY_IN_SECONDS,
+				),
+			)
+		);
+		$info = $client->filter_plugins_api( false, 'plugin_information', $args );
+		$license = $info->sections['license'] ?? '';
+		$this->assertNotSame( '', $license, 'a cached check: the license tab appears' );
+		$this->assertStringContainsString( 'valid', $license, 'the status' );
+		$this->assertStringContainsString( '2030-01-31', $license, 'the expiry date' );
+		$this->assertStringContainsString( 'ago', $license, 'the check age' );
+		$this->assertStringNotContainsString( 'IWL-TEST-KEY', $license, 'the key never reaches the modal' );
+		$GLOBALS['__test_caps']['manage_options'] = false;
+		$this->assertArrayNotHasKey( 'license', (array) $client->filter_plugins_api( false, 'plugin_information', $args )->sections, 'lesser users: no license tab' );
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$this->seed_option(
+			'omnibus',
+			array(
+				'key'     => 'IWL-TEST-KEY-1234',
+				'license' => array(
+					'error'      => 'the server is down',
+					'checked_at' => time() - HOUR_IN_SECONDS,
+				),
+			)
+		);
+		$this->flush_cache( $client );
+		$license = $client->filter_plugins_api( false, 'plugin_information', $args )->sections['license'] ?? '';
+		$this->assertStringContainsString( 'could not be confirmed', $license, 'a failed check shows the error status' );
+		$this->assertStringContainsString( 'the server is down', $license, 'the error message' );
+	}
+
+	/**
+	 * The plugin action links: "Visit plugin site" is restored next
+	 * to the core "View details" link for the handled product.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_filter_plugin_action_links(): void {
+		$client = $this->make_client( 'omnibus', '1.2.3' );
+		$links  = array( '<a href="#">Deactivate</a>' );
+		$this->assertCount(
+			2,
+			$client->filter_plugin_action_links( $links, 'other/other.php', array( 'slug' => 'omnibus', 'PluginURI' => 'https://example.org/plugin/' ) ),
+			'the slug match is enough, whatever the file path'
+		);
+		$this->assertSame(
+			$links,
+			$client->filter_plugin_action_links( $links, 'omnibus/omnibus.php', array( 'slug' => 'other' ) ),
+			'another slug: untouched'
+		);
+		$this->assertCount(
+			2,
+			$client->filter_plugin_action_links(
+				$links,
+				'omnibus/omnibus.php',
+				array( 'slug' => 'omnibus', 'PluginURI' => 'PLUGIN_URI' )
+			),
+			'a placeholder URI falls back to the update URL'
+		);
+		$out = $client->filter_plugin_action_links(
+			$links,
+			'omnibus/omnibus.php',
+			array(
+				'slug'      => 'omnibus',
+				'Name'      => 'Omnibus',
+				'PluginURI' => 'https://example.org/plugin/',
+			)
+		);
+		$this->assertCount( 2, $out, 'the visit link is appended' );
+		$this->assertStringContainsString( 'https://example.org/plugin/', $out[1], 'the header URI is used' );
+		$this->assertStringContainsString( 'Visit plugin site', $out[1], 'the visit label' );
+		$out = $client->filter_plugin_action_links(
+			array(
+				'<a href="#">Deactivate</a>',
+				'<a href="https://example.org/plugin/">Visit plugin site</a>',
+			),
+			'omnibus/omnibus.php',
+			array(
+				'slug'      => 'omnibus',
+				'PluginURI' => 'https://example.org/plugin/',
+			)
+		);
+		$this->assertCount( 2, $out, 'an existing visit link is not duplicated' );
 	}
 
 	/**
@@ -510,6 +659,15 @@ class LicenseGateClientTest extends TestCase {
 		$this->assertSame( 'other/other.php', $this->invoke( $client, 'get_plugin_file' ), 'the Text Domain fallback' );
 		$GLOBALS['__test_plugins_list'] = array( 'omnibus/omnibus.php' => array( 'TextDomain' => 'omnibus' ) );
 		$this->assertSame( 'omnibus/omnibus.php', $this->invoke( $client, 'get_plugin_file' ), 'the directory match wins' );
+		$GLOBALS['__test_plugins_list'] = array(
+			'omnibus/omnibus.php'     => array( 'TextDomain' => 'omnibus' ),
+			'omnibus-dev/omnibus.php' => array( 'TextDomain' => 'omnibus' ),
+		);
+		$this->assertSame(
+			'omnibus-dev/omnibus.php',
+			$this->invoke( $client, 'get_plugin_file' ),
+			'the directory hosting the client file wins over a parallel copy'
+		);
 	}
 
 	/**

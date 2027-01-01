@@ -11,6 +11,8 @@ define( 'ABSPATH', dirname( __DIR__ ) . '/' );
 
 define( 'DAY_IN_SECONDS', 86400 );
 
+define( 'MINUTE_IN_SECONDS', 60 );
+
 define( 'WEEK_IN_SECONDS', 7 * DAY_IN_SECONDS );
 
 define( 'YEAR_IN_SECONDS', 365 * DAY_IN_SECONDS );
@@ -743,8 +745,22 @@ function wp_json_encode( $data, $flags = 0 ) {
 	return json_encode( $data, $flags );
 }
 
-function wpautop( $text ) {
-	return $text;
+function get_bloginfo( $show = '' ) {
+	return $GLOBALS['__test_bloginfo'][ $show ] ?? '6.9';
+}
+
+function human_time_diff( $from, $to = 0 ) {
+	$diff = abs( ( $to ?: time() ) - $from );
+	if ( $diff < HOUR_IN_SECONDS ) {
+		return floor( $diff / MINUTE_IN_SECONDS ) . ' mins';
+	}
+	if ( $diff < DAY_IN_SECONDS ) {
+		return floor( $diff / HOUR_IN_SECONDS ) . ' hours';
+	}
+	return floor( $diff / DAY_IN_SECONDS ) . ' days';
+}
+
+function wpautop( $text ) {	return $text;
 }
 
 function wptexturize( $text ) {
@@ -1278,6 +1294,12 @@ function delete_metadata_by_mid( $meta_type, $meta_id ) {
 }
 
 function plugin_basename( $file ) {
+	// Core strips everything up to the plugins directory; fall back to
+	// the two trailing path segments when no such prefix exists.
+	$marker = '/plugins/';
+	if ( false !== strpos( $file, $marker ) ) {
+		return substr( $file, strrpos( $file, $marker ) + strlen( $marker ) );
+	}
 	return basename( dirname( $file ) ) . '/' . basename( $file );
 }
 

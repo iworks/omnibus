@@ -1,6 +1,6 @@
-/*! Omnibus — show the lowest price - v4.0.0.beta.4
+/*! Omnibus: show the lowest price in your shop - v4.0.0.beta.4
  * https://github.com/iworks/omnibus/
- * Copyright (c) 2026; * Licensed GPL-3.0 */
+ * Copyright (c) 2027; * Licensed GPL-3.0 */
 /* global jQuery */
 (function($) {
 	$(function() {

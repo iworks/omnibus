@@ -68,9 +68,16 @@ class MainClassTest extends TestCase {
 	 */
 	public function test_plugin_row_meta_adds_rating_for_omnibus(): void {
 		$plugin = $this->make_plugin();
-		$meta   = $plugin->plugin_row_meta( array(), '', array( 'slug' => 'omnibus' ), '' );
+		add_filter( 'iworks/omnibus/is_pro', fn() => false, 999 );
+		$meta = $plugin->plugin_row_meta( array(), '', array( 'slug' => 'omnibus' ), '' );
 		$this->assertArrayHasKey( 'rating', $meta, 'the rating line is added' );
 		$this->assertSame( array(), $plugin->plugin_row_meta( array(), '', array( 'slug' => 'other' ), '' ), 'other plugins are untouched' );
+		add_filter( 'iworks/omnibus/is_pro', fn() => true, 999 );
+		$this->assertSame(
+			array( 'custom' => 'kept' ),
+			$plugin->plugin_row_meta( array( 'custom' => 'kept' ), '', array( 'slug' => 'omnibus' ), '' ),
+			'the Pro flavor asks for no rating'
+		);
 	}
 
 	/**

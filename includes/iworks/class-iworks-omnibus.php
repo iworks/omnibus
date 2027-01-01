@@ -307,6 +307,16 @@ class iworks_omnibus {
 	 * @since 1.0.2
 	 */
 	public function plugin_row_meta( $plugin_meta, $plugin_file, $plugin_data, $status ) {
+		/**
+		 * The rating ask targets the free wp.org flavor only: the Pro
+		 * flavor is not distributed on wp.org, so a wp.org review link
+		 * makes no sense there.
+		 *
+		 * @since 4.0.0
+		 */
+		if ( $this->is_pro() ) {
+			return $plugin_meta;
+		}
 		if ( isset( $plugin_data['slug'] ) && 'omnibus' == $plugin_data['slug'] ) {
 			$plugin_meta['rating'] = sprintf(
 				/* translators: %1$s: A tag begin, %2$s: the A tag close */
