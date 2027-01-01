@@ -198,15 +198,18 @@ The minimum WooCommerce version required is 5.5.0.
 
 == Screenshots ==
 
-1. A simple WooCommerce product on the front end.
-1. A simple WooCommerce product on the admin panel.
-1. A variable WooCommerce product on the front end.
-1. A variable WooCommerce product on the front end.
-1. A variable WooCommerce product on the admin panel.
-1. A Tutor LMS course on the front end.
-1. A LearnPress course on the front end.
-1. A YITH WooCommerce Product Bundle on the front end.
-1. The WooCommerce configuration.
+1. A simple WooCommerce product on the shop page with the lowest price in 30 days message.
+1. A simple WooCommerce product in the admin panel with the Omnibus Price fields (price and date).
+1. A variable WooCommerce product on the shop page with the lowest price in 30 days message.
+1. A variable product on the shop page — after choosing a variation, the message shows that variation's lowest price.
+1. A product variation in the admin panel with the Omnibus Price fields (price and date).
+1. A Tutor LMS course on the site with the price and the lowest price in 30 days.
+1. A LearnPress course on the site with the lowest price in 30 days message.
+1. A YITH WooCommerce Bundle on the site with the lowest price message for a bundled product.
+1. The plugin settings in WooCommerce — the "Display Price" screen: when and where to show the price, taxes, product types.
+1. The plugin settings — the "Where on site" screen: message display places (product page, shop, cart, loops, taxonomies).
+1. The plugin settings — the "Messages" screen: no previous price behavior, short term products, custom messages.
+1. The plugin settings — the "Admin Dashboard" screen: product list and edit screen display, message opt-out, number of days.
 
 == Changelog ==
 
