@@ -134,6 +134,15 @@ class iworks_license_gate_client {
 			'admin_post_iworks-license-gate-update-to-pro',
 			array( $this, 'handle_update_to_pro' )
 		);
+		/**
+		 * Debug Bar panel registration. Registered in the constructor,
+		 * because the Debug Bar plugin may apply the
+		 * "debug_bar_panels" filter before "init". The callback is a
+		 * no-op unless the Debug Bar plugin is active.
+		 *
+		 * @since 1.2.0
+		 */
+		add_filter( 'debug_bar_panels', array( $this, 'filter_debug_bar_panels' ) );
 	}
 
 	/**
@@ -167,6 +176,13 @@ class iworks_license_gate_client {
 			if ( '' !== $this->get_license_key() && null === $this->get_license_status() ) {
 				$this->check_license();
 			}
+			/**
+			 * The Debug Bar panel's "send now" handler (the panel
+			 * filter itself is registered in the constructor).
+			 *
+			 * @since 1.2.0
+			 */
+			add_action( 'admin_post_iworks_license_gate_debug_usage', array( $this, 'handle_debug_usage_send' ) );
 		}
 	}
 
@@ -234,8 +250,14 @@ class iworks_license_gate_client {
 	 *   wp_version      WordPress version
 	 *   php_version     PHP version
 	 *   multisite       whether the site is a multisite
-	 *   post_types      publish-status counts per public custom post
-	 *                   type (counts only — no titles/content/authors)
+	 *   post_types      publish-status counts per public post type,
+	 *                   built-ins included (counts only — no titles/
+	 *                   content/authors)
+	 *   plugins         installed plugins as slug → {name, version,
+	 *                   status} (status is active, inactive,
+	 *                   network-active or must-use; product metadata
+	 *                   only — no authors, descriptions or file paths,
+	 *                   max 200)
 	 *   custom          your own dimensions (see below)
 	 *
 	 * Never sent: license key, user data, emails, IPs, user agents.
@@ -288,6 +310,14 @@ class iworks_license_gate_client {
 	 * pings are silent. To force a test ping, delete the
 	 * "usage_last_ping" key from the "iwl_<slug>" option.
 	 *
+	 * DEBUG BAR PANEL: with the Debug Bar plugin active, the client
+	 * adds a "License Gate: <slug>" panel showing the install state
+	 * (usage ping enabled/disabled, install UUID, last ping, throttle
+	 * status, key presence) and the exact payload that would be sent,
+	 * plus a "Send usage stats now" button. The button always posts
+	 * to premium.iworks.pl — regardless of the configured update URL
+	 * — and does NOT count as the monthly ping. Admins only.
+	 *
 	 * @since 1.1.0
 	 * @return void
 	 */
@@ -301,6 +331,27 @@ class iworks_license_gate_client {
 		if ( time() - $last < 30 * DAY_IN_SECONDS ) {
 			return;
 		}
+		$this->send_usage_ping_to( $this->update_url, true );
+	}
+
+	/**
+	 * Build the usage payload and POST it to the given server.
+	 *
+	 * Shared by the monthly cron ping and the Debug Bar "send now"
+	 * button. Only the cron path ($record = true) records the ping
+	 * time; a debug send is a one-off diagnostic and must not reset
+	 * the monthly throttle.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param string $base_url Server base URL (e.g. the update URL, or
+	 *                          "https://premium.iworks.pl" for the debug send).
+	 * @param bool   $record   Whether an accepted ping is recorded as
+	 *                          the last monthly ping.
+	 * @return array|WP_Error The decoded server answer.
+	 */
+	private function send_usage_ping_to( string $base_url, bool $record ) {
+		$data = $this->get_data();
 		$install_id = (string) ( $data['usage_install_id'] ?? '' );
 		if ( '' === $install_id || ! preg_match( '/^[a-f0-9-]{16,64}$/', $install_id ) ) {
 			// Random UUID, never derived from site or user data.
@@ -309,24 +360,31 @@ class iworks_license_gate_client {
 		$payload  = $this->get_usage_payload( $install_id );
 		$response = $this->request(
 			'/wp-json/iworks-license-gate/v1/usage',
-			$payload
+			$payload,
+			'POST',
+			$base_url
 		);
 		if ( is_wp_error( $response ) ) {
 			$this->debug_log( 'usage ping failed: ' . $response->get_error_message() );
-			return;
+			return $response;
 		}
-		$body = json_decode( (string) wp_remote_retrieve_body( $response ), true );
-		if ( empty( $body['accepted'] ) && ( $body['reason'] ?? '' ) !== 'throttled' ) {
-			$this->debug_log( 'usage ping not accepted: ' . (string) wp_remote_retrieve_body( $response ) );
-			return;
+		if ( empty( $response['accepted'] ) && ( $response['reason'] ?? '' ) !== 'throttled' ) {
+			$this->debug_log( 'usage ping not accepted: ' . wp_json_encode( $response ) );
+			return new WP_Error(
+				'iworks-license-gate-client/not-accepted',
+				wp_json_encode( $response )
+			);
 		}
-		// Accepted (or already throttled): record the ping time.
-		$this->save_data(
-			array(
-				'usage_install_id' => $install_id,
-				'usage_last_ping'  => time(),
-			)
-		);
+		if ( $record ) {
+			// Accepted (or already throttled): record the ping time.
+			$this->save_data(
+				array(
+					'usage_install_id' => $install_id,
+					'usage_last_ping'  => time(),
+				)
+			);
+		}
+		return $response;
 	}
 
 	/**
@@ -355,6 +413,7 @@ class iworks_license_gate_client {
 			'php_version'    => mb_substr( (string) PHP_VERSION, 0, 64 ),
 			'multisite'      => is_multisite(),
 			'post_types'     => $this->collect_post_type_counts(),
+			'plugins'        => $this->collect_plugins(),
 		);
 		$payload = (array) apply_filters( 'iworks/license-gate-client/usage_data', $payload, $this->slug );
 		// Reserved identity + environment keys, re-forced after the
@@ -389,6 +448,9 @@ class iworks_license_gate_client {
 		$out['post_types'] = isset( $payload['post_types'] ) && is_array( $payload['post_types'] )
 			? $payload['post_types']
 			: array();
+		$out['plugins']    = isset( $payload['plugins'] ) && is_array( $payload['plugins'] )
+			? $payload['plugins']
+			: array();
 		if ( ! empty( $custom ) ) {
 			$out['custom'] = $custom;
 		}
@@ -396,10 +458,69 @@ class iworks_license_gate_client {
 	}
 
 	/**
-	 * Collect publish-status counts for the site's public custom
-	 * post types. Counts only — never titles, content or authors.
+	 * Collect the installed plugins with name, version and activation
+	 * status.
 	 *
-	 * @since 1.1.0
+	 * Product metadata only — never descriptions, authors or file
+	 * paths. The slug is the plugin directory (or the single plugin
+	 * file for directory-less plugins); the status is one of
+	 * active, inactive, network-active or must-use.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @return array {slug: {name, version, status}}
+	 */
+	private function collect_plugins(): array {
+		if ( ! function_exists( 'get_plugins' ) ) {
+			if ( ! defined( 'WP_ADMIN' ) || ! file_exists( ABSPATH . 'wp-admin/includes/plugin.php' ) ) {
+				return array();
+			}
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		$out        = array();
+		$active     = array_fill_keys( (array) get_option( 'active_plugins', array() ), true );
+		$network_on = array();
+		if ( is_multisite() && function_exists( 'is_plugin_active_for_network' ) ) {
+			foreach ( (array) get_site_option( 'active_sitewide_plugins', array() ) as $file => $unused ) {
+				$network_on[ $file ] = true;
+			}
+		}
+		$collect = static function ( $file, $data, $status ) use ( &$out ) {
+			$dir  = trim( (string) dirname( (string) $file ), '.' );
+			$slug = '' !== $dir ? trim( $dir, '/' ) : preg_replace( '/\.php$/', '', (string) $file );
+			$slug = sanitize_key( (string) $slug );
+			if ( '' === $slug || isset( $out[ $slug ] ) ) {
+				return;
+			}
+			$out[ $slug ] = array(
+				'name'    => mb_substr( sanitize_text_field( (string) ( $data['Name'] ?? '' ) ), 0, 191 ),
+				'version' => mb_substr( sanitize_text_field( (string) ( $data['Version'] ?? '' ) ), 0, 64 ),
+				'status'  => $status,
+			);
+		};
+		foreach ( get_plugins() as $file => $data ) {
+			if ( isset( $network_on[ $file ] ) ) {
+				$collect( $file, $data, 'network-active' );
+			} elseif ( isset( $active[ $file ] ) ) {
+				$collect( $file, $data, 'active' );
+			} else {
+				$collect( $file, $data, 'inactive' );
+			}
+		}
+		if ( function_exists( 'get_mu_plugins' ) ) {
+			foreach ( get_mu_plugins() as $file => $data ) {
+				$collect( $file, $data, 'must-use' );
+			}
+		}
+		return array_slice( $out, 0, 200, true );
+	}
+
+	/**
+	 * Collect publish-status counts for the site's public post types,
+	 * built-ins included. Counts only — never titles, content or
+	 * authors.
+	 *
+	 * @since 1.2.0 Built-in public post types are reported too.
 	 *
 	 * @return array {post_type: {status: count}}
 	 */
@@ -407,8 +528,7 @@ class iworks_license_gate_client {
 		$statuses   = array( 'publish', 'draft', 'pending', 'private', 'trash', 'future' );
 		$post_types = get_post_types(
 			array(
-				'public'   => true,
-				'_builtin' => false,
+				'public' => true,
 			),
 			'names'
 		);
@@ -2565,8 +2685,118 @@ class iworks_license_gate_client {
 	 * @param string $method HTTP method.
 	 * @return array|WP_Error Decoded JSON response or error.
 	 */
-	private function request( string $path, array $body = array(), string $method = 'POST' ) {
-		$url = $this->update_url . $path;
+	/**
+	 * Product slug on the license server.
+	 *
+	 * @since 1.2.0
+	 * @return string
+	 */
+	public function get_slug(): string {
+		return $this->slug;
+	}
+
+	/**
+	 * Register the Debug Bar panel (Debug Bar plugin only).
+	 *
+	 * The panel shows this install's usage-stats state and offers a
+	 * manual "send now" button. It exists only when the Debug Bar
+	 * plugin is active; otherwise the filter is a no-op.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param array $panels Registered Debug Bar panels.
+	 * @return array
+	 */
+	public function filter_debug_bar_panels( $panels ) {
+		if ( class_exists( 'Debug_Bar_Panel' ) && class_exists( 'iworks_license_gate_client_debug_bar_panel' ) ) {
+			$panels[] = new iworks_license_gate_client_debug_bar_panel( $this );
+		}
+		return $panels;
+	}
+
+	/**
+	 * Usage-stats state for the Debug Bar panel.
+	 *
+	 * Read-only diagnostics: identity comes from the install UUID and
+	 * the license key is only ever reported as present/absent, never
+	 * in any readable form.
+	 *
+	 * @since 1.2.0
+	 * @return array
+	 */
+	public function get_debug_stats(): array {
+		$data           = $this->get_data();
+		$last_ping      = intval( $data['usage_last_ping'] ?? 0 );
+		$usage_enabled  = true === apply_filters( 'iworks/license-gate-client/usage_send', false, $this->slug );
+		$install_id     = (string) ( $data['usage_install_id'] ?? '' );
+		$stats          = array(
+			'slug'           => $this->slug,
+			'version'        => $this->version,
+			'update_url'     => $this->update_url,
+			'usage_enabled'  => $usage_enabled,
+			'install_id'     => $install_id,
+			'key_present'    => '' !== $this->get_license_key(),
+			'last_ping'      => $last_ping,
+			'next_ping'      => $last_ping > 0 ? $last_ping + 30 * DAY_IN_SECONDS : 0,
+			'throttled_now'  => time() - $last_ping < 30 * DAY_IN_SECONDS,
+			'payload'        => array(),
+			'debug_result'   => get_transient( $this->option_name . '_debug_usage' ),
+			'debug_endpoint' => 'https://premium.iworks.pl/wp-json/iworks-license-gate/v1/usage',
+		);
+		if ( '' === $install_id || ! preg_match( '/^[a-f0-9-]{16,64}$/', $install_id ) ) {
+			$install_id = wp_generate_uuid4();
+		}
+		$stats['payload'] = $this->get_usage_payload( $install_id );
+		return $stats;
+	}
+
+	/**
+	 * Debug "send usage stats now" handler (admin-post).
+	 *
+	 * Sends the current usage payload to premium.iworks.pl
+	 * immediately — always that server, regardless of the configured
+	 * update URL — and does NOT record the ping time, so the normal
+	 * monthly cadence is untouched. Admins only, nonce protected.
+	 *
+	 * @since 1.2.0
+	 * @return void
+	 */
+	public function handle_debug_usage_send(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You are not allowed to do that.', 'iworks-license-gate-client' ) );
+		}
+		check_admin_referer( 'iworks_license_gate_debug_usage' );
+		$result = $this->send_usage_ping_to( 'https://premium.iworks.pl', false );
+		$out    = is_wp_error( $result )
+			? array(
+				'ok'      => false,
+				'message' => $result->get_error_message(),
+			)
+			: array(
+				'ok'      => true,
+				'message' => (string) wp_json_encode( $result ),
+			);
+		set_transient( $this->option_name . '_debug_usage', $out, 5 * MINUTE_IN_SECONDS );
+		wp_safe_redirect( wp_get_referer() ? wp_get_referer() : admin_url() );
+		exit;
+	}
+
+	/**
+	 * Perform an HTTP request against the license server.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $path     Path appended to the server base URL.
+	 * @param array  $body     Request body (POST) or query args (GET).
+	 * @param string $method   HTTP method, 'POST' or 'GET'.
+	 * @param string $base_url Optional explicit server base URL (used by
+	 *                          the Debug Bar "send now", which always
+	 *                          posts to premium.iworks.pl).
+	 * @return array|WP_Error Decoded JSON answer, or an error.
+	 */
+	private function request( string $path, array $body = array(), string $method = 'POST', string $base_url = '' ) {
+		$base = '' !== $base_url ? untrailingslashit( esc_url_raw( $base_url ) ) : $this->update_url;
+		$url  = $base . $path;
 		if ( 'GET' === $method && ! empty( $body ) ) {
 			$url  = add_query_arg( array_map( 'rawurlencode', $body ), $url );
 			$body = array();
@@ -2575,7 +2805,7 @@ class iworks_license_gate_client {
 		// Self-signed local environments (.test) skip certificate
 		// verification; real hosts (e.g. premium.iworks.pl) are always
 		// verified. The filter allows a manual override.
-		$host      = (string) wp_parse_url( $this->update_url, PHP_URL_HOST );
+		$host      = (string) wp_parse_url( $base, PHP_URL_HOST );
 		$local     = (bool) preg_match( '/\.test$/', $host );
 		$sslverify = apply_filters( 'iworks/license-gate-client/sslverify', ! $local, $this->slug );
 		$response  = ( 'GET' === $method )
@@ -2613,5 +2843,128 @@ class iworks_license_gate_client {
 			);
 		}
 		return is_array( $body ) ? $body : array();
+	}
+}
+
+/**
+ * Debug Bar panel: usage-stats state of this install plus a manual
+ * "send now" button.
+ *
+ * Defined only when the Debug Bar plugin is active (it provides the
+ * Debug_Bar_Panel base class); the client registers it through the
+ * "debug_bar_panels" filter.
+ *
+ * The client must stay a single synced file, so the panel class lives
+ * here despite the one-object-structure rule.
+ *
+ * @since 1.2.0
+ */
+if ( class_exists( 'Debug_Bar_Panel' ) && ! class_exists( 'iworks_license_gate_client_debug_bar_panel' ) ) {
+	// The client must stay a single synced file: two classes in one
+	// file are intentional here.
+	// phpcs:disable Generic.Files.OneObjectStructurePerFile
+	/**
+	 * Debug Bar panel reporting on one client instance.
+	 *
+	 * @since 1.2.0
+	 */
+	class iworks_license_gate_client_debug_bar_panel extends Debug_Bar_Panel {
+
+		/**
+		 * The client instance this panel reports on.
+		 *
+		 * @var iworks_license_gate_client
+		 */
+		private $client;
+
+		/**
+		 * Constructor.
+		 *
+		 * @param iworks_license_gate_client $client Client instance.
+		 */
+		public function __construct( $client ) {
+			$this->client = $client;
+			$this->title(
+				sprintf(
+					/* translators: %s: product slug */
+					__( 'License Gate: %s', 'iworks-license-gate-client' ),
+					$client->get_slug()
+				)
+			);
+		}
+
+		/**
+		 * Render the panel.
+		 *
+		 * @return void
+		 */
+		public function render(): void {
+			$stats = $this->client->get_debug_stats();
+			echo '<style>
+				.iwlg-debug-panel table { border-collapse: collapse; margin: 8px 0; }
+				.iwlg-debug-panel th, .iwlg-debug-panel td { border: 1px solid #c3c4c7; padding: 4px 10px; text-align: left; }
+				.iwlg-debug-panel th { background: #f0f0f1; }
+				.iwlg-debug-panel pre { background: #f0f0f1; padding: 10px; max-height: 300px; overflow: auto; }
+				.iwlg-debug-panel .iwlg-debug-ok { color: #00a32a; }
+				.iwlg-debug-panel .iwlg-debug-err { color: #d63638; }
+			</style>';
+			echo '<div class="iwlg-debug-panel">';
+			if ( is_array( $stats['debug_result'] ) ) {
+				printf(
+					'<p><strong>%s</strong> <span class="%s">%s</span></p>',
+					esc_html__( 'Last debug send:', 'iworks-license-gate-client' ),
+					$stats['debug_result']['ok'] ? 'iwlg-debug-ok' : 'iwlg-debug-err',
+					esc_html( (string) $stats['debug_result']['message'] )
+				);
+			}
+			$rows = array(
+				__( 'Product', 'iworks-license-gate-client' ) => $stats['slug'] . ' ' . $stats['version'],
+				__( 'Usage ping', 'iworks-license-gate-client' ) => $stats['usage_enabled']
+					? __( 'enabled', 'iworks-license-gate-client' )
+					: __( 'disabled (usage_send filter)', 'iworks-license-gate-client' ),
+				__( 'Install UUID', 'iworks-license-gate-client' ) => $stats['install_id'],
+				__( 'License key', 'iworks-license-gate-client' ) => $stats['key_present']
+					? __( 'present', 'iworks-license-gate-client' )
+					: __( 'not set', 'iworks-license-gate-client' ),
+				__( 'Last ping', 'iworks-license-gate-client' ) => $stats['last_ping'] > 0
+					? get_date_from_gmt( gmdate( 'Y-m-d H:i:s', $stats['last_ping'] ), get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) )
+					: __( 'never', 'iworks-license-gate-client' ),
+				__( 'Throttled', 'iworks-license-gate-client' ) => $stats['throttled_now']
+					? __( 'yes (monthly limit)', 'iworks-license-gate-client' )
+					: __( 'no', 'iworks-license-gate-client' ),
+				__( 'Update URL', 'iworks-license-gate-client' ) => $stats['update_url'],
+			);
+			echo '<table>';
+			foreach ( $rows as $label => $value ) {
+				printf(
+					'<tr><th>%s</th><td><code>%s</code></td></tr>',
+					esc_html( (string) $label ),
+					esc_html( (string) $value )
+				);
+			}
+			echo '</table>';
+			printf(
+				'<p><strong>%s</strong></p><pre>%s</pre>',
+				esc_html__( 'Payload that would be sent:', 'iworks-license-gate-client' ),
+				esc_html( (string) wp_json_encode( $stats['payload'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) )
+			);
+			printf(
+				'<form method="post" action="%s">
+					<input type="hidden" name="action" value="iworks_license_gate_debug_usage" />
+					%s
+					<button type="submit" class="button button-secondary">%s</button>
+					<p class="description">%s</p>
+				</form>',
+				esc_url( admin_url( 'admin-post.php' ) ),
+				wp_nonce_field( 'iworks_license_gate_debug_usage', '_wpnonce', true, false ), // phpcs:ignore WordPress.Security.EscapeOutput
+				sprintf(
+					/* translators: %s: server host */
+					esc_html__( 'Send usage stats to %s now', 'iworks-license-gate-client' ),
+					'premium.iworks.pl'
+				),
+				esc_html__( 'Always goes to premium.iworks.pl, regardless of the update URL. A debug send does not count as the monthly ping.', 'iworks-license-gate-client' )
+			);
+			echo '</div>';
+		}
 	}
 }

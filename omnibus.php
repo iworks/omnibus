@@ -88,6 +88,25 @@ if ( class_exists( 'iworks_license_gate_client' ) ) {
 			return $rows;
 		}
 	);
+	/**
+	 * The usage-stats consent lives in the WooCommerce Advanced
+	 * settings; the ping stays off unless the admin allowed it there
+	 * (or a code filter forces it).
+	 *
+	 * @since 4.0.0
+	 */
+	add_filter(
+		'iworks/license-gate-client/usage_send',
+		array( $GLOBALS['iworks_omnibus'], 'filter_usage_send' ),
+		10,
+		2
+	);
+	add_filter(
+		'iworks/license-gate-client/usage_data',
+		array( $GLOBALS['iworks_omnibus'], 'filter_usage_data' ),
+		10,
+		2
+	);
 }
 
 /**

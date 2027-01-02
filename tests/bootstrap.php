@@ -241,6 +241,38 @@ function delete_transient( $key ) {
 	return true;
 }
 
+/**
+ * Random UUID, matching the shape core generates.
+ *
+ * @since 4.0.0
+ */
+function wp_generate_uuid4(): string {
+	return sprintf(
+		'%04x%04x-%04x-%04x-%04x-%04x%04x%04x',
+		mt_rand( 0, 0xffff ), mt_rand( 0, 0xffff ), mt_rand( 0, 0xffff ),
+		mt_rand( 0, 0x0fff ) | 0x4000,
+		mt_rand( 0, 0x3fff ) | 0x8000,
+		mt_rand( 0, 0xffff ), mt_rand( 0, 0xffff ), mt_rand( 0, 0xffff )
+	);
+}
+
+/**
+ * Usage-ping environment flags.
+ *
+ * @since 4.0.0
+ */
+function is_multisite(): bool {
+	return (bool) ( $GLOBALS['__test_is_multisite'] ?? false );
+}
+
+function get_post_types( $args = array(), $output = 'names', $operator = 'and' ) {
+	return $GLOBALS['__test_post_types'] ?? array();
+}
+
+function post_type_exists( $post_type ): bool {
+	return isset( ( $GLOBALS['__test_post_types'] ?? array() )[ $post_type ] );
+}
+
 function __test_remote( $method, $url, $args ) {
 	$GLOBALS['__test_remote_requests'][] = array(
 		'method' => $method,

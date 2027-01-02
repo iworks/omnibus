@@ -1342,4 +1342,87 @@ class LicenseGateClientTest extends TestCase {
 	public function test_handle_update_to_pro_via_upgrader_stub(): void {
 		$this->markTestSkipped( 'Every branch of handle_update_to_pro() terminates with exit; it cannot return to the test process.' );
 	}
+
+	/**
+	 * The monthly cron ping targets the configured update URL and, on
+	 * an accepted answer, records the ping time.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_usage_ping_targets_update_url_and_records(): void {
+		$GLOBALS['__test_filters']['iworks/license-gate-client/usage_send'] = array(
+			array( 'callback' => static fn( $enabled, $slug ) => true ),
+		);
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"accepted":true}' );
+		$client                            = $this->make_client();
+		$this->invoke( $client, 'maybe_send_usage_ping' );
+		$this->assertCount( 1, $GLOBALS['__test_remote_requests'], 'one usage ping' );
+		$this->assertStringStartsWith(
+			'https://license.example.org/wp-json/iworks-license-gate/v1/usage',
+			$GLOBALS['__test_remote_requests'][0]['url'],
+			'the cron ping goes to the update URL'
+		);
+		$data = get_option( 'iwl_omnibus' );
+		$this->assertNotEmpty( $data['usage_last_ping'], 'the ping time is recorded' );
+		$this->assertMatchesRegularExpression( '/^[a-f0-9-]{16,64}$/', $data['usage_install_id'], 'the install UUID is stored' );
+	}
+
+	/**
+	 * The Debug Bar "send now" path always targets premium.iworks.pl
+	 * and never records the ping time - the monthly cadence stays
+	 * untouched.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_debug_usage_send_targets_premium_and_does_not_record(): void {
+		$GLOBALS['__test_filters']['iworks/license-gate-client/usage_send'] = array(
+			array( 'callback' => static fn( $enabled, $slug ) => true ),
+		);
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"accepted":true}' );
+		$client                            = $this->make_client();
+		$result                            = $this->invoke( $client, 'send_usage_ping_to', 'https://premium.iworks.pl', false );
+		$this->assertIsArray( $result, 'the server answer' );
+		$this->assertCount( 1, $GLOBALS['__test_remote_requests'], 'one debug ping' );
+		$this->assertStringStartsWith(
+			'https://premium.iworks.pl/wp-json/iworks-license-gate/v1/usage',
+			$GLOBALS['__test_remote_requests'][0]['url'],
+			'the debug send always goes to premium.iworks.pl'
+		);
+		$data = get_option( 'iwl_omnibus' );
+		$this->assertEmpty( $data['usage_last_ping'] ?? 0, 'the ping time is NOT recorded' );
+	}
+
+	/**
+	 * The Debug Bar panel is a no-op without the Debug Bar plugin and
+	 * registers the panel class when it is active.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_filter_debug_bar_panels(): void {
+		$client = $this->make_client();
+		$panels = $client->filter_debug_bar_panels( array( 'existing' ) );
+		$this->assertCount( 2, $panels, 'the client panel is appended' );
+		$this->assertSame( 'existing', $panels[0], 'foreign panels are preserved' );
+		$this->assertInstanceOf( 'iworks_license_gate_client_debug_bar_panel', $panels[1], 'the client panel' );
+	}
+
+	/**
+	 * handle_debug_usage_send(): the capability gate. The happy path
+	 * terminates with exit (like every admin-post handler) and cannot
+	 * return to the test process; its server interaction is covered
+	 * by test_debug_usage_send_targets_premium_and_does_not_record().
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_handle_debug_usage_send(): void {
+		$GLOBALS['__test_caps']['manage_options'] = false;
+		$client                                   = $this->make_client();
+		try {
+			$client->handle_debug_usage_send();
+			$this->fail( 'wp_die expected' );
+		} catch ( RuntimeException $e ) {
+			$this->assertStringContainsString( 'not allowed', $e->getMessage() );
+		}
+		$this->assertCount( 0, $GLOBALS['__test_remote_requests'], 'no request without the capability' );
+	}
 }

@@ -64,6 +64,14 @@ class iworks_omnibus {
 	private string $option_name_activated_at = 'iworks_omnibus_activated_at';
 
 	/**
+	 * Option name of the minor version the usage-stats ask was
+	 * ignored at ("Allow"/"Ignore" notice).
+	 *
+	 * @since 4.0.0
+	 */
+	private string $option_name_usage_stats_ask = 'iworks_omnibus_usage_stats_ask';
+
+	/**
 	 * Cron hook name: weekly price log maintenance.
 	 *
 	 * @since 4.0.0
@@ -145,6 +153,14 @@ class iworks_omnibus {
 		add_action( 'admin_init', array( $this, 'action_admin_init_record_activation_time' ), 5 );
 		add_action( 'admin_notices', array( $this, 'action_admin_notices_update_to_pro' ) );
 		add_action( 'admin_post_iworks_omnibus_dismiss_pro_notice', array( $this, 'action_admin_post_dismiss_pro_notice' ) );
+		/**
+		 * The one-time-per-minor-version usage-stats ask.
+		 *
+		 * @since 4.0.0
+		 */
+		add_action( 'admin_notices', array( $this, 'action_admin_notices_usage_stats' ) );
+		add_action( 'admin_post_iworks_omnibus_usage_allow', array( $this, 'action_admin_post_usage_allow' ) );
+		add_action( 'admin_post_iworks_omnibus_usage_ignore', array( $this, 'action_admin_post_usage_ignore' ) );
 		/**
 		 * delete price log entries when a post is permanently deleted
 		 *
@@ -938,6 +954,184 @@ class iworks_omnibus {
 		}
 		check_admin_referer( 'iworks-omnibus-dismiss-pro-notice' );
 		update_user_meta( get_current_user_id(), 'iworks_omnibus_pro_notice_dismissed', time() );
+		wp_safe_redirect( wp_get_referer() ? wp_get_referer() : admin_url() );
+		exit;
+	}
+
+	/**
+	 * Option name of the usage-stats consent checkbox. It must match
+	 * the Advanced settings field registered by the WooCommerce
+	 * integration (meta name prefix + name, both sides filterable the
+	 * same way).
+	 *
+	 * @since 4.0.0
+	 */
+	private function get_usage_stats_option_name(): string {
+		$name = sanitize_title( sprintf( '%s_%s', '_iwo_price_lowest', 'usage_stats' ) );
+		return apply_filters( 'iworks/omnibus/option/name/' . $name, $name );
+	}
+
+	/**
+	 * The plugin's minor version (major.minor) for the usage-stats
+	 * ask. The dev build's PLUGIN_VERSION placeholder does not parse,
+	 * which keeps the ask visible during development.
+	 *
+	 * @since 4.0.0
+	 */
+	private function get_usage_stats_minor_version(): string {
+		if ( preg_match( '/^(\d+\.\d+)/', (string) IWORKS_OMNIBUS_VERSION, $matches ) ) {
+			return $matches[1];
+		}
+		// The dev build's PLUGIN_VERSION placeholder: the ask still
+		// hides once ignored, until the placeholder changes.
+		return (string) IWORKS_OMNIBUS_VERSION;
+	}
+
+	/**
+	 * The one-time-per-minor-version ask for sharing anonymous usage
+	 * statistics. Shown to admins who have not allowed it yet, until
+	 * they click Allow (consent stored) or Ignore (hidden until the
+	 * plugin's next minor version). The same consent backs the
+	 * WooCommerce Advanced settings checkbox.
+	 *
+	 * @since 4.0.0
+	 */
+	public function action_admin_notices_usage_stats() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		if ( ! class_exists( 'iworks_license_gate_client' ) ) {
+			return;
+		}
+		if ( 'yes' === get_option( $this->get_usage_stats_option_name(), 'no' ) ) {
+			return;
+		}
+		$minor = $this->get_usage_stats_minor_version();
+		if ( get_option( $this->option_name_usage_stats_ask, '' ) === $minor ) {
+			return;
+		}
+		$allow_url  = wp_nonce_url(
+			add_query_arg(
+				array(
+					'action' => 'iworks_omnibus_usage_allow',
+				),
+				admin_url( 'admin-post.php' )
+			),
+			'iworks-omnibus-usage-stats'
+		);
+		$ignore_url = wp_nonce_url(
+			add_query_arg(
+				array(
+					'action' => 'iworks_omnibus_usage_ignore',
+				),
+				admin_url( 'admin-post.php' )
+			),
+			'iworks-omnibus-usage-stats'
+		);
+		printf(
+			'<div class="notice notice-info omnibus-usage-stats"><p>%1$s <a href="%2$s" class="button button-primary">%3$s</a> <a href="%4$s" class="button">%5$s</a></p></div>',
+			esc_html__( 'Help us improve Omnibus? Please allow sharing anonymous usage data (once a month; never the license key, e-mails or personal data).', 'omnibus' ),
+			esc_url( $allow_url ),
+			esc_html__( 'Allow', 'omnibus' ),
+			esc_url( $ignore_url ),
+			esc_html__( 'Ignore', 'omnibus' )
+		);
+	}
+
+	/**
+	 * The usage-stats consent lives in the WooCommerce Advanced
+	 * settings; the ping stays off unless the admin allowed it there
+	 * (or a code filter forces it). Registered by omnibus.php when
+	 * the license-gate client is present.
+	 *
+	 * @since 4.0.0
+	 */
+	public function filter_usage_send( $enabled, $slug ) {
+		if ( $enabled || 'omnibus' !== $slug ) {
+			return $enabled;
+		}
+		return 'yes' === get_option( $this->get_usage_stats_option_name(), 'no' );
+	}
+
+	/**
+	 * The usage-payload currency meta: the store's default currency
+	 * and the currencies actually used in the price log (default
+	 * first, deduplicated, comma-separated). Registered together with
+	 * the usage_send filter; other products pass through untouched.
+	 *
+	 * @since 4.0.0
+	 */
+	public function filter_usage_data( array $payload, $slug ) {
+		if ( 'omnibus' !== $slug ) {
+			return $payload;
+		}
+		$default = function_exists( 'get_woocommerce_currency' )
+			? (string) get_woocommerce_currency()
+			: '';
+		$used = array();
+		if ( '' !== $default ) {
+			$used[] = $default;
+		}
+		global $wpdb;
+		if ( isset( $wpdb->iworks_omnibus ) ) {
+			$rows = (array) $wpdb->get_col( "select distinct currency from {$wpdb->iworks_omnibus}" );
+			foreach ( $rows as $currency ) {
+				$currency = trim( (string) $currency );
+				if ( '' !== $currency && ! in_array( $currency, $used, true ) ) {
+					$used[] = $currency;
+				}
+			}
+		}
+		$payload['currency_default'] = mb_substr( $default, 0, 64 );
+		$payload['currency_used']    = mb_substr( implode( ',', $used ), 0, 64 );
+		return $payload;
+	}
+
+	/**
+	 * "Allow" on the usage-stats ask: stores the consent (the same
+	 * option the Advanced settings checkbox uses) and records the
+	 * minor version so the ask never returns.
+	 *
+	 * Security: requires the manage_options capability and a valid
+	 * nonce; stores plugin options only.
+	 *
+	 * @since 4.0.0
+	 */
+	public function action_admin_post_usage_allow() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Failed Security Check', 'omnibus' ), 403 );
+		}
+		check_admin_referer( 'iworks-omnibus-usage-stats' );
+		update_option( $this->get_usage_stats_option_name(), 'yes' );
+		update_option( $this->option_name_usage_stats_ask, $this->get_usage_stats_minor_version() );
+		$this->finish_admin_post();
+	}
+
+	/**
+	 * "Ignore" on the usage-stats ask: hides it until the plugin's
+	 * next minor version. No consent is stored.
+	 *
+	 * Security: requires the manage_options capability and a valid
+	 * nonce; stores the minor version only.
+	 *
+	 * @since 4.0.0
+	 */
+	public function action_admin_post_usage_ignore() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Failed Security Check', 'omnibus' ), 403 );
+		}
+		check_admin_referer( 'iworks-omnibus-usage-stats' );
+		update_option( $this->option_name_usage_stats_ask, $this->get_usage_stats_minor_version() );
+		$this->finish_admin_post();
+	}
+
+	/**
+	 * The redirect back after an admin-post usage-stats action.
+	 * Overridable in tests: the exit would end the test runner.
+	 *
+	 * @since 4.0.0
+	 */
+	protected function finish_admin_post() {
 		wp_safe_redirect( wp_get_referer() ? wp_get_referer() : admin_url() );
 		exit;
 	}

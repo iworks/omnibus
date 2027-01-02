@@ -1334,6 +1334,43 @@ class iworks_omnibus_integration_woocommerce extends iworks_omnibus_integration 
 					'type' => 'sectionend',
 					'id'   => $this->get_name( 'uninstall-delete-data-end' ),
 				),
+				/**
+				 * The usage-statistics consent: the same option the
+				 * "Allow" button on the admin notice stores. Off by
+				 * default; the license-gate client reads it through
+				 * the iworks/license-gate-client/usage_send filter.
+				 *
+				 * @since 4.0.0
+				 */
+				array(
+					'title' => esc_html__( 'Usage Statistics', 'omnibus' ),
+					'type'  => 'title',
+					'id'    => $this->get_name( 'usage-stats' ),
+				),
+				array(
+					'title'   => __( 'Help us improve Omnibus?', 'omnibus' ),
+					'id'      => $this->get_name( 'usage_stats' ),
+					'default' => 'no',
+					'type'    => 'checkbox',
+					'desc'    => sprintf(
+						/* translators: %s: url to the voluntary technical data sharing privacy note. */
+						__( 'Allow sharing anonymous usage data (site URL, WordPress and PHP versions, plugin list, post-type counts) once a month. No license key, e-mails or personal data are sent. <a href="%s" target="_blank" rel="noopener noreferrer">What data do we collect?</a>', 'omnibus' ),
+						esc_url(
+							add_query_arg(
+								array(
+									'utm_source'   => 'omnibus',
+									'utm_medium'   => 'plugin-settings',
+									'utm_campaign' => 'usage-stats',
+								),
+								'https://premium.iworks.pl/polityka-prywatnosci/dobrowolne-udostepnianie-danych-technicznych/'
+							)
+						)
+					),
+				),
+				array(
+					'type' => 'sectionend',
+					'id'   => $this->get_name( 'usage-stats-end' ),
+				),
 			),
 		);
 	}

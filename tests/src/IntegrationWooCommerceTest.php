@@ -525,7 +525,14 @@ class IntegrationWooCommerceTest extends TestCase {
 		$this->assertSame( 'title', $moved[0]['type'] );
 		$this->assertStringContainsString( 'tab=omnibus', $moved[0]['desc'] );
 		$fields = $integration->filter_settings_fields( array() );
-		$this->assertCount( 8, $fields, 'the advanced settings fields' );
+		$this->assertCount( 11, $fields, 'the advanced settings fields' );
+		$by_id = array_column( $fields, null, 'id' );
+		$this->assertSame( 'no', $by_id[ '_iwo_price_lowest_usage_stats' ]['default'], 'the usage-stats consent defaults to no' );
+		$this->assertStringContainsString(
+			'utm_campaign=usage-stats',
+			$by_id[ '_iwo_price_lowest_usage_stats' ]['desc'],
+			'the consent description links the privacy note with the campaign'
+		);
 		$pages = $integration->filter_woocommerce_get_settings_pages( array() );
 		$this->assertCount( 1, $pages, 'the settings page object is appended' );
 	}
