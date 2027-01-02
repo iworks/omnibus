@@ -264,6 +264,79 @@ final class IntegrationBaseV4Test extends TestCase {
 		$html = $int->call( 'get_message_text', 'regular', '20', '18' );
 		$this->assertStringContainsString( '20', $html, 'the regular price placeholder' );
 	}
+
+	/**
+	 * add_message_runner(): a literal percent sign in a custom message
+	 * must not reach sprintf() as a conversion specification - in PHP 8
+	 * that throws a ValueError and fatals the product page.
+	 *
+	 * @since 4.0.0
+	 */
+	#[RunInSeparateProcess]
+	public function test_add_message_runner_literal_percent_is_safe(): void {
+		$int = $this->make_integration();
+		$html = $int->call(
+			'add_message_runner',
+			'<p>price</p>',
+			'20',
+			'18',
+			array( 'price_sale' => '15.00', 'post_id' => 7 ),
+			null,
+			'Lowest price: 100% sure, {price} from {days} days'
+		);
+		$this->assertStringContainsString( '100% sure', $html, 'the literal percent survived' );
+		$this->assertStringContainsString( '15', $html, 'the price placeholder was replaced' );
+		$this->assertStringContainsString( '30', $html, 'the days placeholder was replaced' );
+	}
+
+	/**
+	 * get_lowest_price_row(): with an ongoing promotion the window is
+	 * anchored at the promotion start (end = start, start = start
+	 * minus the day setting), not shifted by the age of the last log
+	 * entry - a regular-price change during the promotion must not
+	 * move the window.
+	 *
+	 * @since 4.0.0
+	 */
+	#[RunInSeparateProcess]
+	public function test_get_lowest_price_row_window_anchored_to_promotion_start(): void {
+		$this->wpdb()->script = array(
+			'min( t2.price_sale_from )' => '2027-01-01 00:00:00',
+		);
+		$int = $this->make_integration();
+		$int->call( 'get_lowest_price_row', 7, '18.00' );
+		$sql = implode( "\n", $this->wpdb()->queries );
+		// The window ends at the promotion start...
+		$this->assertStringContainsString(
+			"price_sale_from <= '2027-01-01 00:00:00'",
+			$sql,
+			'the window ends at the promotion start'
+		);
+		// ...and starts promotion_start - 30 days.
+		$this->assertStringContainsString(
+			"price_sale_from > '" . date( 'Y-m-d H:i:s', strtotime( '2027-01-01 00:00:00 -30 days' ) ) . "'",
+			$sql,
+			'the window starts 30 days before the promotion start'
+		);
+	}
+
+	/**
+	 * get_lowest_price_row(): without a promotion the window falls
+	 * back to being anchored at "now".
+	 *
+	 * @since 4.0.0
+	 */
+	#[RunInSeparateProcess]
+	public function test_get_lowest_price_row_window_without_promotion_is_now_anchored(): void {
+		$int = $this->make_integration();
+		$int->call( 'get_lowest_price_row', 7, '' );
+		$sql = implode( "\n", $this->wpdb()->queries );
+		$this->assertStringContainsString(
+			"price_sale_from <= '" . date( 'Y-m-d H:i:s' ) . "'",
+			$sql,
+			'the window ends at now'
+		);
+	}
 }
 
 /**

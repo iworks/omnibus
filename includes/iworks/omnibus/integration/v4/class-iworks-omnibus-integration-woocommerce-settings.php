@@ -327,7 +327,7 @@ class iworks_omnibus_integration_woocommerce_settings extends WC_Settings_Page {
 				array(
 					'title'    => __( 'No Previous Price', 'omnibus' ),
 					'id'       => $this->get_name( 'missing' ),
-					'default'  => 'current',
+					'default'  => 'inform',
 					'type'     => 'radio',
 					'options'  => array(
 						'current' => esc_html__( 'Display current sale price', 'omnibus' ),

@@ -179,8 +179,12 @@ class iworks_omnibus_integration_woocommerce extends iworks_omnibus_integration 
 		 * register hooks
 		 *
 		 * @since 4.0.0
+		 *
+		 * The data deletion runs from uninstall.php (a real
+		 * uninstall), NOT on deactivation: deactivating the plugin
+		 * must never wipe the price history.
 		 */
-		add_action( 'iworks/omnibus/register_deactivation_hook', array( $this, 'register_deactivation_hook' ) );
+		add_action( 'iworks/omnibus/uninstall_delete_data', array( $this, 'uninstall_delete_data' ) );
 		/**
 		 * delete older logs
 		 *
@@ -320,9 +324,20 @@ class iworks_omnibus_integration_woocommerce extends iworks_omnibus_integration 
 				$this->maybe_add_price_log( $product );
 				break;
 			case 'variable':
-				foreach ( $product->get_available_variations() as $variation ) {
-					$variant = wc_get_product( $variation['variation_id'] );
-					$this->maybe_add_price_log( $variant );
+				/**
+				 * get_children() instead of get_available_variations():
+				 * with "hide out of stock products" enabled, WooCommerce
+				 * filters hidden variations out of the available list —
+				 * their price changes would never reach the log. Every
+				 * child variation must be logged, visible or not.
+				 *
+				 * @since 4.0.0
+				 */
+				foreach ( $product->get_children() as $variation_id ) {
+					$variant = wc_get_product( $variation_id );
+					if ( $variant ) {
+						$this->maybe_add_price_log( $variant );
+					}
 				}
 				break;
 		}
@@ -410,12 +425,24 @@ class iworks_omnibus_integration_woocommerce extends iworks_omnibus_integration 
 		if ( ! $post ) {
 			return;
 		}
-		$data = array(
+		/**
+		 * A scheduled promotion has not started yet: log the row as a
+		 * no-promotion row. Seeding the sale price would put the
+		 * not-yet-running promotion into the history as if it were
+		 * already live; when it actually starts, the golden rule
+		 * would drop the real entry (same values) and the product
+		 * would have no reference price.
+		 *
+		 * @since 4.0.0
+		 */
+		$sale_from = $product->get_date_on_sale_from();
+		$scheduled = is_a( $sale_from, 'WC_DateTime' ) && $sale_from->getTimestamp() > time();
+		$data      = array(
 			'post_id'         => $product->get_id(),
 			'product_origin'  => $this->product_origin,
 			'product_type'    => $product->get_type(),
 			'price_regular'   => $product->get_regular_price( 'edit' ),
-			'price_sale'      => $product->get_sale_price( 'edit' ),
+			'price_sale'      => $scheduled ? null : $product->get_sale_price( 'edit' ),
 			'price_sale_from' => $post->post_modified_gmt,
 			'currency'        => get_option( 'woocommerce_currency' ),
 			'user_id'         => 0,
@@ -1143,11 +1170,16 @@ class iworks_omnibus_integration_woocommerce extends iworks_omnibus_integration 
 	}
 
 	/**
-	 * register_deactivation_hook
+	 * uninstall data deletion
+	 *
+	 * Fired by uninstall.php through the
+	 * `iworks/omnibus/uninstall_delete_data` action. Deleting data on
+	 * deactivation (the previous behavior) destroyed the price
+	 * history whenever the plugin was merely switched off.
 	 *
 	 * @since 4.0.0
 	 */
-	public function register_deactivation_hook() {
+	public function uninstall_delete_data() {
 		if ( $this->is_on( get_option( $this->get_name( 'delete' ), 'no' ) ) ) {
 			$this->delete_all();
 		}

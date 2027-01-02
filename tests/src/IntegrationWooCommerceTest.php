@@ -227,7 +227,7 @@ class IntegrationWooCommerceTest extends TestCase {
 		// variable
 		$GLOBALS['wpdb']->inserts = array();
 		$variable = $this->make_product( 5500, '100', '80', true, 'variable' );
-		$variable->available_variations = array( array( 'variation_id' => 5501 ) );
+		$variable->children = array( 5501 );
 		$GLOBALS['__test_products'][5501] = $this->make_product( 5501, '100', '70', true, 'variation' );
 		$integration->action_save_product( $variable );
 		$this->assertCount( 1, $GLOBALS['wpdb']->inserts, 'one row per variation' );
@@ -431,7 +431,7 @@ class IntegrationWooCommerceTest extends TestCase {
 		update_option( '_iwo_price_lowest_variation', 'yes' );
 		// variable product with one variation
 		$variable = $this->make_product( 5518, '100', '80', true, 'variable' );
-		$variable->available_variations = array( array( 'variation_id' => 5517 ) );
+		$variable->children = array( 5517 );
 		$GLOBALS['__test_products'][5518] = $variable;
 		$this->assertTrue( $integration->show( 5518 ) );
 		// grouped product
@@ -778,7 +778,7 @@ class IntegrationWooCommerceTest extends TestCase {
 		$integration = $this->integration();
 		update_option( '_iwo_price_lowest_variation', 'no' );
 		$variable = $this->make_product( 5518, '100', '80', true, 'variable' );
-		$variable->available_variations = array( array( 'variation_id' => 5517 ) );
+		$variable->children = array( 5517 );
 		$GLOBALS['__test_products'][5518] = $variable;
 		$GLOBALS['__test_cond'] = array( 'is_single' => true, 'is_main_query' => true, 'is_product' => true );
 		$this->assertFalse( $integration->show( 5518 ) );
@@ -977,22 +977,22 @@ class IntegrationWooCommerceTest extends TestCase {
 	}
 
 	/**
-	 * The deactivation hook: the delete option triggers the settings
+	 * The uninstall data deletion: the delete option triggers the settings
 	 * and table cleanup.
 	 *
 	 * @since 4.0.0
 	 */
 	#[RunInSeparateProcess]
-	public function test_register_deactivation_hook(): void {
+	public function test_uninstall_delete_data(): void {
 		$integration = $this->integration();
 		// default: no deletion
-		$integration->register_deactivation_hook();
+		$integration->uninstall_delete_data();
 		$this->assertSame( array(), $GLOBALS['wpdb']->queries, 'no deletion by default' );
 		// delete enabled
 		update_option( '_iwo_price_lowest_delete', 'yes' );
 		$GLOBALS['__test_options']['iworks_omnibus_db_version'] = '4.0';
 		$GLOBALS['__test_options']['iworks_omnibus_initial_log_seeded'] = 'free';
-		$integration->register_deactivation_hook();
+		$integration->uninstall_delete_data();
 		$sql = implode( "\n", $GLOBALS['wpdb']->queries );
 		$this->assertStringContainsString( 'drop table wp_iworks_omnibus', $sql );
 		$this->assertStringContainsString( "delete from wp_options where option_name like '_iwo_%'", $sql );

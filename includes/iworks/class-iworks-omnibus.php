@@ -476,6 +476,19 @@ class iworks_omnibus {
 	}
 
 	private function migration_v3_migrate_batch() {
+		/**
+		 * Known limitation of the v3 -> v4 migration: the legacy metas
+		 * (`_iwo_price_lowest`, `_iwo_price_log`, `_iwo_price_last_change`)
+		 * hold only one snapshot per product - the lowest price seen and
+		 * the last change - not the full change history. Regular-price
+		 * changes that happened between logged sale prices (e.g. 100 ->
+		 * 70 -> 100) were never stored by v3 and cannot be recovered by
+		 * the migration; the migrated history starts from the single
+		 * imported snapshot. From v4 on every save is logged, so the
+		 * history builds up completely going forward.
+		 *
+		 * @since 4.0.0
+		 */
 		global $wpdb;
 		$names   = $this->migration_v3_meta_keys_array();
 		$query   = sprintf(

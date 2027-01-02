@@ -94,7 +94,6 @@ if ( class_exists( 'iworks_license_gate_client' ) ) {
  * install & uninstall
  */
 register_activation_hook( __FILE__, array( $GLOBALS['iworks_omnibus'], 'register_activation_hook' ) );
-register_deactivation_hook( __FILE__, array( $GLOBALS['iworks_omnibus'], 'register_deactivation_hook' ) );
 
 /**
  * iWorks Rate

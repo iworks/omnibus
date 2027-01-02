@@ -766,19 +766,19 @@ class IntegrationWooCommerceV3Test extends TestCase {
 	}
 
 	/**
-	 * register_deactivation_hook(): the delete option gates the table
+	 * uninstall_delete_data(): the delete option gates the table
 	 * drop and the settings cleanup.
 	 *
 	 * @since 4.0.0
 	 */
-	public function test_register_deactivation_hook(): void {
+	public function test_uninstall_delete_data(): void {
 		$integration = $this->make_integration();
-		$integration->register_deactivation_hook();
+		$integration->uninstall_delete_data();
 		$this->assertEmpty( $GLOBALS['__test_deleted_options'] ?? array(), 'without the option nothing is deleted' );
 		$this->assertCount( 0, $this->wpdb->queries ?? array(), 'no queries run' );
 
 		$GLOBALS['__test_options']['_iwo_price_lowest_delete'] = 'yes';
-		$integration->register_deactivation_hook();
+		$integration->uninstall_delete_data();
 		$this->assertNotEmpty(
 			array_filter(
 				$this->wpdb->queries,

@@ -473,14 +473,33 @@ abstract class iworks_omnibus_integration {
 	 */
 	private function get_lowest_price_row( $post_id, $sale_price, $currency = null ) {
 		global $wpdb;
-		$number_of_days_from_last_discount = $this->get_last_date_of_saved_prices_by_id( $post_id );
-		$now                               = date( $this->mysql_data_format );
-		$window_start                      = date( $this->mysql_data_format, strtotime( sprintf( '-%d days', $this->get_days( $number_of_days_from_last_discount ) ) ) );
-		$promotion_start                   = $this->get_current_promotion_start( $post_id, $sale_price, $currency );
-		$currency_condition_t              = '';
-		$params                            = array(
+		$now             = date( $this->mysql_data_format );
+		$promotion_start = $this->get_current_promotion_start( $post_id, $sale_price, $currency );
+		/**
+		 * The 30-day window counts from the promotion start, not from
+		 * "now": the Omnibus reference price is the lowest price during
+		 * the 30 days before the discount began. Anchoring at now and
+		 * shifting the window by the age of the last log entry (the
+		 * previous hack) let regular-price changes made during the
+		 * promotion alter the reported result.
+		 *
+		 * When there is no ongoing promotion (or the history is a
+		 * single same-price run, which reports the sentinel), fall
+		 * back to a now-anchored window.
+		 *
+		 * @since 4.0.0
+		 */
+		if ( is_string( $promotion_start ) && '9999-12-31 23:59:59' !== $promotion_start ) {
+			$window_end   = $promotion_start;
+			$window_start = date( $this->mysql_data_format, strtotime( $promotion_start . sprintf( ' -%d days', $this->get_days() ) ) );
+		} else {
+			$window_end   = $now;
+			$window_start = date( $this->mysql_data_format, strtotime( sprintf( '-%d days', $this->get_days() ) ) );
+		}
+		$currency_condition_t = '';
+		$params               = array(
 			$post_id,
-			$now,
+			$window_end,
 		);
 		if ( is_string( $currency ) && '' !== $currency ) {
 			$currency_condition_t = ' and t.currency = %s';
@@ -693,13 +712,26 @@ abstract class iworks_omnibus_integration {
 		if ( is_callable( $format_price_callback ) ) {
 			$price_to_show = $format_price_callback( $price_to_show );
 		}
-		$price_html .= $this->message_wrapper(
-			sprintf(
-				$message,
-				$this->get_days(),
-				$price_to_show
-			)
-		);
+		/**
+		 * sprintf() only when the message actually contains a printf
+		 * specifier. A custom message with a literal percent sign
+		 * (e.g. "100% sure") would otherwise make sprintf() treat
+		 * "% s" (or any "%x") as a conversion specification and throw
+		 * a ValueError fatal on the product page in PHP 8.
+		 *
+		 * @since 4.0.0
+		 */
+		if ( preg_match( '/%(?:[0-9]+\$)?[bcdeEfFgGosuxX]/', $message ) ) {
+			$price_html .= $this->message_wrapper(
+				sprintf(
+					$message,
+					$this->get_days(),
+					$price_to_show
+				)
+			);
+		} else {
+			$price_html .= $this->message_wrapper( $message );
+		}
 		/**
 		 * replace
 		 *

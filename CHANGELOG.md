@@ -5,6 +5,7 @@ All notable changes to this project are documented in this file.
 Project maintained on GitHub at [iworks/omnibus](https://github.com/iworks/omnibus).
 
 ## 4.0.0 - 2024-xx-xx
+
 - A dedicated price log table has been added to increase performance and stability.
 - Display Omnibus with or without tax has been removed.
 - Missing Omnibus message for variable product with only one variant has been fixed. [#27](https://github.com/iworks/omnibus/issues/27). Props for [pmaroszek](https://wordpress.org/support/users/pmaroszek/).
@@ -18,6 +19,13 @@ Project maintained on GitHub at [iworks/omnibus](https://github.com/iworks/omnib
 - The date scope for Omnibus Directive has been fixed. [#30](https://github.com/iworks/omnibus/issues/30). Props for [tomaszaleksandrzakom](https://github.com/tomaszaleksandrzak).
 - The price history is now logged in the shop's base currency, even when a multi-currency plugin converts prices for the visitor. [#50](https://github.com/iworks/omnibus/pull/50). Props for [ignacyhologa](https://github.com/ignacyhologa).
 - The Omnibus price history is no longer logged during purchases, stock updates and other product saves that do not change the price. [#52](https://github.com/iworks/omnibus/pull/52). Props for [damadorPL](https://github.com/damadorPL).
+- The 30-day lowest-price window now counts from the promotion start, as declared, not from the age of the last log entry. A regular-price change made during an ongoing promotion no longer alters the reported result.
+- A scheduled (future) promotion is no longer logged as if it were already running; when it starts, the reference price is available.
+- The default of the "No Previous Price" option has been changed from "Display current sale price" to "Inform about it" - showing the sale price as the lowest price was misleading.
+- Price changes of variations hidden by the "hide out of stock products" setting are now logged too.
+- A literal percent sign in a custom message (e.g. "100% sure") no longer causes a fatal error on the product page.
+- "Delete Omnibus data during uninstall" now really deletes during uninstall: the data is no longer wiped when the plugin is merely deactivated.
+- The v3 to v4 migration documentation now states its known limitation: the legacy metas hold only one snapshot per product, so intermediate regular-price changes cannot be recovered.
 - The price log has been registered as internal storage - it no longer generates frontend rewrite rules and is no longer detected by multilingual plugins. [#46](https://github.com/iworks/omnibus/issues/46). Props for [ignacyhologa](https://github.com/ignacyhologa).
 - The LearnPress integration has been hardened against empty course prices. [#36](https://github.com/iworks/omnibus/pull/36). Props for [cold2425](https://github.com/cold2425).
 - The build system has been migrated from Grunt to Bun.
@@ -39,16 +47,20 @@ Project maintained on GitHub at [iworks/omnibus](https://github.com/iworks/omnib
 - The Advanced settings page saves correctly again.
 
 ## 3.0.5 - 2026-10-22
+
 - The [iWorks Rate](https://github.com/iworks/iworks-rate) module has been updated to 2.3.2.
 
 ## 3.0.4 - 2025-07-21
+
 - The [iWorks Rate](https://github.com/iworks/iworks-rate) module has been updated to 2.3.1.
 
 ## 3.0.3 - 2024-08-09
+
 - The omnibus price for variant in admin panel has been fixed.
 - Error calling `wp_rand()` function has been fixed. Props for [mcdeth](https://wordpress.org/support/users/mcdeth/).
 
 ## 3.0.2 - 2024-03-14
+
 - The general omnibus price for variable products has been fixed. Props for [Bartek Konopka](https://wordpress.org/support/users/bartekkonopka/).
 - The translators strings where been added.
 - The function `date()` has been replaced by the function `gmdate()`.
@@ -56,32 +68,40 @@ Project maintained on GitHub at [iworks/omnibus](https://github.com/iworks/omnib
 - The [iWorks Rate](https://github.com/iworks/iworks-rate) module has been updated to 2.1.9.
 
 ## 3.0.1 - 2024-03-12
+
 - The zero variant price has been fixed.
 
 ## 3.0.0 - 2024-01-19
+
 - A new way of logging changes - more efficient, faster, more flexible. Complete overhaul of the way changes are saved.
 - A support for promotion schedule has been added.
 - Price history chart has been added to [Debug Bar] panel.
 - The [iWorks Rate](https://github.com/iworks/iworks-rate) module has been updated to 2.1.8.
 
 ## 2.5.7 - 2024-01-16
+
 - An extra check for the product has been added.
 
 ## 2.5.6 - 2024-01-16
+
 - Issue with price display when tax rates are not defined has been fixed [#24](https://github.com/iworks/omnibus/issues/24). Props for [stalica](https://github.com/stalica).
 - The [iWorks Rate](https://github.com/iworks/iworks-rate) module has been updated to 2.1.7.
 
 ## 2.5.5 - 2024-01-10
+
 - In some configurations with taxes, it was an issue to display the previous price with or without tax. Props for [Agata Wiatrowska](https://www.facebook.com/agatawiatr).
 
 ## 2.5.4 - 2024-01-09
+
 - The unexpectedly growing database has been fixed. [#22](https://github.com/iworks/omnibus/issues/22). Props for [Karol](https://wordpress.org/support/users/lewshop/).
 
 ## 2.5.3 - 2024-01-05
+
 - Fixed problem on quick edit screen. [#21](https://github.com/iworks/omnibus/issues/21). Props for [Igorjup](https://github.com/Igorjup).
 - Names of integration classes has been changed.
 
 ## 2.5.2 - 2024-01-03
+
 - Extra admin CSS has been improved.
 - Handling "Short Term Products" has been fixed. Props for [Mychal](https://wordpress.org/support/users/mychal/).
 - The action `iworks_omnibus/wc/save_price_history/action` has been added. It can be used to insert a price history change element.
@@ -89,6 +109,7 @@ Project maintained on GitHub at [iworks/omnibus](https://github.com/iworks/omnib
 - The "Short Term Product" for variants has been added.
 
 ## 2.5.1 - 2024-01-02
+
 - Checking before price comparison has been added. [#17](https://github.com/iworks/omnibus/issues/17). Props for [Niko Vittaniemi](https://wordpress.org/support/users/nikov/).
 - The `data-iwo-product_id` for the price message has been added. [#14](https://github.com/iworks/omnibus/issues/14).
 - The `data-iwo-variation_id` for the price message has been added. [#14](https://github.com/iworks/omnibus/issues/14).
@@ -98,14 +119,17 @@ Project maintained on GitHub at [iworks/omnibus](https://github.com/iworks/omnib
 - The [iWorks Rate](https://github.com/iworks/iworks-rate) module has been updated to 2.1.6.
 
 ## 2.5.0 - 2023-11-19
+
 - The ability to show the regular price as the last one available before the promotion was introduced.
 - The check for function `get_current_screen()` has been added. Props for [mic22info](https://wordpress.org/support/users/mic22info/).
 - The integration with the [Debug Bar] plugin has been added.
 
 ## 2.4.1 - 2023-11-09
+
 - The critical error on product edit page has been removed.
 
 ## 2.4.0 - 2023-11-09
+
 - Visibility of very old price has been fixed.
 - Prices changes logging has been added.
 - The [iWorks Rate](https://github.com/iworks/iworks-rate) module has been updated to 2.1.3.
@@ -315,4 +339,3 @@ Project maintained on GitHub at [iworks/omnibus](https://github.com/iworks/omnib
 
 - Support for the "WooCommerce" plugin has been added.
 - Init.
-

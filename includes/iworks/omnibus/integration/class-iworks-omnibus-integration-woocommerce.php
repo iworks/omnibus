@@ -166,7 +166,16 @@ class iworks_omnibus_integration_woocommerce extends iworks_omnibus_integration 
 		 *
 		 * @since 4.0.0
 		 */
-		add_action( 'iworks/omnibus/register_deactivation_hook', array( $this, 'register_deactivation_hook' ) );
+		/**
+		 * register hooks
+		 *
+		 * @since 4.0.0
+		 *
+		 * The data deletion runs from uninstall.php (a real
+		 * uninstall), NOT on deactivation: deactivating the plugin
+		 * must never wipe the price history.
+		 */
+		add_action( 'iworks/omnibus/uninstall_delete_data', array( $this, 'uninstall_delete_data' ) );
 	}
 
 	public function action_admin_head() {
@@ -1309,11 +1318,16 @@ class iworks_omnibus_integration_woocommerce extends iworks_omnibus_integration 
 	}
 
 	/**
-	 * register_deactivation_hook
+	 * uninstall data deletion
+	 *
+	 * Fired by uninstall.php through the
+	 * `iworks/omnibus/uninstall_delete_data` action. Deleting data on
+	 * deactivation (the previous behavior) destroyed the price
+	 * history whenever the plugin was merely switched off.
 	 *
 	 * @since 4.0.0
 	 */
-	public function register_deactivation_hook() {
+	public function uninstall_delete_data() {
 		if ( 'yes' === get_option( $this->get_name( 'delete' ) ) ) {
 			$this->delete_all();
 		}

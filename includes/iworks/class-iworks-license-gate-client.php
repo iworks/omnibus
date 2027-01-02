@@ -203,10 +203,238 @@ class iworks_license_gate_client {
 	 * @return void
 	 */
 	public function run_scheduled_check(): void {
+		/**
+		 * Monthly anonymous usage ping. Runs before the license-key
+		 * early return on purpose: statistics cover keyless pro
+		 * installs too, and the payload never contains a key.
+		 */
+		$this->maybe_send_usage_ping();
 		if ( '' === $this->get_license_key() ) {
 			return;
 		}
 		$this->check_license();
+	}
+
+	/**
+	 * USAGE PING — HOST PLUGIN GUIDE
+	 *
+	 * How your plugin (pro flavor) reports anonymous usage statistics
+	 * to the license server through this client library. Everything
+	 * below is OFF by default: nothing is sent until your plugin
+	 * opts in, and free builds do not contain this code at all.
+	 *
+	 * WHAT IS SENT (monthly, lazily from the weekly cron when ≥30
+	 * days passed since the last accepted ping):
+	 *
+	 *   install_id      random UUID, generated once per installation,
+	 *                   never derived from the site or user
+	 *   product         your plugin slug
+	 *   site_url        the site's home URL (home_url())
+	 *   client_version  your plugin version
+	 *   wp_version      WordPress version
+	 *   php_version     PHP version
+	 *   multisite       whether the site is a multisite
+	 *   post_types      publish-status counts per public custom post
+	 *                   type (counts only — no titles/content/authors)
+	 *   custom          your own dimensions (see below)
+	 *
+	 * Never sent: license key, user data, emails, IPs, user agents.
+	 *
+	 * 1. TURN IT ON
+	 *
+	 *   add_filter( 'iworks/license-gate-client/usage_send',
+	 *       function ( $enabled, $plugin_slug ) {
+	 *           return 'omnibus' === $plugin_slug; // per product
+	 *       }, 10, 2 );
+	 *
+	 * Default false; must return exactly true. The second argument is
+	 * the slug this client was registered with.
+	 *
+	 * 2. REGISTERING THE PRODUCT
+	 *
+	 * No extra client-side registration: the slug and version passed
+	 * to get_instance() are sent as-is. The product must exist on the
+	 * license server (same slug) or the ping is rejected with 404.
+	 * The server can restrict reporting further:
+	 *
+	 *   add_filter( 'iworks-license-gate/usage/allowed_products',
+	 *       fn( array $slugs ) => array( 'omnibus' ) );
+	 *
+	 * 3. ADD YOUR OWN FIELDS
+	 *
+	 * The "iworks/license-gate-client/usage_data" filter receives the
+	 * FULL payload, so you can add dimensions and trim post_types:
+	 *
+	 *   add_filter( 'iworks/license-gate-client/usage_data',
+	 *       function ( array $payload, string $plugin_slug ) {
+	 *           $payload['wc_version'] = '9.4';        // simple field
+	 *           // $payload['post_types'] = array(); // report none
+	 *           return $payload;
+	 *       }, 10, 2 );
+	 *
+	 * Rules: install_id, product, site_url, client_version,
+	 * wp_version, php_version and multisite are reserved (the filter
+	 * cannot rewrite them); everything else you add becomes the
+	 * "custom" dimension block — scalar values only, keys sanitized,
+	 * values capped at 64 characters, max 10 dimensions. The server
+	 * stores the custom block as-is (sanitized) — it adds nothing.
+	 *
+	 * 4. DEBUGGING
+	 *
+	 *   add_filter( 'iworks/license-gate-client/debug', '__return_true' );
+	 *
+	 * Ping failures appear in the debug log as
+	 * "[iworks-license-gate-client] usage ping failed: …". Successful
+	 * pings are silent. To force a test ping, delete the
+	 * "usage_last_ping" key from the "iwl_<slug>" option.
+	 *
+	 * @since 1.1.0
+	 * @return void
+	 */
+	private function maybe_send_usage_ping(): void {
+		$enabled = apply_filters( 'iworks/license-gate-client/usage_send', false, $this->slug );
+		if ( true !== $enabled ) {
+			return;
+		}
+		$data = $this->get_data();
+		$last = intval( $data['usage_last_ping'] ?? 0 );
+		if ( time() - $last < 30 * DAY_IN_SECONDS ) {
+			return;
+		}
+		$install_id = (string) ( $data['usage_install_id'] ?? '' );
+		if ( '' === $install_id || ! preg_match( '/^[a-f0-9-]{16,64}$/', $install_id ) ) {
+			// Random UUID, never derived from site or user data.
+			$install_id = wp_generate_uuid4();
+		}
+		$payload  = $this->get_usage_payload( $install_id );
+		$response = $this->request(
+			'/wp-json/iworks-license-gate/v1/usage',
+			$payload
+		);
+		if ( is_wp_error( $response ) ) {
+			$this->debug_log( 'usage ping failed: ' . $response->get_error_message() );
+			return;
+		}
+		$body = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+		if ( empty( $body['accepted'] ) && ( $body['reason'] ?? '' ) !== 'throttled' ) {
+			$this->debug_log( 'usage ping not accepted: ' . (string) wp_remote_retrieve_body( $response ) );
+			return;
+		}
+		// Accepted (or already throttled): record the ping time.
+		$this->save_data(
+			array(
+				'usage_install_id' => $install_id,
+				'usage_last_ping'  => time(),
+			)
+		);
+	}
+
+	/**
+	 * Build the usage ping payload.
+	 *
+	 * The "iworks/license-gate-client/usage_data" filter receives the
+	 * full payload: a host plugin can adjust the collected
+	 * post_types counts (or empty the array to report none) and add
+	 * its own dimensions. Every added key outside the reserved ones
+	 * becomes a "custom" dimension (scalar values only, max 10 × 64
+	 * chars) — the client sends the complete payload, the server
+	 * only receives and stores it.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @param string $install_id Install UUID.
+	 * @return array
+	 */
+	private function get_usage_payload( string $install_id ): array {
+		$payload = array(
+			'install_id'     => $install_id,
+			'product'        => $this->slug,
+			'site_url'       => esc_url_raw( home_url() ),
+			'client_version' => mb_substr( $this->version, 0, 64 ),
+			'wp_version'     => mb_substr( (string) get_bloginfo( 'version' ), 0, 64 ),
+			'php_version'    => mb_substr( (string) PHP_VERSION, 0, 64 ),
+			'multisite'      => is_multisite(),
+			'post_types'     => $this->collect_post_type_counts(),
+		);
+		$payload = (array) apply_filters( 'iworks/license-gate-client/usage_data', $payload, $this->slug );
+		// Reserved identity + environment keys, re-forced after the
+		// filter so they can never be rewritten by it.
+		$install_id = '' === $install_id ? wp_generate_uuid4() : $install_id;
+		$reserved   = array(
+			'install_id'     => $install_id,
+			'product'        => $this->slug,
+			'site_url'       => esc_url_raw( home_url() ),
+			'client_version' => mb_substr( $this->version, 0, 64 ),
+			'wp_version'     => mb_substr( (string) get_bloginfo( 'version' ), 0, 64 ),
+			'php_version'    => mb_substr( (string) PHP_VERSION, 0, 64 ),
+			'multisite'      => is_multisite(),
+		);
+		$custom     = array();
+		foreach ( $payload as $key => $value ) {
+			$key = sanitize_key( (string) $key );
+			if ( '' === $key || array_key_exists( $key, $reserved ) ) {
+				continue;
+			}
+			if ( 'custom' === $key && is_array( $value ) ) {
+				foreach ( $value as $c_key => $c_value ) {
+					$custom[ sanitize_key( (string) $c_key ) ] = $c_value;
+				}
+				continue;
+			}
+			if ( is_scalar( $value ) ) {
+				$custom[ $key ] = $value;
+			}
+		}
+		$out               = $reserved;
+		$out['post_types'] = isset( $payload['post_types'] ) && is_array( $payload['post_types'] )
+			? $payload['post_types']
+			: array();
+		if ( ! empty( $custom ) ) {
+			$out['custom'] = $custom;
+		}
+		return $out;
+	}
+
+	/**
+	 * Collect publish-status counts for the site's public custom
+	 * post types. Counts only — never titles, content or authors.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @return array {post_type: {status: count}}
+	 */
+	private function collect_post_type_counts(): array {
+		$statuses   = array( 'publish', 'draft', 'pending', 'private', 'trash', 'future' );
+		$post_types = get_post_types(
+			array(
+				'public'   => true,
+				'_builtin' => false,
+			),
+			'names'
+		);
+		$out        = array();
+		foreach ( array_slice( (array) $post_types, 0, 20 ) as $post_type ) {
+			$post_type = sanitize_key( (string) $post_type );
+			if ( '' === $post_type || ! post_type_exists( $post_type ) ) {
+				continue;
+			}
+			$counts = wp_count_posts( $post_type );
+			if ( ! $counts ) {
+				continue;
+			}
+			$counts = (array) $counts;
+			$row    = array();
+			foreach ( $statuses as $status ) {
+				$count = isset( $counts[ $status ] ) ? intval( $counts[ $status ] ) : 0;
+				if ( $count > 0 ) {
+					$row[ $status ] = $count;
+				}
+			}
+			if ( ! empty( $row ) ) {
+				$out[ $post_type ] = $row;
+			}
+		}
+		return $out;
 	}
 
 	/**
@@ -440,7 +668,7 @@ class iworks_license_gate_client {
 							$dl_proper   = $dl_instance && '' !== $key
 								&& '' === (string) ( $dl_license['error'] ?? '' )
 								&& 'yes' === ( $dl_license['result']['valid'] ?? '' );
-							$dl_url = $dl_proper
+							$dl_url      = $dl_proper
 								? $dl_instance->download_url()
 								: $dl_instance->update_url . $dl_instance->api_path( '/download' ) . '?slug=' . rawurlencode( $slug );
 							?>
@@ -1503,8 +1731,8 @@ class iworks_license_gate_client {
 		if ( '' !== (string) ( $info['description'] ?? '' ) ) {
 			$sections['description'] = wpautop( wp_kses_post( (string) $info['description'] ) );
 		}
-		$changelog = (string) ( $info['changelog'] ?? '' );
-		$changelog_url = (string) ( $info['changelog_url'] ?? '' );
+		$changelog         = (string) ( $info['changelog'] ?? '' );
+		$changelog_url     = (string) ( $info['changelog_url'] ?? '' );
 		$changelog_version = (string) ( $info['version'] ?? '' );
 		if ( '' !== $changelog_url && '' !== $changelog_version ) {
 			/**
@@ -1685,7 +1913,7 @@ class iworks_license_gate_client {
 		} else {
 			return '';
 		}
-		$lines = array(
+		$lines  = array(
 			sprintf(
 				'<p><strong>%s</strong> %s</p>',
 				esc_html__( 'Status:', 'iworks-license-gate-client' ),
@@ -1842,14 +2070,14 @@ class iworks_license_gate_client {
 			}
 			return $html;
 		};
-		$html  = '';
-		$items = array();
-		$flush = function () use ( &$items, &$html, $inline ) {
+		$html   = '';
+		$items  = array();
+		$flush  = function () use ( &$items, &$html, $inline ) {
 			if ( empty( $items ) ) {
 				return;
 			}
-			$html  .= '<ul><li>' . implode( '</li><li>', array_map( $inline, $items ) ) . '</li></ul>';
-			$items  = array();
+			$html .= '<ul><li>' . implode( '</li><li>', array_map( $inline, $items ) ) . '</li></ul>';
+			$items = array();
 		};
 		foreach ( preg_split( '/\r\n|\r|\n/', $markdown ) as $line ) {
 			$line = trim( $line );
@@ -2053,7 +2281,7 @@ class iworks_license_gate_client {
 		 */
 		$parts['update_url'] = $this->update_url;
 		$data                = array_merge( $this->get_data(), $parts );
-		$this->data = $data;
+		$this->data          = $data;
 		update_option( $this->option_name, $data, false );
 		// Cleanup after a successful migration.
 		delete_option( 'iworks_license_gate_client_key_' . $this->slug );

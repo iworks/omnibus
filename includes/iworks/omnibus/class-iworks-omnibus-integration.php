@@ -440,11 +440,17 @@ abstract class iworks_omnibus_integration {
 			sprintf(
 				'<p class="iworks-omnibus"%s>%s</p>',
 				$attribute_data_string,
-				sprintf(
-					$message,
-					$this->get_days(),
-					$price_to_show
-				)
+				/**
+				 * sprintf() only when the message actually contains a
+				 * printf specifier; a literal percent sign in a custom
+				 * message (e.g. "100% sure") would otherwise throw a
+				 * ValueError fatal in PHP 8.
+				 *
+				 * @since 4.0.0
+				 */
+				preg_match( '/%(?:[0-9]+\$)?[bcdeEfFgGosuxX]/', $message )
+					? sprintf( $message, $this->get_days(), $price_to_show )
+					: $message
 			)
 		);
 		/**
