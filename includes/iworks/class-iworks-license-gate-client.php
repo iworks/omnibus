@@ -1504,6 +1504,18 @@ class iworks_license_gate_client {
 			$sections['description'] = wpautop( wp_kses_post( (string) $info['description'] ) );
 		}
 		$changelog = (string) ( $info['changelog'] ?? '' );
+		$changelog_url = (string) ( $info['changelog_url'] ?? '' );
+		$changelog_version = (string) ( $info['version'] ?? '' );
+		if ( '' !== $changelog_url && '' !== $changelog_version ) {
+			/**
+			 * The raw markdown changelog carries all versions; the
+			 * modal shows the changes of the offered version, with
+			 * the full changelog as the fallback.
+			 *
+			 * @since 4.0.0
+			 */
+			$changelog = $this->fetch_changelog_section( $changelog_url, $changelog_version, $changelog );
+		}
 		if ( '' !== $changelog ) {
 			$sections['changelog'] = wp_kses_post( $this->render_markdown( $changelog ) );
 		}
@@ -1703,6 +1715,106 @@ class iworks_license_gate_client {
 			);
 		}
 		return wp_kses_post( implode( "\n", $lines ) );
+	}
+
+	/**
+	 * Fetch the changelog and extract the offered version's section.
+	 *
+	 * The markdown is cached for twelve hours per slug and URL, so
+	 * the Plugins screen pays for one request at most. When the
+	 * changelog has no heading for the version (or the fetch fails),
+	 * the fallback changelog - possibly empty - is returned.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param string $changelog_url Raw markdown changelog URL.
+	 * @param string $version       The offered version.
+	 * @param string $fallback      Used when nothing could be fetched.
+	 * @return string Changelog markdown.
+	 */
+	private function fetch_changelog_section( string $changelog_url, string $version, string $fallback ): string {
+		$cache_key = 'iworks_license_gate_client_changelog_' . md5( $this->slug . '|' . $changelog_url );
+		$markdown  = get_transient( $cache_key );
+		if ( ! is_string( $markdown ) || '' === $markdown ) {
+			$response = wp_safe_remote_get(
+				$changelog_url,
+				array(
+					'timeout' => 10,
+				)
+			);
+			if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+				return $fallback;
+			}
+			$markdown = (string) wp_remote_retrieve_body( $response );
+			if ( '' === trim( $markdown ) ) {
+				return $fallback;
+			}
+			set_transient( $cache_key, $markdown, 12 * HOUR_IN_SECONDS );
+		}
+		$section = $this->extract_changelog_version( $markdown, $version );
+		return '' !== $section ? $section : $markdown;
+	}
+
+	/**
+	 * Extract one version's section from a markdown changelog.
+	 *
+	 * Finds the heading matching the version (with progressive
+	 * fallbacks for pre-release suffixes: 4.0.0.beta.4 matches the
+	 * "4.0.0.beta" and then the "4.0.0" heading) and captures
+	 * everything up to the next heading of the same or higher level.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param string $markdown Raw changelog markdown.
+	 * @param string $version  The version to look for.
+	 * @return string The section, empty when no heading matches.
+	 */
+	private function extract_changelog_version( string $markdown, string $version ): string {
+		$version = trim( $version );
+		if ( '' === $version ) {
+			return '';
+		}
+		$candidates = array( $version );
+		// Progressive fallback: drop dotted suffixes (4.0.0.beta.4 ->
+		// 4.0.0.beta -> 4.0.0) and pre-release dashes (2.0.0-rc1 ->
+		// 2.0.0).
+		while ( true ) {
+			$short = preg_replace( '/[.\-][^.\\-]+$/', '', (string) end( $candidates ) );
+			if ( ! is_string( $short ) || '' === $short || $short === end( $candidates ) ) {
+				break;
+			}
+			$candidates[] = $short;
+		}
+		$lines   = preg_split( '/\r\n|\r|\n/', $markdown );
+		$capture = false;
+		$level   = 0;
+		$out     = array();
+		foreach ( (array) $lines as $line ) {
+			if ( preg_match( '/^(#{1,6})\s*(.+?)\s*$/', $line, $heading ) ) {
+				$text = $heading[2];
+				if ( ! $capture ) {
+					foreach ( $candidates as $candidate ) {
+						if ( 1 === preg_match( '/^\[?' . preg_quote( $candidate, '/' ) . '\]?(?:\s|$|\s*[(-])/', $text ) ) {
+							$capture = true;
+							$level   = strlen( $heading[1] );
+							$out     = array( $line );
+							break;
+						}
+					}
+					continue;
+				}
+				if ( strlen( $heading[1] ) <= $level ) {
+					break;
+				}
+			}
+			if ( $capture ) {
+				$out[] = $line;
+			}
+		}
+		if ( ! $capture ) {
+			return '';
+		}
+		return trim( implode( "\n", $out ) );
 	}
 
 	/**

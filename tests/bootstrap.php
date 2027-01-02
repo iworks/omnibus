@@ -220,6 +220,27 @@ $GLOBALS['__test_remote_response'] = array(
 	'body' => '{}',
 );
 
+/**
+ * Transient storage for tests that exercise caching.
+ *
+ * @since 4.0.0
+ */
+$GLOBALS['__test_transients'] = array();
+
+function get_transient( $key ) {
+	return $GLOBALS['__test_transients'][ $key ] ?? false;
+}
+
+function set_transient( $key, $value, $expiration = 0 ) {
+	$GLOBALS['__test_transients'][ $key ] = $value;
+	return true;
+}
+
+function delete_transient( $key ) {
+	unset( $GLOBALS['__test_transients'][ $key ] );
+	return true;
+}
+
 function __test_remote( $method, $url, $args ) {
 	$GLOBALS['__test_remote_requests'][] = array(
 		'method' => $method,
@@ -238,6 +259,12 @@ function __test_remote( $method, $url, $args ) {
 if ( ! function_exists( 'wp_remote_get' ) ) {
 	function wp_remote_get( $url, $args = array() ) {
 		return __test_remote( 'GET', $url, $args );
+	}
+}
+
+if ( ! function_exists( 'wp_safe_remote_get' ) ) {
+	function wp_safe_remote_get( $url, $args = array() ) {
+		return wp_remote_get( $url, $args );
 	}
 }
 

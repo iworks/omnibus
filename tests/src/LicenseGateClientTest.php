@@ -602,6 +602,49 @@ class LicenseGateClientTest extends TestCase {
 	}
 
 	/**
+	 * The changelog for the offered version: fetched from the
+	 * changelog URL, cached, and sliced to the version's section.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_changelog_section_from_url(): void {
+		$client = $this->make_client();
+		$markdown = "# Changelog\n\nintro\n\n## 2.0.0 - 2027-01-01\n- new stuff\n- more\n\n## 1.9.0\n- old stuff\n";
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => $markdown );
+		$extract = fn( $markdown, $version ) => $this->invoke( $client, 'extract_changelog_version', $markdown, $version );
+		$this->assertSame( "## 2.0.0 - 2027-01-01\n- new stuff\n- more", $extract( $markdown, '2.0.0' ), 'the exact version section with its heading' );
+		$this->assertSame( "## 2.0.0 - 2027-01-01\n- new stuff\n- more", $extract( $markdown, '2.0.0.beta.4' ), 'a pre-release suffix falls back to the dotted prefix' );
+		$this->assertSame( '', $extract( $markdown, '3.0.0' ), 'no matching heading: empty' );
+		$GLOBALS['__test_transients'] = array();
+		$section = $this->invoke( $client, 'fetch_changelog_section', 'https://example.org/CHANGELOG.md', '2.0.0', 'fallback' );
+		$this->assertStringContainsString( 'new stuff', $section, 'the fetched section' );
+		$this->assertCount( 1, $GLOBALS['__test_remote_requests'], 'one fetch' );
+		$again = $this->invoke( $client, 'fetch_changelog_section', 'https://example.org/CHANGELOG.md', '2.0.0', 'fallback' );
+		$this->assertCount( 1, $GLOBALS['__test_remote_requests'], 'the cache prevents the second fetch' );
+		$this->assertSame( $section, $again, 'the cached answer' );
+		$GLOBALS['__test_remote_fail'] = new WP_Error( 'http', 'down' );
+		$this->assertSame( 'fallback', $this->invoke( $client, 'fetch_changelog_section', 'https://example.org/OTHER.md', '2.0.0', 'fallback' ), 'a fetch failure returns the fallback' );
+		unset( $GLOBALS['__test_remote_fail'] );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 404, 'body' => '' );
+		$this->assertSame( 'fallback', $this->invoke( $client, 'fetch_changelog_section', 'https://example.org/MISSING.md', '2.0.0', 'fallback' ), 'a 404 returns the fallback' );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '' );
+		$this->assertSame( 'fallback', $this->invoke( $client, 'fetch_changelog_section', 'https://example.org/EMPTY.md', '2.0.0', 'fallback' ), 'an empty body returns the fallback' );
+		// End to end: the modal renders the cached version section.
+		$GLOBALS['__test_transients']                  = array();
+		$GLOBALS['__test_remote_response']             = array(
+			'code' => 200,
+			'body' => '{"name":"Omnibus Pro","version":"2.0.0","description":"text","changelog_url":"https://example.org/CHANGELOG.md"}',
+		);
+		$GLOBALS['__test_transients'][ 'iworks_license_gate_client_changelog_' . md5( 'omnibus|https://example.org/CHANGELOG.md' ) ] = $markdown;
+		$args = new stdClass();
+		$args->slug = 'omnibus';
+		$info = $client->filter_plugins_api( false, 'plugin_information', $args );
+		$this->assertStringContainsString( '<h3>2.0.0 - 2027-01-01</h3>', $info->sections['changelog'] ?? '', 'the changelog section heading' );
+		$this->assertStringContainsString( 'new stuff', $info->sections['changelog'], 'the offered version changes' );
+		$this->assertStringNotContainsString( 'old stuff', $info->sections['changelog'], 'other versions stay out' );
+	}
+
+	/**
 	 * The plugin action links: "Visit plugin site" is restored next
 	 * to the core "View details" link for the handled product.
 	 *
