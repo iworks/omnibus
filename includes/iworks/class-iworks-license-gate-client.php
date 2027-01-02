@@ -2900,14 +2900,7 @@ if ( class_exists( 'Debug_Bar_Panel' ) && ! class_exists( 'iworks_license_gate_c
 		 */
 		public function render(): void {
 			$stats = $this->client->get_debug_stats();
-			echo '<style>
-				.iwlg-debug-panel table { border-collapse: collapse; margin: 8px 0; }
-				.iwlg-debug-panel th, .iwlg-debug-panel td { border: 1px solid #c3c4c7; padding: 4px 10px; text-align: left; }
-				.iwlg-debug-panel th { background: #f0f0f1; }
-				.iwlg-debug-panel pre { background: #f0f0f1; padding: 10px; max-height: 300px; overflow: auto; }
-				.iwlg-debug-panel .iwlg-debug-ok { color: #00a32a; }
-				.iwlg-debug-panel .iwlg-debug-err { color: #d63638; }
-			</style>';
+			echo '<style>.iwlg-debug-panel table { border-collapse: collapse; margin: 8px 0; } .iwlg-debug-panel th, .iwlg-debug-panel td { border: 1px solid #c3c4c7; padding: 4px 10px; text-align: left; } .iwlg-debug-panel th { background: #f0f0f1; } .iwlg-debug-panel pre { background: #f0f0f1; padding: 10px; max-height: 300px; overflow: auto; } .iwlg-debug-panel .iwlg-debug-ok { color: #00a32a; } .iwlg-debug-panel .iwlg-debug-err { color: #d63638; }</style>';
 			echo '<div class="iwlg-debug-panel">';
 			if ( is_array( $stats['debug_result'] ) ) {
 				printf(

@@ -231,6 +231,15 @@ function get_transient( $key ) {
 	return $GLOBALS['__test_transients'][ $key ] ?? false;
 }
 
+/**
+ * GMT-to-local formatter stub: deterministic, format-independent.
+ *
+ * @since 4.0.0
+ */
+function get_date_from_gmt( $string, $format = 'Y-m-d H:i:s' ) {
+	return '2027-01-02 03:04:05';
+}
+
 function set_transient( $key, $value, $expiration = 0 ) {
 	$GLOBALS['__test_transients'][ $key ] = $value;
 	return true;

@@ -1407,6 +1407,69 @@ class LicenseGateClientTest extends TestCase {
 	}
 
 	/**
+	 * The client Debug Bar panel render: the state table, the payload
+	 * block, the send-now form, the last-send banner (ok and error
+	 * classes) — and never the license key.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_debug_bar_panel_render(): void {
+		$client = $this->make_client();
+		$panel  = new iworks_license_gate_client_debug_bar_panel( $client );
+		$this->assertSame( 'License Gate: omnibus', end( $GLOBALS['__test_debug_bar_titles'] ), 'the panel title names the product' );
+		$GLOBALS['__test_transients'] = array();
+		ob_start();
+		$panel->render();
+		$out = ob_get_clean();
+		$this->assertStringContainsString( '<div class="iwlg-debug-panel">', $out, 'the panel wrapper' );
+		$this->assertStringContainsString( '<code>omnibus 1.2.3</code>', $out, 'the product row' );
+		$this->assertStringContainsString( 'disabled (usage_send filter)', $out, 'the ping state row' );
+		$this->assertStringContainsString( 'not set', $out, 'an empty key shows as not set' );
+		$this->assertStringContainsString( 'never', $out, 'no ping yet' );
+		$this->assertStringContainsString( '<code>https://license.example.org</code>', $out, 'the update URL row' );
+		$this->assertStringContainsString( 'Payload that would be sent:', $out, 'the payload block' );
+		$this->assertStringContainsString( '&quot;product&quot;: &quot;omnibus&quot;', $out, 'the payload JSON' );
+		$this->assertStringContainsString( 'value="iworks_license_gate_debug_usage"', $out, 'the send-now form targets the debug endpoint' );
+		$this->assertStringContainsString( 'premium.iworks.pl', $out, 'the send-now description names the server' );
+		$this->assertStringNotContainsString( 'Last debug send:', $out, 'no last-send banner without a stored result' );
+
+		$GLOBALS['__test_transients']['iwl_omnibus_debug_usage'] = array(
+			'ok'      => true,
+			'message' => 'Accepted',
+		);
+		ob_start();
+		$panel->render();
+		$out = ob_get_clean();
+		$this->assertStringContainsString( 'Last debug send:', $out, 'the last-send banner with a stored result' );
+		$this->assertStringContainsString( 'iwlg-debug-ok', $out, 'an accepted send gets the ok class' );
+		$this->assertStringContainsString( 'Accepted', $out, 'the stored message' );
+
+		$GLOBALS['__test_transients']['iwl_omnibus_debug_usage'] = array(
+			'ok'      => false,
+			'message' => 'Rejected',
+		);
+		ob_start();
+		$panel->render();
+		$out = ob_get_clean();
+		$this->assertStringContainsString( 'iwlg-debug-err', $out, 'a rejected send gets the error class' );
+
+		// An active install: ping enabled, key present, pinged recently
+		// (throttled), so every true-branch row renders.
+		$this->seed_option( 'omnibus', array( 'key' => 'secret-key', 'usage_last_ping' => time() - DAY_IN_SECONDS ) );
+		$this->flush_cache( $client );
+		$GLOBALS['__test_filters']['iworks/license-gate-client/usage_send'] = array(
+			array( 'callback' => fn () => true ),
+		);
+		ob_start();
+		$panel->render();
+		$out = ob_get_clean();
+		$this->assertStringContainsString( '<code>enabled</code>', $out, 'the enabled ping row' );
+		$this->assertStringContainsString( '<code>present</code>', $out, 'the key-present row' );
+		$this->assertStringContainsString( '<code>2027-01-02 03:04:05</code>', $out, 'the formatted last-ping row' );
+		$this->assertStringContainsString( 'yes (monthly limit)', $out, 'the throttled row' );
+	}
+
+	/**
 	 * handle_debug_usage_send(): the capability gate. The happy path
 	 * terminates with exit (like every admin-post handler) and cannot
 	 * return to the test process; its server interaction is covered
