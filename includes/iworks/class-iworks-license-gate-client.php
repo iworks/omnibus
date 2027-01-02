@@ -408,7 +408,7 @@ class iworks_license_gate_client {
 			'install_id'     => $install_id,
 			'product'        => $this->slug,
 			'site_url'       => esc_url_raw( home_url() ),
-			'client_version' => mb_substr( $this->version, 0, 64 ),
+			'client_version' => mb_substr( (string) $this->version, 0, 64 ),
 			'wp_version'     => mb_substr( (string) get_bloginfo( 'version' ), 0, 64 ),
 			'php_version'    => mb_substr( (string) PHP_VERSION, 0, 64 ),
 			'multisite'      => is_multisite(),
@@ -423,7 +423,7 @@ class iworks_license_gate_client {
 			'install_id'     => $install_id,
 			'product'        => $this->slug,
 			'site_url'       => esc_url_raw( home_url() ),
-			'client_version' => mb_substr( $this->version, 0, 64 ),
+			'client_version' => mb_substr( (string) $this->version, 0, 64 ),
 			'wp_version'     => mb_substr( (string) get_bloginfo( 'version' ), 0, 64 ),
 			'php_version'    => mb_substr( (string) PHP_VERSION, 0, 64 ),
 			'multisite'      => is_multisite(),
@@ -431,12 +431,16 @@ class iworks_license_gate_client {
 		$custom     = array();
 		foreach ( $payload as $key => $value ) {
 			$key = sanitize_key( (string) $key );
-			if ( '' === $key || array_key_exists( $key, $reserved ) ) {
+			if ( '' === $key || array_key_exists( $key, $reserved ) || 'post_types' === $key || 'plugins' === $key ) {
 				continue;
 			}
 			if ( 'custom' === $key && is_array( $value ) ) {
 				foreach ( $value as $c_key => $c_value ) {
-					$custom[ sanitize_key( (string) $c_key ) ] = $c_value;
+					$c_key = sanitize_key( (string) $c_key );
+					if ( '' === $c_key ) {
+						continue;
+					}
+					$custom[ $c_key ] = $c_value;
 				}
 				continue;
 			}
@@ -2777,6 +2781,17 @@ class iworks_license_gate_client {
 				'message' => (string) wp_json_encode( $result ),
 			);
 		set_transient( $this->option_name . '_debug_usage', $out, 5 * MINUTE_IN_SECONDS );
+		$this->finish_admin_post();
+	}
+
+	/**
+	 * The redirect back after the debug "send usage stats now"
+	 * handler. Overridable in tests: the exit would end the test
+	 * runner.
+	 *
+	 * @since 1.2.0
+	 */
+	protected function finish_admin_post() {
 		wp_safe_redirect( wp_get_referer() ? wp_get_referer() : admin_url() );
 		exit;
 	}

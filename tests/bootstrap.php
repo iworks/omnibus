@@ -347,6 +347,17 @@ if ( ! function_exists( 'get_plugins' ) ) {
 }
 
 /**
+ * Must-use plugins share the same configurable store shape.
+ *
+ * @since 4.0.0
+ */
+if ( ! function_exists( 'get_mu_plugins' ) ) {
+	function get_mu_plugins() {
+		return $GLOBALS['__test_mu_plugins_list'] ?? array();
+	}
+}
+
+/**
  * Filesystem + upgrader stubs for the "Update to Pro" path: tests
  * configure the upgrader result and skin errors via globals.
  *
@@ -1159,7 +1170,10 @@ function has_action( $tag, $callback = null ) {
 }
 
 function wp_count_posts( $post_type = 'post' ) {
-	if ( isset( $GLOBALS['__test_wp_counts'][ $post_type ] ) ) {
+	if ( array_key_exists( $post_type, $GLOBALS['__test_wp_counts'] ?? array() ) ) {
+		if ( null === $GLOBALS['__test_wp_counts'][ $post_type ] ) {
+			return null;
+		}
 		$counts = new stdClass();
 		foreach ( $GLOBALS['__test_wp_counts'][ $post_type ] as $status => $count ) {
 			$counts->$status = $count;
@@ -1263,6 +1277,10 @@ function wp_enqueue_style( $handle ) {
  */
 function get_site_option( $name, $default = false ) {
 	return get_option( $name, $default );
+}
+
+function is_plugin_active_for_network( $plugin_file ): bool {
+	return isset( ( $GLOBALS['__test_options']['active_sitewide_plugins'] ?? array() )[ $plugin_file ] );
 }
 
 function update_site_option( $name, $value ) {

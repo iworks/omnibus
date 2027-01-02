@@ -63,6 +63,28 @@ class LicenseGateClientTest extends TestCase {
 	}
 
 	/**
+	 * A client whose finish_admin_post() records instead of exiting,
+	 * for the admin-post handler tests.
+	 *
+	 * @since 4.0.0
+	 */
+	private function make_debug_client(): object {
+		if ( ! class_exists( 'Test_License_Gate_Debug_Client', false ) ) {
+			eval( 'class Test_License_Gate_Debug_Client extends iworks_license_gate_client {
+				public bool $finished = false;
+				protected function finish_admin_post() { $this->finished = true; }
+			}' );
+		}
+		$ref    = new ReflectionClass( 'Test_License_Gate_Debug_Client' );
+		$client = $ref->newInstanceWithoutConstructor();
+		( new ReflectionClass( iworks_license_gate_client::class ) )
+			->getProperty( 'slug' )->setValue( $client, 'omnibus' );
+		( new ReflectionClass( iworks_license_gate_client::class ) )
+			->getProperty( 'option_name' )->setValue( $client, 'iwl_omnibus' );
+		return $client;
+	}
+
+	/**
 	 * Seeds a valid AJAX nonce for the given action.
 	 */
 	private function seed_nonce( string $action ): void {
@@ -1487,5 +1509,232 @@ class LicenseGateClientTest extends TestCase {
 			$this->assertStringContainsString( 'not allowed', $e->getMessage() );
 		}
 		$this->assertCount( 0, $GLOBALS['__test_remote_requests'], 'no request without the capability' );
+	}
+
+	/**
+	 * The debug "send usage stats now" handler, happy path: the
+	 * payload goes to premium.iworks.pl, the result is stored in the
+	 * five-minute transient and the redirect is issued.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_handle_debug_usage_send_happy_path(): void {
+		$GLOBALS['__test_caps']['manage_options']      = true;
+		$GLOBALS['__test_remote_response']             = array( 'code' => 200, 'body' => '{"accepted":true}' );
+		$GLOBALS['__test_transients']                  = array();
+		$GLOBALS['__test_referer']                     = 'https://example.org/wp-admin/';
+		$client = $this->make_debug_client();
+		$client->handle_debug_usage_send();
+		$this->assertTrue( $client->finished, 'the redirect finishes' );
+		$this->assertCount( 1, $GLOBALS['__test_remote_requests'], 'one debug ping' );
+		$this->assertStringStartsWith( 'https://premium.iworks.pl/', $GLOBALS['__test_remote_requests'][0]['url'], 'always premium.iworks.pl' );
+		$result = get_transient( 'iwl_omnibus_debug_usage' );
+		$this->assertTrue( $result['ok'], 'the accepted answer is stored as ok' );
+		$this->assertStringContainsString( 'accepted', $result['message'], 'the server answer message' );
+		$this->assertEmpty( get_option( 'iwl_omnibus' )['usage_last_ping'] ?? 0, 'the monthly throttle is untouched' );
+	}
+
+	/**
+	 * The debug handler stores the error message when the server
+	 * rejects the payload.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_handle_debug_usage_send_rejected(): void {
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$GLOBALS['__test_remote_response']        = array( 'code' => 200, 'body' => '{"accepted":false,"reason":"unknown-product"}' );
+		$GLOBALS['__test_transients']             = array();
+		$client = $this->make_debug_client();
+		$client->handle_debug_usage_send();
+		$result = get_transient( 'iwl_omnibus_debug_usage' );
+		$this->assertFalse( $result['ok'], 'a rejected answer is stored as not ok' );
+		$this->assertStringContainsString( 'unknown-product', $result['message'], 'the rejection reason' );
+	}
+
+	/**
+	 * The monthly ping: throttled installs send nothing, transport
+	 * failures and unaccepted answers are surfaced as WP_Error.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_usage_ping_throttle_and_failures(): void {
+		$GLOBALS['__test_filters']['iworks/license-gate-client/usage_send'] = array(
+			array( 'callback' => static fn() => true ),
+		);
+		$client = $this->make_client();
+		// Throttled: a recent ping time sends nothing.
+		$this->seed_option( 'omnibus', array( 'usage_last_ping' => time() - HOUR_IN_SECONDS ) );
+		$this->invoke( $client, 'maybe_send_usage_ping' );
+		$this->assertCount( 0, $GLOBALS['__test_remote_requests'], 'a throttled install sends nothing' );
+		// Transport error: the failure is returned as WP_Error.
+		$this->flush_cache( $client );
+		$GLOBALS['__test_remote_fail'] = new WP_Error( 'http', 'connection refused' );
+		$result = $this->invoke( $client, 'send_usage_ping_to', 'https://license.example.org', false );
+		$this->assertInstanceOf( WP_Error::class, $result, 'a transport failure is a WP_Error' );
+		// Unaccepted answer: also a WP_Error, with the server answer.
+		unset( $GLOBALS['__test_remote_fail'] );
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"accepted":false,"reason":"unknown-product"}' );
+		$result = $this->invoke( $client, 'send_usage_ping_to', 'https://license.example.org', false );
+		$this->assertInstanceOf( WP_Error::class, $result, 'an unaccepted answer is a WP_Error' );
+		$this->assertStringContainsString( 'unknown-product', $result->get_error_message(), 'the server reason is in the message' );
+		// A throttled answer is accepted (the throttle is recorded).
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"accepted":false,"reason":"throttled"}' );
+		$result = $this->invoke( $client, 'send_usage_ping_to', 'https://license.example.org', true );
+		$this->assertIsArray( $result, 'a throttled answer is fine' );
+		$this->assertNotEmpty( get_option( 'iwl_omnibus' )['usage_last_ping'], 'the throttle is recorded' );
+	}
+
+	/**
+	 * The usage payload: custom dimensions are merged from the filter
+	 * result (a "custom" array key and plain scalar keys), non-scalar
+	 * values are dropped, reserved keys cannot be rewritten and
+	 * non-array post_types/plugins are emptied.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_usage_payload_custom_dimensions(): void {
+		$client = $this->make_client();
+		$GLOBALS['__test_filters']['iworks/license-gate-client/usage_data'] = array(
+			array(
+				'callback' => function ( array $payload ) {
+					$payload['custom']     = array( 'First Field' => 'a', '' => 'dropped' );
+					$payload['wc_version'] = '9.4';
+					$payload['an array']   = array( 'not', 'scalar' );
+					$payload['site_url']   = 'https://evil.example.org';
+					$payload['install_id'] = 'rewritten';
+					$payload['post_types'] = 'not an array';
+					$payload['plugins']    = 'not an array';
+					return $payload;
+				},
+			),
+		);
+		$uuid    = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+		$payload = $this->invoke( $client, 'get_usage_payload', $uuid );
+		$this->assertSame( 'https://example.org', $payload['site_url'], 'the reserved site_url cannot be rewritten' );
+		$this->assertSame( $uuid, $payload['install_id'], 'the reserved install_id cannot be rewritten' );
+		$this->assertSame( array( 'firstfield' => 'a', 'wc_version' => '9.4' ), $payload['custom'], 'the custom block: sanitized keys, scalars only' );
+		$this->assertSame( array(), $payload['post_types'], 'a non-array post_types is emptied' );
+		$this->assertSame( array(), $payload['plugins'], 'a non-array plugins is emptied' );
+	}
+
+	/**
+	 * The installed-plugins list: active, inactive, network-active
+	 * and must-use plugins with slugs, names and versions; directory-
+	 * less plugins fall back to the file name, duplicates are dropped.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_collect_plugins(): void {
+		$GLOBALS['__test_is_multisite'] = true;
+		$GLOBALS['__test_options']['active_plugins']            = array( 'a-dir/a.php', 'solo.php', 'dupe/one.php' );
+		$GLOBALS['__test_options']['active_sitewide_plugins']   = array( 'network/net.php' => true );
+		$GLOBALS['__test_plugins_list']    = array(
+			'a-dir/a.php'     => array( 'Name' => 'A', 'Version' => '1.0' ),
+			'solo.php'        => array( 'Name' => 'Solo', 'Version' => '2.0' ),
+			'dupe/one.php'    => array( 'Name' => 'Dupe', 'Version' => '3.0' ),
+			'dupe/two.php'    => array( 'Name' => 'Dupe two', 'Version' => '3.1' ),
+			'inactive/i.php'  => array( 'Name' => 'Inactive', 'Version' => '4.0' ),
+			'network/net.php' => array( 'Name' => 'Net', 'Version' => '5.0' ),
+		);
+		$GLOBALS['__test_mu_plugins_list'] = array(
+			'mu.php' => array( 'Name' => 'MU', 'Version' => '6.0' ),
+		);
+		$client = $this->make_client();
+		$plugins = $this->invoke( $client, 'collect_plugins' );
+		$this->assertSame( 'active', $plugins['a-dir']['status'], 'an active plugin' );
+		$this->assertSame( 'A', $plugins['a-dir']['name'], 'the plugin name' );
+		$this->assertSame( '1.0', $plugins['a-dir']['version'], 'the plugin version' );
+		$this->assertSame( 'active', $plugins['solo']['status'], 'a directory-less plugin keeps the file slug' );
+		$this->assertSame( 'inactive', $plugins['inactive']['status'], 'an inactive plugin' );
+		$this->assertSame( 'network-active', $plugins['network']['status'], 'a network-active plugin' );
+		$this->assertSame( 'must-use', $plugins['mu']['status'], 'a must-use plugin' );
+		$this->assertArrayNotHasKey( 'dupe-two', $plugins, 'a duplicate slug is dropped' );
+		$this->assertCount( 6, $plugins, 'one entry per unique slug' );
+	}
+
+	/**
+	 * The post-type counts: publish-status counts per public post
+	 * type, zero statuses omitted, invalid types skipped, missing
+	 * counts skipped.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_collect_post_type_counts(): void {
+		$GLOBALS['__test_post_types'] = array(
+			'product'    => 'product',
+			'###bad###'  => 'bad',
+			'countless'  => 'countless',
+		);
+		$GLOBALS['__test_wp_counts'] = array(
+			'product'   => array( 'publish' => 3, 'draft' => 2, 'trash' => 0 ),
+			'countless' => null,
+		);
+		$client = $this->make_client();
+		$counts = $this->invoke( $client, 'collect_post_type_counts' );
+		$this->assertSame( array( 'publish' => 3, 'draft' => 2 ), $counts['product'], 'only non-zero statuses are reported' );
+		$this->assertArrayNotHasKey( 'bad', $counts, 'a type with an empty sanitized key is skipped' );
+		$this->assertArrayNotHasKey( 'countless', $counts, 'a type without count data is skipped' );
+	}
+
+	/**
+	 * The action links with no usable URL: neither the PluginURI nor
+	 * the update URL is usable, so the links pass through untouched.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_filter_plugin_action_links_without_urls(): void {
+		$client = $this->make_client( 'urlless', '1.0.0', '' );
+		$links  = array( '<a href="/x">View details</a>' );
+		$this->assertSame( $links, $client->filter_plugin_action_links( $links, 'f.php', array( 'slug' => 'urlless' ) ), 'no usable URL: untouched' );
+	}
+
+	/**
+	 * The license section: an explicit "not valid" verdict is shown,
+	 * an unrecognized verdict renders no tab.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_license_section_not_valid_and_unknown(): void {
+		$GLOBALS['__test_caps']['manage_options'] = true;
+		$client = $this->make_client();
+		$args   = new stdClass();
+		$args->slug = 'omnibus';
+		$GLOBALS['__test_remote_response'] = array( 'code' => 200, 'body' => '{"name":"Omnibus Pro","version":"2.0.0"}' );
+		$GLOBALS['__test_options']['iwl_omnibus'] = array(
+			'key'     => 'IWL-TEST-KEY-1234',
+			'license' => array(
+				'result'     => array( 'valid' => 'no' ),
+				'checked_at' => time() - HOUR_IN_SECONDS,
+			),
+		);
+		$this->flush_cache( $client );
+		$license = $client->filter_plugins_api( false, 'plugin_information', $args )->sections['license'] ?? '';
+		$this->assertStringContainsString( 'not valid', $license, 'the not-valid status' );
+		$GLOBALS['__test_options']['iwl_omnibus']['license']['result']['valid'] = 'maybe';
+		$this->flush_cache( $client );
+		$this->assertArrayNotHasKey( 'license', (array) $client->filter_plugins_api( false, 'plugin_information', $args )->sections, 'an unrecognized verdict: no license tab' );
+	}
+
+	/**
+	 * The changelog extractor: an empty version matches nothing.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_extract_changelog_version_empty_version(): void {
+		$client = $this->make_client();
+		$this->assertSame( '', $this->invoke( $client, 'extract_changelog_version', "## 1.0.0\n- x", '' ), 'an empty version: empty' );
+		$this->assertSame( '', $this->invoke( $client, 'extract_changelog_version', "## 1.0.0\n- x", '  ' ), 'a whitespace version: empty' );
+	}
+
+	/**
+	 * The markdown renderer: blank lines flush list items, plain
+	 * lines become paragraphs.
+	 *
+	 * @since 4.0.0
+	 */
+	public function test_render_markdown_paragraphs_and_blank_lines(): void {
+		$client = $this->make_client();
+		$html   = $this->invoke( $client, 'render_markdown', "First paragraph\n\n- one\n- two\n\nSecond paragraph\n" );
+		$this->assertSame( '<p>First paragraph</p><ul><li>one</li><li>two</li></ul><p>Second paragraph</p>', $html, 'paragraphs, lists and blank-line flushes' );
 	}
 }
